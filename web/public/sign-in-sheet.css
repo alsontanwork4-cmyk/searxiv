@@ -1,0 +1,36 @@
+.sign-in-sheet {
+  padding-inline: var(--space-10);
+}
+
+.sign-in-sheet .sheet-note {
+  margin-inline: 0;
+}
+
+.sign-in-explanation {
+  margin: 0 0 var(--space-lg);
+  color: var(--ink-2);
+  font-size: var(--size-body);
+  line-height: var(--leading-body);
+}
+
+.sign-in-actions {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.sign-in-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  inline-size: 100%;
+}
+
+.sign-in-actions [method="dialog"] button {
+  border-color: transparent;
+}
+
+.sign-in-actions svg {
+  inline-size: var(--space-18);
+  block-size: var(--space-18);
+}

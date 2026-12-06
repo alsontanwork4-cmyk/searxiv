@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { html } from "hono/html";
 import { requireOwner, unlockOwner } from "./owner-access.js";
+import { privateNavigation, privateScreenAssets } from "./private-screens.js";
 import { isAutomatedClient } from "./protection.js";
 import { page } from "./reader-shell.js";
 
@@ -116,26 +117,38 @@ usageRoutes.get("/usage", requireOwner, async (c) => {
     GROUP BY arxiv_id, title ORDER BY opens DESC, arxiv_id LIMIT 10
   `).all();
   return page(c, "Usage figures", html`
-    <h1>Usage figures</h1>
-    <table>
-      <caption>Daily usage (UTC, last 30 days)</caption>
-      <thead><tr>
-        <th scope="col">Date</th><th scope="col">Visitors</th>
-        <th scope="col">Likes added</th><th scope="col">Comments posted</th>
-        <th scope="col">Decks finished</th>
-      </tr></thead>
-      <tbody>${days.map(({ day, visitors, likes, comments, finished }) => html`
-        <tr><th scope="row"><time datetime="${day}">${day}</time></th>
-          <td>${visitors}</td><td>${likes}</td><td>${comments}</td><td>${finished}</td></tr>
-      `)}</tbody>
-    </table>
-    <table>
-      <caption>Most-opened decks (last 30 days)</caption>
-      <thead><tr><th scope="col">Paper</th><th scope="col">Opens</th></tr></thead>
-      <tbody>${decks.map(({ arxiv_id, title, opens }) => html`
-        <tr><th scope="row"><a href="/p/${encodeURIComponent(arxiv_id)}">${title}</a></th><td>${opens}</td></tr>
-      `)}</tbody>
-    </table>
-  `);
+    <section class="private-screen usage-screen" aria-labelledby="usage-title">
+      <header class="private-page-header"><h1 id="usage-title">Usage figures</h1></header>
+      <div class="usage-grid">
+        <div class="private-table-scroll" role="region" aria-label="Daily usage table" tabindex="0">
+          <table class="private-table usage-daily-table">
+            <caption>Daily usage (UTC, last 30 days)</caption>
+            <thead><tr>
+              <th scope="col">Date</th><th scope="col" class="private-number">Visitors</th>
+              <th scope="col" class="private-number">Likes added</th><th scope="col" class="private-number">Comments posted</th>
+              <th scope="col" class="private-number">Decks finished</th>
+            </tr></thead>
+            <tbody>${days.map(({ day, visitors, likes, comments, finished }) => html`
+              <tr><th scope="row"><time datetime="${day}">${day}</time></th>
+                <td class="private-number">${visitors}</td><td class="private-number">${likes}</td>
+                <td class="private-number">${comments}</td><td class="private-number">${finished}</td></tr>
+            `)}</tbody>
+          </table>
+        </div>
+        <table class="private-table usage-deck-table">
+          <caption>Most-opened decks (last 30 days)</caption>
+          <thead><tr><th scope="col">Paper</th><th scope="col" class="private-number">Opens</th></tr></thead>
+          <tbody>${decks.map(({ arxiv_id, title, opens }) => html`
+            <tr><th scope="row"><a href="/p/${encodeURIComponent(arxiv_id)}">${title}</a></th>
+              <td class="private-number">${opens}</td></tr>
+          `)}</tbody>
+        </table>
+      </div>
+    </section>
+  `, {
+    head: html`${privateScreenAssets}<link rel="stylesheet" href="/usage-figures.css">`,
+    privateNavigation: privateNavigation("Owner only", "Usage figures", "/owner/usage",
+      html`<path d="M4 4v16h16M8 16v-3m4 3V9m4 7V6"/>`),
+  });
 });
 usageRoutes.post("/usage", unlockOwner);

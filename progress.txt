@@ -1676,3 +1676,65 @@ when it is available through the Worker assets binding.
 - Compared the four local Chromium captures in `.ralph-shots/` against
   PhoneFlow and DeskFlow. The captures use the caching deck's steps slide.
   Issue 58 is in `done/`. The orchestrator stages and commits.
+
+## 61 Later screens in the look (decision 9, parent 13)
+
+- The sign-in sheets share the Google action, the explanation from
+  PhoneSignIn and the ghost Not now action. The Save sheet still names
+  the paper being saved. Share groups the existing PNG and ZIP exports
+  under a rule, with the format, slide count and guest sign-in cue.
+  The app caches both sheet styles with the rest of the offline shell.
+- The Library shows the Reading List and named collections as two-by-two
+  mosaics of their four most recent published deck figures. The count
+  covers the full collection. New collection keeps the existing creation
+  dialog. The desktop Feed, Explore and Collections share the weekly
+  ranking layout. The finished session keeps the three-paper list with
+  the reference title size and the resolved topic spots in dark mode.
+- The review queue keeps its existing order and shows check evidence
+  and cost from D1. Board numbers appear where a session has assigned them. The
+  deck review uses plain 4:5 thumbnails and the normal slide typography.
+  The selected number and its matching source passage use yellow.
+  Legacy numeric evidence values and adjacent numbers are covered.
+- The usage screen uses the private page frame and table rules from
+  Pipeline. Issue 62 covers the separate run and cost screen. Review
+  and usage share the private screen frame without exposing either
+  destination on public pages.
+- Updated the identity and Share sheets, collections and Library,
+  Explore and the feed session modules, review and usage modules and
+  their screen styles. New values live in shell.css.
+- Compared 32 Chromium captures at 390 × 844 and 1440 × 900 in both
+  themes. In .ralph-shots, Pipeline shows Usage figures and evidence/
+  shows the scrolled phone deck review. PhoneDark and DeskDark supply
+  the dark palette. Used DESIGN.md for the minimum touch targets,
+  type floors and dark topic spots where the drawings differ.
+- web/test/later-screens-design.test.js exercises seven slices in
+  Chromium against local D1 and HTTP routes. Existing behaviour
+  checks for Save, review and exports still pass. Feedback commands
+  are make setup, make lint, make typecheck and make test. The full
+  test suite covers 47 Python tests and 279 Node tests.
+- Moved issue 61 to done/. The orchestrator stages and commits the
+  worktree and collects .ralph-shots separately.
+
+## 61 Later screens in the look, merge with main (decision 9)
+
+- Kept main's Library header, tabs, Recently read progress and shared
+  paper rows in `web/library.js` and `web/collection-controls.js`. The
+  Collections tab shows the Reading List and named collection mosaics,
+  and named collections use the shared rows for individual papers.
+  `web/public/collections.css` now leaves the header and tabs to Library.
+- Kept main's Settings and shortcut list alongside the Save and download
+  sign-in sheets. Resolved the shared sheet icon and stylesheet assets in
+  `web/google-sign-in.js`, `web/reader-sheets.js`, `web/reader-shell.js`
+  and `web/shortcuts.js`. `web/public/shell.css` keeps both sets of tokens.
+- The existing mosaic test failed with main's collection links and passed
+  once the gallery returned. Main's 390 px tab test and Library, Settings
+  and shortcut assertions stayed intact. The focused run passed 32 tests.
+- Compared 46 local Chromium captures in `.ralph-shots/` with the
+  drawings at 390 × 844 and 1440 × 900 in both themes. The four Library
+  labels fit on one line. `collection-detail/` shows the shared paper
+  rows, `evidence/` shows the selected passage and thumbnails on a phone,
+  and Pipeline shows Usage figures. Followed DESIGN.md for touch targets,
+  phone type floors and dark topic spots. The Save sheet names the paper.
+- `make lint`, `make typecheck` and `make test` passed. The full suite ran
+  47 Python tests and 289 Node tests. Issue 61 remains in `done/`.
+  The orchestrator stages and commits the merge.

@@ -1,0 +1,27 @@
+.share-download > :nth-child(2) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.share-sign-in {
+  display: none;
+}
+
+body:has(#save-paper) .share-sign-in {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-5);
+  min-block-size: var(--icon-size);
+  padding-inline: var(--space-7);
+  border: var(--hairline);
+  border-radius: var(--radius-slide);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  font-weight: var(--weight-medium);
+}
+
+.share-sign-in svg {
+  inline-size: var(--size-small);
+  block-size: var(--size-small);
+}

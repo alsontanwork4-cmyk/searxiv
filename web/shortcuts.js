@@ -1,7 +1,7 @@
 import { html } from "hono/html";
 import { collectionPickerSheet } from "./collection-controls.js";
-import { googleSignInControl } from "./google-sign-in.js";
 import { readerSheet } from "./reader-sheets.js";
+import { saveSignIn } from "./sign-in-sheet.js";
 
 const shortcuts = [
   ["Next or previous slide", "L", "H", "→", "←"],
@@ -27,11 +27,5 @@ export const shortcutDialogs = (c, publicContent) => html`
       `)}
     </dl>
   `)}
-  ${publicContent ? "" : c.get("guest")?.account ? collectionPickerSheet : readerSheet("save-paper", "Save paper", html`
-    <p class="sheet-note" data-save-paper-name></p>
-    <p class="sheet-note" id="save-paper-message">Sign in with Google to save this paper.</p>
-    <div class="sheet-note">
-      ${googleSignInControl(c, "button-primary", true)}
-    </div>
-  `, "save-paper-message")}
+  ${publicContent ? "" : c.get("guest")?.account ? collectionPickerSheet : saveSignIn(c)}
 `;

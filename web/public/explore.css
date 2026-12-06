@@ -298,35 +298,6 @@ body > aside:has(.explore-rail) {
   gap: 0 var(--space-sm);
 }
 
-.explore-saved {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.explore-saved a {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-md);
-  min-block-size: var(--touch);
-  padding-block: var(--space-xs);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.explore-saved-title {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.explore-saved small {
-  display: block;
-  color: var(--muted);
-  font-size: var(--size-meta);
-}
-
 .explore-independence {
   font-size: var(--size-small);
 }

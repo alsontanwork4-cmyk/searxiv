@@ -1,6 +1,7 @@
 import { html } from "hono/html";
 import { paperPath } from "./catalogue.js";
-import { readCollection, readCollections } from "./collections.js";
+import { readCollection, readCollectionTiles } from "./collections.js";
+import { coverFigure, coverFigureCredit, thumbnailSource } from "./cover.js";
 import { libraryLink } from "./library-row.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 
@@ -56,19 +57,33 @@ export async function collectionLibrary(c) {
     `;
   }
 
-  const collections = await readCollections(c.env.DB, guestId);
+  const collections = await readCollectionTiles(c.env.DB, guestId);
   return html`
-    <p><button type="button" data-show-sheet="new-collection" aria-haspopup="dialog">New collection</button></p>
-    ${collections.length ? html`
-      <nav aria-label="Named collections">
-        <ul class="library-list" role="list">
-          ${collections.map(({ id, name }) => html`
-            <li>${libraryLink(`/library?tab=collections&collection=${encodeURIComponent(id)}`, name,
-              { leading: collectionIcon })}</li>
-          `)}
-        </ul>
-      </nav>
-    ` : html`<p>You haven't created any collections yet.</p>`}
+    <div class="collection-gallery">
+      ${collections.map(({ id, name, count, decks }, index) => {
+        const href = id === null ? "/library?tab=reading-list" : `/library?tab=collections&collection=${encodeURIComponent(id)}`;
+        return html`<a class="collection-tile" href="${href}" aria-labelledby="collection-title-${index}"
+          aria-describedby="collection-count-${index}">
+          <span class="collection-mosaic">
+            ${Array.from({ length: 4 }, (_, slot) => {
+              const deck = decks[slot];
+              const figure = deck && coverFigure(deck);
+              return html`<span class="collection-square">${figure ? html`
+                <img src="${thumbnailSource(figure.image)}" loading="lazy" title="${coverFigureCredit(figure.source)}"
+                  alt="${figure.alt ?? (figure.source.type === "paper" ? "Figure from the paper" : "Illustration of the paper's method")}">
+              ` : ""}</span>`;
+            })}
+          </span>
+          <span id="collection-title-${index}" class="collection-name">${name}</span>
+          <small id="collection-count-${index}">${count} ${count === 1 ? "paper" : "papers"}</small>
+        </a>`;
+      })}
+      <button class="collection-new" type="button" data-show-sheet="new-collection" aria-haspopup="dialog">
+        ${sheetIcon("add")} New collection
+      </button>
+    </div>
+    <p class="collection-help">Saving puts a paper in your Reading List.
+      Choose Save to collection under More options to add it to another collection.</p>
     ${readerSheet("new-collection", "New collection", html`
       <form data-create-collection>
         <p><label for="collection-name">Collection name</label></p>

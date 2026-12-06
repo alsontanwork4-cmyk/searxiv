@@ -4,7 +4,8 @@ import { renderBoardTile } from "./board-tile.js";
 import { paperPath } from "./catalogue.js";
 import { collectionLibrary } from "./collection-controls.js";
 import { collectionRoutes } from "./collections.js";
-import { dateLabel } from "./feed-session.js";
+import { exploreRail, readExploreTopics } from "./explore.js";
+import { dateLabel, mostSavedThisWeek, readPreviousWeekdayBoards, readSessionBoards } from "./feed-session.js";
 import { libraryLink } from "./library-row.js";
 import { protectGuestWrite } from "./protection.js";
 import { sheetIcon } from "./reader-sheets.js";
@@ -177,6 +178,19 @@ libraryRoutes.get("/library", async (c) => {
     if (!results) return c.notFound();
   }
 
+  let sideColumn;
+  if (selected.id === "collections") {
+    const today = new Date().toISOString().slice(0, 10);
+    const db = c.env.DB;
+    const guestId = c.get("guest").id;
+    const [boards, saved, topics] = await Promise.all([
+      readSessionBoards(db, guestId, today).then((current) => current.length ? current : readPreviousWeekdayBoards(db, guestId, today)),
+      mostSavedThisWeek(db, 5),
+      readExploreTopics(db),
+    ]);
+    sideColumn = exploreRail(boards, saved, today, topics, null, "");
+  }
+
   return page(c, "Library", html`
     <div class="library">
       <header class="library-heading">
@@ -202,10 +216,15 @@ libraryRoutes.get("/library", async (c) => {
         </section>
       `)}
     </div>
-  `, { head: html`
+  `, { sideColumn, head: html`
     <link rel="stylesheet" href="/library.css">
     <link rel="stylesheet" href="/board-tile.css">
     <script type="module" src="/tabs.js"></script>
-    ${selected.id === "collections" ? html`<script type="module" src="/collections.js"></script>` : ""}
+    ${selected.id === "collections" ? html`
+      <link rel="stylesheet" href="/cover.css">
+      <link rel="stylesheet" href="/feed-session.css">
+      <link rel="stylesheet" href="/explore.css">
+      <script type="module" src="/collections.js"></script>
+    ` : ""}
   ` });
 });
