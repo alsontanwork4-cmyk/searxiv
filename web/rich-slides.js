@@ -14,13 +14,23 @@ import katex from "katex";
  */
 
 /** @param {string} latex @param {boolean} [displayMode] */
-function renderMath(latex, displayMode = false) {
+export function mathMarkup(latex, displayMode = false) {
   try {
-    return raw(katex.renderToString(latex, { displayMode, output: "mathml", trust: false }));
+    return katex.renderToString(latex, { displayMode, output: "mathml", trust: false });
   } catch (error) {
     if (!(error instanceof katex.ParseError)) throw error;
-    return html`<code>${latex}</code>`;
   }
+}
+
+/** @param {string} latex @param {boolean} [displayMode] */
+function renderMath(latex, displayMode) {
+  const markup = mathMarkup(latex, displayMode);
+  return markup ? raw(markup) : html`<code>${latex}</code>`;
+}
+
+/** @param {string} colour @param {string} [fallback] */
+export function legendColour(colour, fallback = "currentColor") {
+  return /^(?:[a-z]+|#[0-9a-f]{3,8})$/i.test(colour) ? colour : fallback;
 }
 
 /** @param {EquationSlide} slide */
@@ -35,8 +45,7 @@ export function renderEquation(slide) {
       ${slide.legend.map(({ symbol, meaning, accentColour }) => html`
         <dt>
           <svg width="0.65em" height="0.65em" viewBox="0 0 10 10" aria-hidden="true">
-            <circle cx="5" cy="5" r="4" fill="${/^(?:[a-z]+|#[0-9a-f]{3,8})$/i.test(accentColour)
-              ? accentColour : "currentColor"}"></circle>
+            <circle cx="5" cy="5" r="4" fill="${legendColour(accentColour)}"></circle>
           </svg>
           ${renderMath(symbol)}
         </dt>

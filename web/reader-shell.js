@@ -1,4 +1,5 @@
 import { html } from "hono/html";
+import { downloadSignIn } from "./download-sign-in.js";
 import { notFoundContent, offlineBand, quietStateStyles, retryToast } from "./quiet-states.js";
 import { sheetAssets } from "./reader-sheets.js";
 import { shortcutDialogs } from "./shortcuts.js";
@@ -121,6 +122,7 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
           </aside>
         `}
         ${shortcutDialogs(c, publicContent)}
+        ${downloadSignIn(c)}
         ${retryToast}
       </body>
     </html>`, status);
