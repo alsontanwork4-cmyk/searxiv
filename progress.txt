@@ -1324,3 +1324,29 @@ when it is available through the Worker assets binding.
   `make setup`, `make lint`, `make typecheck` and `make test` passed.
   The suite covered 47 Python tests and 207 Node tests. Issue 39 moved to
   `done/`. The orchestrator stages and commits.
+
+## 41 Comment moderation (stories 47, 88)
+
+- `web/comment-reports.js` and `web/public/comment-reports.js` add the
+  report form to the Comments sheet through `web/comments.js` and
+  `web/public/comments.js`. Guests and accounts submit a reason of up to
+  500 characters under the shared guest write protection, with five
+  attempts per identity per minute. A retry keeps the first report.
+- `web/comment-moderation.js` adds Reported comments to the allowlisted
+  review queue in `web/review.js`. Each item shows the comment, its
+  parent when present, the reported deck and slide, and distinct reasons.
+  Dismissal clears the pending reports. A different reader's report can
+  bring the comment back to the queue.
+- `0041_comment_moderation.sql` adds `comment_reports` and links
+  moderation actions to their comment in the existing review history.
+  `web/review-actions.js` records who acted and when in the same D1 batch
+  as the decision. Removal uses the existing deleted-comment behavior.
+- `web/account.js` transfers guest reports into an existing account,
+  keeping the account's report when both identities reported the same
+  comment. `web/test/account-deletion.test.js` registers the report table
+  in the deletion inventory. Account deletion cascades to its reports.
+- All six focused tests in `web/test/comment-moderation.test.js` passed
+  against local D1 over HTTP and headless Chromium. They cover protection,
+  distinct reports, removal and dismissal, the audit trail, sign-in and
+  account deletion. Run `make lint`, `make typecheck` and `make test` for
+  the merge gate. Issue 41 moved to `done/`.
