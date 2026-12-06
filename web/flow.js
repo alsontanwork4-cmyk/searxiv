@@ -40,6 +40,9 @@ flowRoutes.get("/flow", async (c) => {
         <a href="${feedHref}">Back to the feed</a>
         <h1>Flow</h1>
         ${nextHref ? html`<a href="${nextHref}" data-next-paper>Next paper</a>` : ""}
+        <button type="button" data-flow-music disabled>Play ambient music</button>
+        <span id="flow-music-hint" hidden>Use the music button to turn sound on.</span>
+        <audio data-flow-music src="/flow-ambient.mp3" preload="none" loop></audio>
       </header>
       ${paper && deck ? renderDeck(paper, deck, {
         paperHref: `/p/${encodeURIComponent(paper.arxivId)}`,
@@ -50,5 +53,6 @@ flowRoutes.get("/flow", async (c) => {
     ${carouselAssets}
     <link rel="stylesheet" href="/flow.css">
     <script type="module" src="/flow.js"></script>
+    <script type="module" src="/flow-music.js"></script>
   ` });
 });
