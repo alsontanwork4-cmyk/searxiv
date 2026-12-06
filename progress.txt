@@ -873,6 +873,31 @@ when it is available through the Worker assets binding.
   all 179 tests. Issue 05 is already in `done/`. The orchestrator stages and
   commits the merge.
 
+## 08 Prototype figures experiment (stories 19, 93)
+
+- The pipeline tried the LaTeX archive, arXiv HTML, and PDF for ten
+  versioned papers. LaTeX and HTML found candidates for nine papers each.
+  PDF embedded rasters were present in eight. Manual crops recovered
+  complete vector plots from the two PDFs with zero raster objects.
+- Start with HTML for approved paper figures, use LaTeX for missed or poor
+  HTML assets, and leave PDF cropping as a reviewer fallback. The methods,
+  licence decisions, review notes, and per-asset measurements are in
+  `docs/figures-experiment.md` and its companion JSON and CSV.
+- `pipeline/figures_experiment.py` uses the existing rate-limited arXiv
+  client for metadata and assets. `pipeline/figure_handler.py` measures
+  candidates. `pipeline/figure_review.py` writes and validates decks.
+  `pipeline/figure_licences.toml` allows CC BY 4.0 for the prototype.
+  Pillow supports image measurement and PDF raster extraction.
+- The recorded run under `.claude/cache/figures-experiment/issue-08/` has
+  three attributed paper figures and seven original SVG illustrations.
+  Both contract checkers accepted all ten decks and Chromium opened the
+  previews offline at 390 px. Figures and PDF crops remain in ignored
+  storage. This pass made one AI model-list request and zero generation
+  requests.
+- Re-run with `uv run --locked --no-sync python -m pipeline.figures_experiment
+  --choices docs/figures-experiment-choices.json`. The focused replay tests
+  are in `pipeline/tests/test_figures_experiment.py`. Issue 08 moved to
+  `done/`.
 ## 07 Prototype number checking (stories 79, 80)
 
 - `pipeline/verifier.py` checks each number occurrence in the deck's editorial
