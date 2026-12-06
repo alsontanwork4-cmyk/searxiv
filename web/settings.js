@@ -1,8 +1,10 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { html } from "hono/html";
+import { accountControl } from "./google-sign-in.js";
 import { displayNameMaxLength, parseGuestUpdate, sortOptions, tabOptions, updateGuest } from "./identity.js";
-import { page, saveTheme, themeForm } from "./reader-shell.js";
+import { page } from "./reader-shell.js";
+import { saveTheme, themeForm } from "./theme.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 
@@ -55,6 +57,7 @@ function guestSettingsForm(c, { saved = false, error } = {}) {
 function settingsPage(c, feedback, status = 200) {
   return page(c, "Settings", html`
     <h1>Settings</h1>
+    ${accountControl(c)}
     ${themeForm(c)}
     ${guestSettingsForm(c, feedback)}
     <p><button type="button" data-show-shortcuts aria-haspopup="dialog" hidden>Keyboard shortcuts</button></p>

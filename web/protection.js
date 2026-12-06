@@ -7,7 +7,7 @@ export const protectionHeaders = secureHeaders({
     baseUri: ["'none'"],
     frameAncestors: ["'none'"],
     objectSrc: ["'none'"],
-    formAction: ["'self'"],
+    formAction: ["'self'", "https://accounts.google.com"],
   },
   permissionsPolicy: { camera: [], geolocation: [], microphone: [] },
   xFrameOptions: "DENY",
