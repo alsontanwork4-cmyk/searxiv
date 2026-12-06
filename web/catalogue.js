@@ -4,6 +4,7 @@ import { commentAssets, commentCount, readDiscussion, renderComments } from "./c
 import { renderDeckText } from "./deck-text.js";
 import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
 import { page } from "./reader-shell.js";
+import { previewMetadata } from "./sharing.js";
 
 /** @typedef {import("./deck.js").StoredDeck} StoredDeck */
 /** @typedef {import("./deck.js").Deck} Deck */
@@ -137,6 +138,7 @@ catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
     <link rel="canonical" href="${canonical}">
     <link rel="alternate" type="text/plain" href="${textPath}">
     <meta name="description" content="${deck.summary}">
+    ${await previewMetadata(c.req.url, paper, deck.slides[initialSlide - 1])}
     <script type="application/ld+json">${raw(metadata)}</script>
   ` });
 });
