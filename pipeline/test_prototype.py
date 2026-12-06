@@ -115,6 +115,14 @@ class PrototypeTest(unittest.TestCase):
             deck["slides"][0]["originalTitle"],
             "Adam: A Method for Stochastic Optimization",
         )
+        figure = deck["slides"][0]["figure"]
+        self.assertEqual(figure["source"], {"type": "illustration"})
+        self.assertTrue(figure["image"].startswith("data:image/svg+xml;base64,"))
+        self.assertEqual(figure["aspectRatio"], 320 / 190)
+        self.assertEqual(
+            figure["alt"],
+            "Sample a gradient → Track direction and scale → Correct the zero start",
+        )
         self.assertIn("limitations", [slide["type"] for slide in deck["slides"]])
         self.assertNotIn("figure", [slide["type"] for slide in deck["slides"]])
         self.assertEqual(

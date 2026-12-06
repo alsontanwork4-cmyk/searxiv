@@ -1,8 +1,10 @@
 import { html } from "hono/html";
+import { renderCover } from "./cover.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 
 export const carouselAssets = html`
   <link rel="stylesheet" href="/carousel.css">
+  <link rel="stylesheet" href="/cover.css">
   <link rel="stylesheet" href="/rich-slides.css">
   <script type="module" src="/carousel.js"></script>
 `;
@@ -10,8 +12,9 @@ export const carouselAssets = html`
 /**
  * @typedef {{type: "cover", number: number, kicker: string, headline: string,
  * heroStat?: {value: string | number, label: string}, originalTitle: string,
- * authors: string, date: string, affiliation?: string, venue?: string}} CoverSlide
- * @typedef {{arxivId: string, title: string, content: string, likeCount: number}} StoredDeck
+ * authors: string, date: string, affiliation?: string, venue?: string,
+ * figure?: import("./cover.js").CoverFigure}} CoverSlide
+ * @typedef {{arxivId: string, title: string, content: string, likeCount: number, primaryTopic?: string | null}} StoredDeck
  * @typedef {{label: string, text: string}} ContrastSide
  * @typedef {{type: "contrast", number: number, heading: string, before: ContrastSide,
  * after: ContrastSide, takeaway?: string}} ContrastSlide
@@ -26,22 +29,6 @@ export const carouselAssets = html`
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
  * @typedef {{paperVersion: number, summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
  */
-
-/** @param {CoverSlide} slide @param {string} [paperHref] */
-function renderCover(slide, paperHref) {
-  return html`
-    <p>${slide.kicker}</p>
-    <h2>${paperHref ? html`<a href="${paperHref}">${slide.headline}</a>` : slide.headline}</h2>
-    ${slide.heroStat ? html`
-      <p><strong>${String(slide.heroStat.value)}</strong> <span>${slide.heroStat.label}</span></p>
-    ` : ""}
-    <p>${slide.originalTitle}</p>
-    <p>${slide.authors}</p>
-    <p><time datetime="${slide.date}">${slide.date}</time></p>
-    ${slide.affiliation ? html`<p>${slide.affiliation}</p>` : ""}
-    ${slide.venue ? html`<p>${slide.venue}</p>` : ""}
-  `;
-}
 
 /** @param {ContrastSlide} slide */
 function renderContrast(slide) {
@@ -107,10 +94,9 @@ function renderOutro(slide) {
   `;
 }
 
-/** @param {Slide} slide @param {string} [paperHref] */
-function renderSlide(slide, paperHref) {
+/** @param {Exclude<Slide, CoverSlide>} slide */
+function renderSlide(slide) {
   switch (slide.type) {
-    case "cover": return renderCover(slide, paperHref);
     case "contrast": return renderContrast(slide);
     case "figure": return renderFigure(slide);
     case "steps": return renderSteps(slide);
@@ -143,9 +129,9 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref 
       <p data-slide-counter aria-live="polite" aria-atomic="true">Slide ${current} of ${total}</p>
       ${flowHref ? html`<p><a data-open-flow href="${flowHref}">Open in Flow</a></p>` : ""}
       ${slides.map((slide, index) => html`
-        <div data-slide tabindex="0" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}"
+        <div data-slide class="${slide.type === "cover" ? "cover-slide" : ""}" tabindex="0" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}"
           ${index + 1 === current ? "" : "hidden"}>
-          ${renderSlide(slide, paperHref)}
+          ${slide.type === "cover" ? renderCover(slide, paper, deck, paperHref) : renderSlide(slide)}
         </div>
       `)}
       <div data-paper-likes="${paper.arxivId}">
