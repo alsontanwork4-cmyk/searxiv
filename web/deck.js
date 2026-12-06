@@ -1,0 +1,135 @@
+import { html } from "hono/html";
+
+export const carouselAssets = html`
+  <link rel="stylesheet" href="/carousel.css">
+  <script type="module" src="/carousel.js"></script>
+`;
+
+/**
+ * @typedef {{type: "cover", number: number, kicker: string, headline: string,
+ * heroStat?: {value: string | number, label: string}, originalTitle: string,
+ * authors: string, date: string, affiliation?: string, venue?: string}} CoverSlide
+ * @typedef {{arxivId: string, title: string, content: string}} StoredDeck
+ * @typedef {{label: string, text: string}} ContrastSide
+ * @typedef {{type: "contrast", number: number, heading: string, before: ContrastSide,
+ * after: ContrastSide, takeaway?: string}} ContrastSlide
+ * @typedef {{type: "steps", number: number, heading: string, steps: {title: string, body: string}[]}} StepsSlide
+ * @typedef {{type: "limitations", number: number, heading: string,
+ * caveats: {title: string, detail: string}[], bestUsedWhen?: string}} LimitationsSlide
+ * @typedef {{type: "outro", number: number, takeaways: string[], bibtex: string,
+ * links: {pdf: string, arxiv: string, code?: string, project?: string, model?: string}}} OutroSlide
+ * @typedef {{type: "figure" | "equation" | "results_table", number: number}} OtherSlide
+ * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | OtherSlide} Slide
+ * @typedef {{slides: Slide[]}} Deck
+ */
+
+/** @param {CoverSlide} slide @param {string} [paperHref] */
+function renderCover(slide, paperHref) {
+  return html`
+    <p>${slide.kicker}</p>
+    ${paperHref
+      ? html`<h2><a href="${paperHref}">${slide.headline}</a></h2>`
+      : html`<h1>${slide.headline}</h1>`}
+    ${slide.heroStat ? html`
+      <p><strong>${String(slide.heroStat.value)}</strong> <span>${slide.heroStat.label}</span></p>
+    ` : ""}
+    <p>${slide.originalTitle}</p>
+    <p>${slide.authors}</p>
+    <p><time datetime="${slide.date}">${slide.date}</time></p>
+    ${slide.affiliation ? html`<p>${slide.affiliation}</p>` : ""}
+    ${slide.venue ? html`<p>${slide.venue}</p>` : ""}
+  `;
+}
+
+/** @param {ContrastSlide} slide */
+function renderContrast(slide) {
+  return html`
+    <h2>${slide.heading}</h2>
+    <dl>
+      <dt>${slide.before.label}</dt>
+      <dd>${slide.before.text}</dd>
+      <dt>${slide.after.label}</dt>
+      <dd>${slide.after.text}</dd>
+    </dl>
+    ${slide.takeaway ? html`<p>${slide.takeaway}</p>` : ""}
+  `;
+}
+
+/** @param {StepsSlide} slide */
+function renderSteps(slide) {
+  return html`
+    <h2>${slide.heading}</h2>
+    <ol>
+      ${slide.steps.map(({ title, body }) => html`<li><h3>${title}</h3><p>${body}</p></li>`)}
+    </ol>
+  `;
+}
+
+/** @param {LimitationsSlide} slide */
+function renderLimitations(slide) {
+  return html`
+    <h2>${slide.heading}</h2>
+    <ul>
+      ${slide.caveats.map(({ title, detail }) => html`<li><h3>${title}</h3><p>${detail}</p></li>`)}
+    </ul>
+    ${slide.bestUsedWhen ? html`<p><strong>Best used when</strong> <span>${slide.bestUsedWhen}</span></p>` : ""}
+  `;
+}
+
+/** @param {OutroSlide} slide */
+function renderOutro(slide) {
+  const { pdf, arxiv, code, project, model } = slide.links;
+  const links = [
+    ["Read the PDF", pdf],
+    ["arXiv page", arxiv],
+    ["Code", code],
+    ["Project", project],
+    ["Model", model],
+  ];
+  return html`
+    <h2>Takeaways</h2>
+    <ul>${slide.takeaways.map((takeaway) => html`<li>${takeaway}</li>`)}</ul>
+    <ul>${links.map(([label, url]) => url ? html`<li><a href="${url}">${label}</a></li>` : "")}</ul>
+    <div data-bibtex-citation>
+      <h3>BibTeX</h3>
+      <button type="button" hidden>Copy BibTeX</button>
+      <span role="status"></span>
+      <pre><code>${slide.bibtex}</code></pre>
+    </div>
+  `;
+}
+
+/** @param {Slide} slide @param {string} [paperHref] */
+function renderSlide(slide, paperHref) {
+  switch (slide.type) {
+    case "cover": return renderCover(slide, paperHref);
+    case "contrast": return renderContrast(slide);
+    case "steps": return renderSteps(slide);
+    case "limitations": return renderLimitations(slide);
+    case "outro": return renderOutro(slide);
+    default: return html`<h2>Slide unavailable</h2>`;
+  }
+}
+
+/** @param {StoredDeck} paper @param {string} [paperHref] */
+export function renderDeck(paper, paperHref) {
+  const { slides } = /** @type {Deck} */ (JSON.parse(paper.content));
+  const total = slides.length;
+  return html`
+    <section data-carousel aria-label="${paper.title}" aria-roledescription="carousel">
+      <progress aria-label="Deck progress" value="1" max="${total}"></progress>
+      <div data-slide-controls hidden>
+        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="true">←</button>
+        <button type="button" data-next-slide aria-label="Next slide">→</button>
+      </div>
+      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide 1 of ${total}</p>
+      ${slides.map((slide, index) => html`
+        <div data-slide tabindex="0" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}"
+          ${index === 0 ? "" : "hidden"}>
+          ${renderSlide(slide, paperHref)}
+        </div>
+      `)}
+      <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
+    </section>
+  `;
+}

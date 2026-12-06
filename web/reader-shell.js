@@ -32,9 +32,9 @@ function readerTheme(c) {
  * @param {ReaderContext} c
  * @param {string} title
  * @param {ReturnType<typeof html>} content
- * @param {200 | 400 | 404} [status]
+ * @param {{ status?: 200 | 400 | 404, head?: ReturnType<typeof html> }} [options]
  */
-export function page(c, title, content, status = 200) {
+export function page(c, title, content, { status = 200, head } = {}) {
   c.header("Cache-Control", "private, no-store");
   return c.html(html`<!doctype html>
     <html lang="en" data-theme="${readerTheme(c)}">
@@ -43,6 +43,7 @@ export function page(c, title, content, status = 200) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>${title} · searxiv</title>
         <link rel="stylesheet" href="/shell.css">
+        ${head}
       </head>
       <body>
         <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -75,7 +76,7 @@ export function notFoundPage(c) {
   return page(c, "Page not found", html`
     <h1>Page not found</h1>
     <a href="/">Back to the feed</a>
-  `, 404);
+  `, { status: 404 });
 }
 
 /** @param {ReaderContext} c */

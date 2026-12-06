@@ -46,6 +46,26 @@ The repository already had Git history, starting at `f28fdcf`.
   and tests alongside the contract checks. SQLFluff checks SQLite migration syntax and style.
   `README.md` records the local commands.
 
+## 11 Slide renderer, part 1 (carousel and text slides)
+
+The feed and paper page share a Hono renderer for 4:5 decks (stories 2, 3, 4, 20, 69, 70
+and 76). Cover, contrast, steps, limitations and outro slides show their contract fields.
+Readers can swipe or use the named arrow buttons and keys. The carousel announces its
+position and shows progress. Text scales with slide width, and the slide change animates
+only when the reader allows motion. The cover credits the authors, each carousel links to
+arXiv, and the outro shows the paper resources and copies the BibTeX entry.
+
+- `web/app.js` reads the stored deck and calls `web/deck.js` on both routes. Issue 12 can
+  add the figure, equation and results table cases in `renderSlide`. The fallback keeps
+  the deck navigable when a stored slide type is unavailable.
+- `web/public/carousel.js` and `web/public/carousel.css` are same-origin Worker assets
+  configured in `web/wrangler.jsonc`. The CSS uses container width units and lets long
+  slide content scroll within the frame. `eslint.config.js` checks it with `@eslint/css`,
+  pinned in `package.json` and `package-lock.json`.
+- `web/test/app.test.js` uses HTTP and Playwright Chromium against a Worker on a free
+  port with temporary D1 state. It seeds an extra stored deck to exercise the unknown
+  slide fallback through the browser. `make setup`, `make lint`, `make typecheck` and
+  `make test` passed.
 ## 37 Ingest
 
 - `web/ingest.js` serves `POST /api/ingest/decks` and `POST /api/ingest/runs` under
@@ -133,3 +153,18 @@ and query `published_decks` for the latest published version of each paper.
 - Explore is a placeholder. Use `published_decks` for Explore, search, and preview
   images as their implementations land. Verify with `make lint`, `make typecheck`, and
   `make test`. Issue 37 is already in `done/`.
+
+## 11 Slide renderer, part 1 merge with the reader shell, guest identity and ingest
+
+`web/catalogue.js` reads full decks from `published_decks` and renders them through
+`web/deck.js` on the Feed and paper pages. The reader shell loads the carousel stylesheet
+and script in the head of pages that render a deck. `web/app.js` keeps main's route order,
+with ingest registered before guest identity and Settings registered alongside the catalogue.
+
+- `web/test/carousel.test.js` retains all 12 carousel tests and uses `web/test/local-app.js`.
+  Its unknown-slide fixture is published through the migrated local schema so it reaches
+  the renderer through the same route as other published decks. The four shared smoke tests
+  remain in `web/test/app.test.js`. ESLint checks both sets of browser globals and styles.
+- `web/test/reader-shell.test.js` waits for Chromium's first-paint entry before checking the
+  theme because the entry can arrive after the screenshot during concurrent test runs.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 11 is already in `done/`.

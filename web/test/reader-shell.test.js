@@ -101,8 +101,8 @@ test("the saved theme controls the first paint and Match system follows the devi
 async function paintedTheme(page) {
   // Capture a frame so headless Chromium records its paint timing.
   await page.screenshot();
-  const paints = await page.evaluate(() => performance.getEntriesByType("paint").map(({ name }) => name));
-  assert.ok(paints.includes("first-paint"), `Chromium reported paint entries ${paints}`);
+  await page.waitForFunction(() => performance.getEntriesByName("first-paint", "paint").length > 0,
+    undefined, { timeout: 3_000 });
   const background = await page.locator("html").evaluate((root) => getComputedStyle(root).backgroundColor);
   const red = background.match(/^rgb\((\d+), \d+, \d+\)$/)?.[1];
   assert.ok(red, `expected an opaque page background, got ${background}`);

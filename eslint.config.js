@@ -16,12 +16,18 @@ export default defineConfig([
     languageOptions: { globals: { process: "readonly" } },
   },
   {
+    files: ["web/public/**/*.js"],
+    languageOptions: { globals: { document: "readonly", navigator: "readonly" } },
+  },
+  {
     files: ["web/test/**/*.js"],
     languageOptions: {
       globals: {
         clearTimeout: "readonly",
+        document: "readonly",
         fetch: "readonly",
         getComputedStyle: "readonly",
+        navigator: "readonly",
         performance: "readonly",
         process: "readonly",
         setTimeout: "readonly",

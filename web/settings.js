@@ -63,7 +63,7 @@ function settingsPage(c, feedback, status = 200) {
         <a href="/terms">Terms</a>
       </nav>
     </footer>
-  `, status);
+  `, { status });
 }
 
 settingsRoutes.get("/settings", (c) => settingsPage(c, { saved: c.req.query("saved") === "1" }));
