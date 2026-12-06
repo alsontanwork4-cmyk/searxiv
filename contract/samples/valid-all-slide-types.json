@@ -53,7 +53,7 @@
       "type": "equation",
       "number": 5,
       "heading": "Score each result",
-      "latex": "s = f / c",
+      "latex": "s = \\frac{f}{c}",
       "intuition": "Frequently reused, smaller results are easier to keep.",
       "legend": [
         {"symbol": "s", "meaning": "Retention score", "accentColour": "violet"},

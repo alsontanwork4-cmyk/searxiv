@@ -1,0 +1,53 @@
+[data-slide-scroll] {
+  overflow: auto;
+}
+
+[data-slide-scroll] math[display="block"] {
+  min-inline-size: max-content;
+}
+
+.slide-results {
+  inline-size: 100%;
+  border-collapse: collapse;
+  overflow-wrap: normal;
+}
+
+.slide-results :is(th, td) {
+  padding: 0.35em 0.5em;
+  border-block-end: 1px solid;
+  text-align: start;
+}
+
+.slide-figure {
+  margin-inline: 0;
+}
+
+.slide-figure > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 14rem;
+  object-fit: contain;
+}
+
+.slide-figure button {
+  min-block-size: 2.75rem;
+}
+
+.slide-figure dialog {
+  box-sizing: border-box;
+  inline-size: min(90vw, 58rem);
+  max-block-size: 90dvh;
+}
+
+.figure-zoom-image {
+  max-block-size: 70dvh;
+  margin-block-start: 0.5rem;
+  overflow: auto;
+}
+
+.figure-zoom-image img {
+  display: block;
+  inline-size: max(100%, 36rem);
+  block-size: auto;
+}

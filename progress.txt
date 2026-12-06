@@ -168,3 +168,23 @@ with ingest registered before guest identity and Settings registered alongside t
 - `web/test/reader-shell.test.js` waits for Chromium's first-paint entry before checking the
   theme because the entry can arrive after the screenshot during concurrent test runs.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 11 is already in `done/`.
+
+## 12 Slide renderer, part 2 (equation, results and figure slides)
+
+The shared carousel renders equations with a plain-language intuition and symbol legend,
+results tables with better directions and proposed methods, and figures with captions and
+source credit (stories 18, 19 and 21).
+
+- `web/rich-slides.js` renders these slides through `web/deck.js`. The Worker uses KaTeX
+  to emit native MathML. Equations with unsupported LaTeX retain their source text.
+  The contract sample includes a typeset fraction.
+- `web/public/rich-slides.css` confines horizontal scrolling to wide equations and
+  tables. `web/public/carousel.js` keeps gestures and arrow keys available for reading
+  that content. `web/public/figure-zoom.js` opens a native modal and restores focus
+  to the zoom button. Each zoom view uses the same image URL as its slide.
+- `web/public/figures/2612.00001/` supplies the images for the fictional sample decks.
+  Production figure storage and reuse eligibility are covered by issue 46.
+- `web/test/rich-slides.test.js` uses HTTP and Chromium against a local Worker with a
+  free port and temporary D1 state. It checks both figure sources, mouse, touch and
+  keyboard zoom, and horizontal scrolling within 4:5 frames at 320 px.
+  `make setup`, `make lint`, `make typecheck`, and `make test` passed.
