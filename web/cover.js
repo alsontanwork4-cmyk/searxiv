@@ -44,7 +44,7 @@ function renderCoverFigure({ image, aspectRatio, source, alt }) {
 
 /**
  * @param {import("./deck.js").CoverSlide} slide
- * @param {import("./deck.js").StoredDeck} paper
+ * @param {Pick<import("./deck.js").StoredDeck, "arxivId" | "primaryTopic">} paper
  * @param {import("./deck.js").Deck} deck
  * @param {string} [paperHref]
  */

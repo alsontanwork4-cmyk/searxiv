@@ -1,0 +1,37 @@
+.account-delete-button {
+  border-color: var(--danger, #b4202a);
+  color: var(--danger, #b4202a);
+}
+
+#account-deletion {
+  inline-size: min(440px, calc(100% - 2 * var(--phone-gutter, 16px)));
+  max-block-size: 84%;
+  padding: var(--space-xl, 24px);
+  box-shadow: 0 24px 64px -16px rgb(0 0 0 / 50%);
+}
+
+#account-deletion button + button {
+  margin: var(--space-sm, 8px);
+}
+
+@media (width < 820px) {
+  #account-deletion {
+    inset-block: auto 0;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: 86%;
+    padding-block-end: calc(var(--space-xl, 24px) + env(safe-area-inset-bottom));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  #account-deletion::before {
+    display: block;
+    inline-size: 40px;
+    block-size: 4px;
+    margin: calc(var(--space-10, 10px) - var(--space-xl, 24px)) auto var(--space-md, 12px);
+    border-radius: var(--radius-mark, 2px);
+    background: var(--line, #d6d8dc);
+    content: "";
+  }
+}

@@ -32,8 +32,8 @@ function seedUnknownSlideFixture(directory) {
 
 /** @param {import("playwright").Page} page */
 function sampleCarousel(page) {
-  return page.getByRole("region", { name: "Selective Caching for Repeated Requests" }).filter({
-    has: page.getByRole("link", { name: "arXiv:2612.00001", exact: true }),
+  return page.getByRole("region", { name: "Selective Caching for Repeated Requests", exact: true }).filter({
+    has: page.getByText("arXiv 2612.00001", { exact: true }),
   });
 }
 
@@ -47,6 +47,7 @@ test("the feed and paper show a carousel cover with the paper details and credit
       await expect(deck.getByRole("heading", { name: paperTitle })).toBeVisible();
       await expect(deck.getByText("The Example Research Group, Example Lab · Preprint", { exact: true })).toBeVisible();
       await expect(deck.getByText("Illustration by searxiv. Not a figure from the paper.", { exact: true })).toBeVisible();
+      if (path === "/") await deck.getByLabel("More options", { exact: true }).click();
       await expect(deck.getByRole("link", { name: "arXiv:2612.00001" })).toHaveAttribute("href", "https://arxiv.org/abs/2612.00001");
     }
   });

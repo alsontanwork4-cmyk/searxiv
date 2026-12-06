@@ -9,7 +9,7 @@ const sessionLifetime = 30 * 24 * 60 * 60;
 const sessionOptions = /** @type {const} */ ({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
 
 /** @param {import("hono").Context<GuestEnv>} c */
-function readSessionToken(c) {
+export function readSessionToken(c) {
   const token = getCookie(c, sessionCookie);
   return token && /^[\w-]{43}$/.test(token) ? token : null;
 }
@@ -28,12 +28,17 @@ export async function findAccount(c) {
 }
 
 /** @param {import("hono").Context<GuestEnv>} c */
+export function clearAccountSessionCookie(c) {
+  deleteCookie(c, sessionCookie, sessionOptions);
+}
+
+/** @param {import("hono").Context<GuestEnv>} c */
 export async function closeAccountSession(c) {
   const token = readSessionToken(c);
   if (token) {
     await c.env.DB.prepare("DELETE FROM account_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
   }
-  deleteCookie(c, sessionCookie, sessionOptions);
+  clearAccountSessionCookie(c);
 }
 
 /**
@@ -82,9 +87,9 @@ function mergeGuestActivity(db, subject, rotatedGuestToken) {
  * @param {import("hono").Context<GuestEnv>} c
  * @param {string} guestId
  * @param {string} guestToken
- * @param {string} subject
+ * @param {import("./google-oauth.js").GoogleIdentity} identity
  */
-export async function openAccount(c, guestId, guestToken, subject) {
+export async function openAccount(c, guestId, guestToken, { subject, verifiedEmail }) {
   const db = c.env.DB;
   const token = randomToken();
   const rotatedGuestToken = randomToken();
@@ -95,10 +100,10 @@ export async function openAccount(c, guestId, guestToken, subject) {
       AND NOT EXISTS (SELECT 1 FROM google_accounts WHERE guest_id = guests.id)
     `).bind(rotatedGuestToken, guestId, guestToken),
     db.prepare(`
-      INSERT INTO google_accounts (google_subject, guest_id, theme)
-      SELECT ?, id, ? FROM guests WHERE cookie_token = ?
-      ON CONFLICT (google_subject) DO NOTHING
-    `).bind(subject, deviceTheme(c), rotatedGuestToken),
+      INSERT INTO google_accounts (google_subject, guest_id, theme, verified_email)
+      SELECT ?, id, ?, ? FROM guests WHERE cookie_token = ?
+      ON CONFLICT (google_subject) DO UPDATE SET verified_email = excluded.verified_email
+    `).bind(subject, deviceTheme(c), verifiedEmail, rotatedGuestToken),
     db.prepare(`
       INSERT INTO account_sessions (token_hash, guest_id, expires_at)
       SELECT ?, guest_id, unixepoch() + ? FROM google_accounts WHERE google_subject = ?

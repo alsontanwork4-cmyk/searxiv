@@ -38,6 +38,14 @@ export const carouselAssets = html`
  * @typedef {import("./rich-slides.js").FigureSlide} FigureSlide
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
  * @typedef {{paperVersion: number, summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
+ * @typedef {ReturnType<typeof html>} Markup
+ * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup }} DeckActions
+ * @typedef {{
+ *   header: Markup,
+ *   footer: (actions: DeckActions) => Markup,
+ *   likeIcon: Markup,
+ *   shareIcon: Markup,
+ * }} PostChrome
  */
 
 /** @param {ContrastSlide} slide */
@@ -95,7 +103,7 @@ function renderLimitations(slide) {
 }
 
 /** @param {OutroSlide["links"]} links @param {ReturnType<typeof html>} [actions] */
-export function renderPaperLinks({ pdf, arxiv, code, project, model }, actions) {
+function renderPaperLinks({ pdf, arxiv, code, project, model }, actions) {
   /** @type {[string, string | undefined, Parameters<typeof sheetIcon>[0]][]} */
   const links = [
     ["arXiv page", arxiv, "link"],
@@ -145,26 +153,58 @@ function renderSlide(slide, shareId) {
 }
 
 /**
- * @param {StoredDeck} paper
+ * @param {Pick<StoredDeck, "arxivId" | "title" | "likeCount" | "primaryTopic">} paper
  * @param {Deck} deck
- * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string }} [options]
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, post?: PostChrome, preview?: boolean }} [options]
  */
-export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref } = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, post, preview = false } = {}) {
   const { slides } = deck;
   const total = slides.length;
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
+  const flowLink = html`${flowHref ? html`<a data-open-flow href="${flowHref}">Open in Flow</a>` : ""}`;
+  const arxivLink = html`<a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a>`;
+  const navigation = html`
+    <div data-slide-controls hidden>
+      <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
+      <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">→</button>
+    </div>
+  `;
+  const counter = html`<p data-slide-counter aria-live="polite" aria-atomic="true">${post ? html`
+    <span data-counter-announcement>Slide ${current} of ${total}</span>
+    <span data-counter-display aria-hidden="true">${current}/${total}</span>
+  ` : `Slide ${current} of ${total}`}</p>`;
+  const likeCount = html`<span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>`;
+  const like = html`
+    <div data-paper-likes="${paper.arxivId}">
+      <button type="button" aria-label="Like" disabled>${post?.likeIcon ?? "Like"}</button>
+      ${post ? "" : likeCount}
+      <span role="alert"></span>
+    </div>
+  `;
   const shareId = `share-${paper.arxivId}`;
+  const share = html`
+    <div data-paper-share>
+      <button type="button" class="sheet-icon-button" data-show-sheet="${shareId}" aria-haspopup="dialog"
+        aria-label="Share" hidden>${post?.shareIcon ?? sheetIcon("share")}</button>
+      ${readerSheet(shareId, "Share", html`
+        <p class="sheet-note" data-share-slide>Slide ${current} of ${total}. Links open on this slide.</p>
+        <button type="button" class="sheet-row" data-copy-slide-link>
+          ${sheetRow("link", "Copy link to this slide")}
+        </button>
+        <button type="button" class="sheet-row" data-native-share disabled>
+          ${sheetRow("share", "Share to an app")}
+        </button>
+        <p class="sheet-note" role="status"></p>
+      `)}
+    </div>
+  `;
   return html`
     <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
-      data-paper="/p/${encodeURIComponent(paper.arxivId)}"
+      ${preview ? "" : html`data-paper="/p/${encodeURIComponent(paper.arxivId)}"`}
       aria-label="${paper.title}" aria-roledescription="carousel">
+      ${post?.header ?? ""}
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
-      <div data-slide-controls hidden>
-        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
-        <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">→</button>
-      </div>
-      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide ${current} of ${total}</p>
-      ${flowHref ? html`<p><a data-open-flow href="${flowHref}">Open in Flow</a></p>` : ""}
+      ${post ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
       ${slides.map((slide, index) => {
         const name = textSlideNames.get(slide.type);
         const classes = slide.type === "cover" ? "framed-slide cover-slide" : name ? "framed-slide" : "";
@@ -179,27 +219,8 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref 
             ${index + 1 === current ? "" : "hidden"}>${content}</div>
         `;
       })}
-      <div data-paper-likes="${paper.arxivId}">
-        <button type="button" disabled>Like</button>
-        <span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>
-        <span role="alert"></span>
-      </div>
-      <div data-paper-share>
-        <button type="button" class="sheet-icon-button" data-show-sheet="${shareId}" aria-haspopup="dialog"
-          aria-label="Share" hidden>${sheetIcon("share")}</button>
-        ${readerSheet(shareId, "Share", html`
-          <p class="sheet-note" data-share-slide>Slide ${current} of ${total}. Links open on this slide.</p>
-          <button type="button" class="sheet-row" data-copy-slide-link>
-            ${sheetRow("link", "Copy link to this slide")}
-          </button>
-          <button type="button" class="sheet-row" data-native-share disabled>
-            ${sheetRow("share", "Share to an app")}
-          </button>
-          <p class="sheet-note" role="status"></p>
-        `)}
-      </div>
-      <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
-      <p role="status" data-offline-deck></p>
+      ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share }) : html`${like}${share}<p>${arxivLink}</p>`}
+      <p role="status" data-offline-deck></p>`}
     </section>
   `;
 }

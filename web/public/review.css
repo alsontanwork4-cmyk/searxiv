@@ -1,0 +1,31 @@
+.review-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-xl, 24px);
+}
+
+.review-evidence > li {
+  margin-block-end: var(--space-md, 12px);
+}
+
+.review-evidence blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--space-md, 12px);
+  border-inline-start: var(--hairline, 1px solid currentColor);
+}
+
+.review-warning {
+  color: var(--warn, currentColor);
+}
+
+@media (min-width: 820px) {
+  body:has(.review-detail) > main {
+    grid-column: 2 / -1;
+    inline-size: min(100%, calc(2 * var(--reading-width, 520px) + 3 * var(--space-xl, 24px)));
+    padding-inline: var(--space-xl, 24px);
+  }
+
+  body:has(.review-detail) > aside {
+    display: none;
+  }
+}
