@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>DistillCast · Radar nowcasting</p>
+<h1 id="slide-1">Use future radar to teach the forecast, not to make it</h1>
+<p>DistillCast uses future radar observations during training to correct candidates from an evolving diffusion forecaster, improving heavy-rain overlap scores on three radar benchmarks without using future observations at forecast time.</p>
+
+<p><cite>DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting</cite><br>
+Kaiyi Xu, Junchao Gong, Wenxiao Zhao, Haobo Li, Fenghua Ling, Ben Fei · <time datetime="2026-12-03">2026-12-03</time></p>
+<p><a href="https://arxiv.org/abs/2612.05292v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.05292v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>Probabilistic precipitation nowcasting mitigates over-smoothing by modeling rainfall distributions, but still struggles to accurately predict the location and intensity of extreme precipitation, which motivates preference optimization to explicitly align forecasts with skill-based objectives. However, existing methods remain closed and off-policy: they cannot move beyond behaviors already present in the pretrained model, and their fixed preference data also become increasingly misaligned as the policy evolves. To overcome these limitations, we propose DistillCast, the first framework to introduce self-distillation into preference optimization for precipitation nowcasting. By deriving teacher feedback jointly from privileged future radar observations and predictions from the evolving student, DistillCast naturally constructs on-policy corrected candidates beyond the student&#x27;s native candidate space. Considering the multiscale nature of precipitation, we further introduce a progressive variance adaptive diagnostic reward to evaluate these candidates. It progressively shifts the diagnostic focus from global precipitation organization to local rainfall cores throughout denoising and adaptively weights the two diagnostics based on candidate discriminability. Preference optimization then distills the best corrections validated by the diagnostic reward into the student, preserving the learned corrective capabilities at inference without privileged future observations. Experiments on three radar precipitation datasets show that DistillCast consistently improves four probabilistic models and outperforms the corresponding baselines by up to 183% in regional extreme precipitation nowcasting.</p></details>
+</header>
+<section><h2 id="slide-2">How DistillCast trains the forecaster</h2><figure><img src="figure.png" alt="Figure 2"><figcaption>A teacher uses future observations during training to construct corrected candidates for the student.<p>From the paper · Kaiyi Xu, Junchao Gong, Wenxiao Zhao, Haobo Li, Fenghua Ling, Ben Fei, DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting, Figure 2. https://arxiv.org/abs/2612.05292v1 · <a href="http://creativecommons.org/licenses/by/4.0/">Licence</a></p></figcaption></figure></section><section><h2 id="slide-3">Why refresh the preferences?</h2><h3>SynCast</h3><p>Rank a fixed set of forecasts drawn from the pretrained model. As the model changes, those examples no longer reflect the forecasts it tends to produce.</p><h3>DistillCast</h3><p>Sample from the current model and use observed future radar to create corrected alternatives. Rank the original and corrected candidates together at each eligible denoising step.</p></section><section><h2 id="slide-4">One denoising step, four moves</h2><ol><li><strong>Sample</strong><p>Draw several possible next states from the current forecaster. Only an uncorrected sample advances the denoising trajectory.</p></li><li><strong>Correct</strong><p>Nudge each candidate in the direction that reduces squared error between its estimated clean forecast and the observed future radar.</p></li><li><strong>Rank</strong><p>Start by emphasizing whole-field cosine similarity, then shift toward a perceptual comparison masked to observed heavy-rain cores. Give more weight to the diagnostic whose normalized scores vary more across candidates.</p></li><li><strong>Distill</strong><p>Train the student to favor the top-ranked candidate over the bottom-ranked one relative to a frozen reference. A teacher correction is not automatically preferred.</p></li></ol></section><section><h2 id="slide-5">Heavy rain on MeteoNet</h2><div class="table" role="region" aria-labelledby="slide-5" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">CSI-47, pixel level (higher is better)</th><th scope="col">CSI-47, 16×16 pooled (higher is better)</th></tr></thead><tbody><tr><th scope="row">CasCast</th><td>0.068</td><td>0.030</td></tr><tr><th scope="row">CasCast + SynCast</th><td>0.058</td><td>0.038</td></tr><tr><th scope="row">CasCast + DistillCast (proposed)</th><td>0.106</td><td>0.085</td></tr></tbody></table></div><p>CSI divides hits by hits plus misses and false alarms. The pooled score averages both radar fields before thresholding. The headline 183% gain is relative to the pretrained CasCast&#x27;s pooled score of 0.030, not its pixel-level score.</p></section><section><h2 id="slide-6">What the scores don&#x27;t tell us</h2><ul><li><strong>Overlap isn&#x27;t calibration</strong><p>The paper reports thresholded radar scores: CSI, probability of detection, and Heidke skill score. These do not establish whether forecast probabilities are calibrated, and pooling makes the comparison more tolerant of location errors.</p></li><li><strong>Correction strength matters</strong><p>In the CasCast ablation on MeteoNet, a moderate teacher nudge worked best; a much stronger one brought performance back near the no-correction setting.</p></li><li><strong>Gains vary</strong><p>The paper tests four pretrained diffusion models across MeteoNet, SEVIR, and HKO-7. DistillCast improves average CSI over each pretrained base, but it does not beat SynCast on every reported metric.</p></li></ul></section><section><h2 id="slide-7">Takeaways</h2><ul><li>The key change is to build new preferences from the forecaster&#x27;s current denoising states rather than reuse a fixed set.</li><li>Future radar helps generate and judge corrections during training; the deployed forecaster still uses only historical radar.</li><li>The largest relative gain is in pooled heavy-rain overlap, not exact storm placement or probability accuracy.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.05292,
+  title = {DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting},
+  author = {Kaiyi Xu and Junchao Gong and Wenxiao Zhao and Haobo Li and Fenghua Ling and Ben Fei},
+  year = {2026},
+  eprint = {2612.05292v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.05292v1}
+}</pre></details></section>
+</main>
+</body>
+</html>

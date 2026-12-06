@@ -1,0 +1,32 @@
+{
+  "2612.05292v1": {
+    "reference": "framework-v2.png",
+    "label": "Figure 2",
+    "heading": "How DistillCast trains the forecaster",
+    "caption": "A teacher uses future observations during training to construct corrected candidates for the student."
+  },
+  "2612.05668v1": {
+    "reference": "fig1_architecture.svg",
+    "label": "Figure 1",
+    "heading": "How SW-EBP updates its classifier",
+    "caption": "The architecture accumulates statistics from each task and combines two predictive components."
+  },
+  "2612.04464v1": {
+    "reference": "ORGWorld_Fig2.png",
+    "label": "Figure 2",
+    "heading": "What an ORGWorld workday involves",
+    "caption": "The company assistant handles routine tasks and coordinates work that depends on colleagues."
+  },
+  "2612.04820v1": {
+    "reference": "Figures/Overview.png",
+    "label": "Figure 1",
+    "heading": "How MARPA routes requests",
+    "caption": "The framework screens a user profile before routing the request to specialist agents."
+  },
+  "2612.04831v1": {
+    "reference": "fig1_architecture.svg",
+    "label": "Figure 1",
+    "heading": "How LongMemOS stores and retrieves information",
+    "caption": "The figure shows how local ingestion, retrieval and management use separate paths."
+  }
+}

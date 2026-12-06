@@ -47,6 +47,16 @@ _SLIDE_TYPES = {
 class DeckWritingError(RuntimeError):
     """The AI endpoint did not produce a usable deck."""
 
+    def __init__(
+        self,
+        message: str,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
+
 
 @dataclass(frozen=True, repr=False)
 class AISettings:
@@ -163,9 +173,30 @@ def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
     return draft
 
 
+def _read_draft(reply: dict[str, Any]) -> dict[str, Any]:
+    try:
+        draft = json.loads(reply["choices"][0]["message"]["content"])
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise DeckWritingError("The AI endpoint did not return a JSON deck.") from None
+    if not isinstance(draft, dict):
+        raise DeckWritingError("The AI endpoint did not return a JSON deck.")
+    return draft
+
+
 def write_deck(
-    paper: Paper, settings: AISettings, *, transport: httpx.BaseTransport | None = None
+    paper: Paper,
+    settings: AISettings,
+    *,
+    transport: httpx.BaseTransport | None = None,
+    include_method_steps: bool = False,
 ) -> WrittenDeck:
+    instructions = _INSTRUCTIONS
+    if include_method_steps:
+        instructions += (
+            "\nInclude a steps slide that follows the paper's description of the method, "
+            "experiment or workflow. Keep titles short. The pipeline uses the text to "
+            "draw an original illustration. Use the source text and do not trace a figure."
+        )
     source = paper.text[:_MAX_SOURCE_CHARACTERS]
     if len(source) < len(paper.text):
         source += "\n[The extracted paper text is truncated here.]"
@@ -177,7 +208,7 @@ def write_deck(
                 json={
                     "model": settings.model,
                     "messages": [
-                        {"role": "system", "content": _INSTRUCTIONS},
+                        {"role": "system", "content": instructions},
                         {
                             "role": "user",
                             "content": f"{paper.title}\n\nAbstract\n{paper.abstract}\n\n"
@@ -192,14 +223,15 @@ def write_deck(
         raise DeckWritingError(f"The AI endpoint returned HTTP {response.status_code}.")
     try:
         reply = response.json()
-        draft = json.loads(reply["choices"][0]["message"]["content"])
-    except (ValueError, KeyError, IndexError, TypeError):
+    except ValueError:
         raise DeckWritingError("The AI endpoint did not return a JSON deck.") from None
-    if not isinstance(draft, dict):
+    if not isinstance(reply, dict):
         raise DeckWritingError("The AI endpoint did not return a JSON deck.")
     usage = reply.get("usage")
-    return WrittenDeck(
-        _complete_deck(paper, draft),
-        _token_count(usage, "prompt_tokens"),
-        _token_count(usage, "completion_tokens"),
-    )
+    input_tokens = _token_count(usage, "prompt_tokens")
+    output_tokens = _token_count(usage, "completion_tokens")
+    try:
+        deck = _complete_deck(paper, _read_draft(reply))
+    except DeckWritingError as error:
+        raise DeckWritingError(str(error), input_tokens, output_tokens) from None
+    return WrittenDeck(deck, input_tokens, output_tokens)

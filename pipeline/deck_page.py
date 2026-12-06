@@ -48,16 +48,28 @@ def _results(slide: dict[str, Any], heading_id: str) -> str:
 
 
 def _slide(slide: dict[str, Any]) -> str:
+    heading_id = f"slide-{slide['number']}"
     if slide["type"] == "outro":
         takeaways = "".join(f"<li>{escape(item)}</li>" for item in slide["takeaways"])
         return (
-            f"<section><h2>Takeaways</h2><ul>{takeaways}</ul>"
+            f'<section><h2 id="{heading_id}">Takeaways</h2><ul>{takeaways}</ul>'
             "<details><summary>BibTeX citation</summary>"
             f"<pre>{escape(slide['bibtex'])}</pre></details></section>"
         )
 
-    heading_id = f"slide-{slide['number']}"
     match slide["type"]:
+        case "figure":
+            source = slide["source"]
+            credit = ""
+            if source["type"] == "paper":
+                credit = (
+                    f"<p>From the paper · {escape(source['attribution'])} "
+                    f'· <a href="{escape(source["licence"])}">Licence</a></p>'
+                )
+            body = (
+                f'<figure><img src="{escape(slide["image"])}" alt="{escape(slide["figureReference"])}">'
+                f"<figcaption>{escape(slide['caption'])}{credit}</figcaption></figure>"
+            )
         case "contrast":
             body = "".join(
                 f"<h3>{escape(slide[side]['label'])}</h3>{_paragraph(slide[side]['text'])}"
@@ -86,23 +98,43 @@ def _slide(slide: dict[str, Any]) -> str:
     return f'<section><h2 id="{heading_id}">{escape(slide["heading"])}</h2>{body}</section>'
 
 
-def render_page(paper: Paper, deck: dict[str, Any]) -> str:
+def render_page(paper: Paper, deck: dict[str, Any], *, local_pdf: bool = False) -> str:
     cover, *slides = deck["slides"]
     original_title = escape(paper.title)
     headline = escape(cover["headline"])
     hero = cover.get("heroStat")
     hero_line = _paragraph(f"{hero['value']} {hero['label']}") if hero else ""
+    local_pdf_link = ' · <a href="paper.pdf">Offline PDF</a>' if local_pdf else ""
+    content = f"""<header>
+<p>{escape(cover["kicker"])}</p>
+<h1 id="slide-1">{headline}</h1>
+{_paragraph(deck["summary"])}
+{hero_line}
+<p><cite>{original_title}</cite><br>
+{escape(cover["authors"])} · <time datetime="{cover["date"]}">{cover["date"]}</time></p>
+<p><a href="{escape(paper.arxiv_url)}">arXiv paper</a> ·
+<a href="{escape(paper.pdf_url)}">PDF on arXiv</a>{local_pdf_link}</p>
+<details><summary>Paper abstract</summary>{_paragraph(paper.abstract)}</details>
+</header>
+{"".join(_slide(slide) for slide in slides)}
+"""
+    return review_document(paper.title, content)
+
+
+def review_document(title: str, content: str) -> str:
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{original_title} | searxiv</title>
+<title>{escape(title)} | searxiv</title>
 <style>
   body {{ font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
          max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }}
   h1, h2, h3 {{ line-height: 1.2; }}
   section {{ border-top: 1px solid #ddd; padding-block: .75rem; }}
+  figure {{ margin-inline: 0; }}
+  figure img {{ display: block; max-width: 100%; height: auto; }}
   li {{ margin-block: .5rem; }}
   pre {{ white-space: pre-wrap; }}
   .table {{ overflow-x: auto; }}
@@ -113,18 +145,7 @@ def render_page(paper: Paper, deck: dict[str, Any]) -> str:
 </head>
 <body>
 <main>
-<header>
-<p>{escape(cover["kicker"])}</p>
-<h1>{headline}</h1>
-{_paragraph(deck["summary"])}
-{hero_line}
-<p><cite>{original_title}</cite><br>
-{escape(cover["authors"])} · <time datetime="{cover["date"]}">{cover["date"]}</time></p>
-<p><a href="{escape(paper.arxiv_url)}">arXiv paper</a> ·
-<a href="{escape(paper.pdf_url)}">PDF</a></p>
-<details><summary>Paper abstract</summary>{_paragraph(paper.abstract)}</details>
-</header>
-{"".join(_slide(slide) for slide in slides)}
+{content}
 </main>
 </body>
 </html>
