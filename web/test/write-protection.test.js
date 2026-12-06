@@ -29,15 +29,15 @@ test("a script with a guest cookie can read likes but cannot write them", async 
 test("a headless browser sees a refused like and the card restores the previous count", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/p/${arxivId}`);
-    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false });
+    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false, disabled: false });
     const write = page.waitForResponse(`${baseUrl}${likesPath}/${arxivId}`);
     await like.click();
 
     assert.equal((await write).status(), 403);
     const alert = page.getByRole("alert").filter({ hasText: "Open searxiv in a browser to make changes." });
     await alert.waitFor();
-    assert.ok(await like.isVisible());
-    assert.ok(await page.getByText("0 likes", { exact: true }).isVisible());
+    await like.waitFor();
+    await page.getByText("0 likes", { exact: true }).waitFor();
   });
 });
 

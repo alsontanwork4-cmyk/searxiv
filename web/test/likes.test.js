@@ -55,9 +55,9 @@ test("the Like button changes the count immediately and the saved state follows 
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
-    const like = card.getByRole("button", { name: "Like", exact: true, pressed: false });
+    const like = card.getByRole("button", { name: "Like", exact: true, pressed: false, disabled: false });
     await like.waitFor();
-    assert.ok(await card.getByText("0 likes", { exact: true }).isVisible());
+    await card.getByText("0 likes", { exact: true }).waitFor();
 
     const network = await page.context().newCDPSession(page);
     await network.send("Network.emulateNetworkConditions", {
@@ -74,8 +74,8 @@ test("the Like button changes the count immediately and the saved state follows 
     await network.detach();
 
     await page.reload();
-    await card.getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor();
-    assert.ok(await card.getByText("1 like", { exact: true }).isVisible());
+    await card.getByRole("button", { name: "Like", exact: true, pressed: true, disabled: false }).waitFor();
+    await card.getByText("1 like", { exact: true }).waitFor();
 
     await card.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
     const unlike = page.getByRole("button", { name: "Like", exact: true, pressed: true });
@@ -83,8 +83,8 @@ test("the Like button changes the count immediately and the saved state follows 
     await unlike.click();
     assert.equal((await removed).status(), 200);
     await page.reload();
-    await page.getByRole("button", { name: "Like", exact: true, pressed: false }).waitFor();
-    assert.ok(await page.getByText("0 likes", { exact: true }).isVisible());
+    await page.getByRole("button", { name: "Like", exact: true, pressed: false, disabled: false }).waitFor();
+    await page.getByText("0 likes", { exact: true }).waitFor();
   }, { userAgent: visitorUserAgent });
 });
 
@@ -92,7 +92,7 @@ test("a touch guest can like and unlike by double-tapping a slide", async () => 
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/p/${arxivId}`);
     const slide = page.getByRole("group", { name: "1 of 8" });
-    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false });
+    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false, disabled: false });
     await like.waitFor();
     await slide.scrollIntoViewIfNeeded();
     const box = await slide.boundingBox();
@@ -100,33 +100,33 @@ test("a touch guest can like and unlike by double-tapping a slide", async () => 
     const tap = () => page.touchscreen.tap(box.x + box.width - 20, box.y + 20);
 
     await tap();
-    assert.ok(await like.isVisible());
+    await like.waitFor();
     await tap();
-    const liked = page.getByRole("button", { name: "Like", exact: true, pressed: true });
-    await liked.and(page.locator(":not([aria-disabled=true])")).waitFor();
-    assert.ok(await page.getByText("1 like", { exact: true }).isVisible());
-    assert.ok(await slide.isVisible());
+    await page.getByRole("button", { name: "Like", exact: true, pressed: true, disabled: false }).waitFor();
+    await page.getByText("1 like", { exact: true }).waitFor();
+    await slide.waitFor();
 
     await tap();
     await tap();
-    await like.and(page.locator(":not([aria-disabled=true])")).waitFor();
-    assert.ok(await page.getByText("0 likes", { exact: true }).isVisible());
+    await like.waitFor();
+    await page.getByText("0 likes", { exact: true }).waitFor();
   }, { userAgent: visitorUserAgent, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 });
 
 test("the Library lists the guest's liked papers and removes them when unliked", async () => {
   await withBrowserPage(async (page) => {
     const title = "Selective Caching for Repeated Requests";
+    const empty = page.getByText("You haven't liked any papers yet.", { exact: true });
     await page.goto(baseUrl);
     await page.getByRole("link", { name: "Library" }).click();
     await page.getByRole("heading", { name: "Liked papers" }).waitFor();
-    assert.ok(await page.getByText("You haven't liked any papers yet.").isVisible());
+    await empty.waitFor();
 
     await page.getByRole("link", { name: "Feed" }).click();
-    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false });
+    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false, disabled: false });
     await like.click();
-    const liked = page.getByRole("button", { name: "Like", exact: true, pressed: true });
-    await liked.and(page.locator(":not([aria-disabled=true])")).waitFor();
+    const liked = page.getByRole("button", { name: "Like", exact: true, pressed: true, disabled: false });
+    await liked.waitFor();
 
     await page.getByRole("link", { name: "Library" }).click();
     const paperLink = page.getByRole("link", { name: title });
@@ -140,11 +140,11 @@ test("the Library lists the guest's liked papers and removes them when unliked",
     assert.deepEqual(await otherList.json(), { items: [] });
 
     await paperLink.click();
-    assert.equal(page.url(), `${baseUrl}/p/${arxivId}`);
+    await page.waitForURL(`${baseUrl}/p/${arxivId}`);
     await liked.click();
-    await like.and(page.locator(":not([aria-disabled=true])")).waitFor();
+    await like.waitFor();
     await page.getByRole("link", { name: "Library" }).click();
-    assert.ok(await page.getByText("You haven't liked any papers yet.").isVisible());
-    assert.equal(await paperLink.count(), 0);
+    await empty.waitFor();
+    await paperLink.waitFor({ state: "detached" });
   }, { userAgent: visitorUserAgent });
 });

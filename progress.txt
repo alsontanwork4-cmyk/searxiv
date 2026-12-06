@@ -316,3 +316,15 @@ This covers stories 53, 98 and 99.
   Bot detection uses request signals that a client can imitate.
 - `make setup`, `make lint`, `make typecheck`, and `make test` passed. Issue 27
   is in `done/`.
+
+## 27 Write protection merge-gate follow-up
+
+The Library test could check visibility before Chromium reached the empty-state
+paragraph. A local HTTP proxy held that part of the real Library response and
+reproduced the failure after a successful unlike and an empty Library API result.
+The waiting assertion passed with the same delayed response.
+
+- `web/test/likes.test.js` and `web/test/write-protection.test.js` now wait for
+  the expected page, messages, controls, counts, and paper-link removal. Wait
+  for the Like button to be enabled before using keyboard or touch input.
+- Verification uses `make lint`, `make typecheck`, and two runs of `make test`.
