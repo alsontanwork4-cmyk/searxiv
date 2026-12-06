@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { html } from "hono/html";
 import { carouselAssets, renderDeck } from "./deck.js";
+import { markFlagsReviewed, readDeckFlags, renderReviewFlags } from "./flags.js";
 import { page } from "./reader-shell.js";
 import { decideDeck, decisionForms, deckDecisions, deckStatus, recordDeckAction, renderReviewHistory } from "./review-actions.js";
 import { editSlide, slideEditor } from "./review-editor.js";
@@ -16,7 +17,7 @@ import { editSlide, slideEditor } from "./review-editor.js";
 /** @typedef {{ reviewerId: string, approvedAt: string }} Approval */
 /** @typedef {{ paper: ReviewPaper, deck: Deck, evidence: Evidence[], state: import("./review-actions.js").DeckState,
  * isPublic: boolean, returnedForReview: boolean, approval: Approval | null,
- * history: import("./review-actions.js").ReviewAction[] }} ReviewDetail */
+ * history: import("./review-actions.js").ReviewAction[], flags: import("./flags.js").SlideFlag[] }} ReviewDetail */
 
 const detailRoute = "/:arxivId/:paperVersion";
 
@@ -37,16 +38,21 @@ export async function publicationRevision(db) {
   return String(latest ?? 0);
 }
 
-/** Return the currently published deck to the queue after a flag threshold is reached.
+/** Queue the published version in the same batch as the flag that reaches the threshold.
  * @param {ReviewEnv["Bindings"]["DB"]} db @param {string} arxivId
+ * @param {number} paperVersion @param {number} threshold
  */
-export async function returnPublishedDeckToReview(db, arxivId) {
-  const result = await db.prepare(`
+export function returnPublishedDeckToReview(db, arxivId, paperVersion, threshold) {
+  return db.prepare(`
     UPDATE decks SET returned_to_review_at = current_timestamp
-    WHERE (arxiv_id, paper_version) IN (SELECT arxiv_id, paper_version FROM published_decks WHERE arxiv_id = ?)
+    WHERE changes() = 1 AND arxiv_id = ?1 AND paper_version = ?2
       AND returned_to_review_at IS NULL
-  `).bind(arxivId).run();
-  return result.meta.changes === 1;
+      AND paper_version = (SELECT paper_version FROM published_decks WHERE arxiv_id = ?1)
+      AND (
+        SELECT count(DISTINCT guest_id) FROM slide_flags
+        WHERE arxiv_id = ?1 AND paper_version = ?2 AND reviewed = 0
+      ) >= ?3
+  `).bind(arxivId, paperVersion, threshold);
 }
 
 /** @param {ReviewEnv["Bindings"]["DB"]} db */
@@ -116,6 +122,7 @@ async function readReviewDeck(db, arxivId, version) {
     deck, evidence, state: row.state, isPublic: row.isPublic === 1, history: JSON.parse(row.history),
     returnedForReview: row.isPublic === 1 && row.returnedAt !== null,
     approval: row.reviewerId && row.approvedAt ? { reviewerId: row.reviewerId, approvedAt: row.approvedAt } : null,
+    flags: await readDeckFlags(db, arxivId, paperVersion),
   };
 }
 
@@ -129,7 +136,8 @@ async function approveDeck(db, arxivId, version, reviewerId) {
       AND (state = 'in_review' OR (returned_to_review_at IS NOT NULL
            AND (arxiv_id, paper_version) IN (SELECT arxiv_id, paper_version FROM published_decks)))
   `).bind(arxivId, paperVersion);
-  const action = await recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, "approved", null);
+  const action = await recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, "approved", null,
+    markFlagsReviewed(db, arxivId, paperVersion));
   return action ? { reviewerId: action.reviewerId, approvedAt: action.actedAt } : null;
 }
 
@@ -335,6 +343,7 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
           <p>${paper.abstract ?? "Abstract unavailable."}</p>
           <h3 id="review-evidence">Number evidence</h3>
           ${renderEvidence(detail)}
+          ${renderReviewFlags(detail.flags, reviewPath(paper))}
         </section>
       </div>
       ${renderReviewHistory(detail.history)}

@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import { renderCover } from "./cover.js";
+import { flagAssets, renderFlagAction, renderFlagSheet } from "./flags.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { saveControl } from "./reading-list.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
@@ -18,6 +19,7 @@ export const carouselAssets = html`
   <link rel="stylesheet" href="/rich-slides.css">
   <link rel="stylesheet" href="/text-slides.css">
   <script type="module" src="/carousel.js"></script>
+  ${flagAssets}
 `;
 
 /**
@@ -189,6 +191,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
     <div data-paper-share>
       <button type="button" class="sheet-icon-button" data-show-sheet="${shareId}" aria-haspopup="dialog"
         aria-label="Share" hidden>${post?.shareIcon ?? sheetIcon("share")}</button>
+      ${post ? "" : renderFlagAction(paper.arxivId, true)}
       ${readerSheet(shareId, "Share", html`
         <p class="sheet-note" data-share-slide>Slide ${current} of ${total}. Links open on this slide.</p>
         <button type="button" class="sheet-row" data-copy-slide-link>
@@ -230,6 +233,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
         `;
       })}
       ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share, save }) : html`${like}${share}<p>${arxivLink}</p>`}
+      ${renderFlagSheet(paper.arxivId)}
       <p role="status" data-offline-deck></p>`}
     </section>
   `;
