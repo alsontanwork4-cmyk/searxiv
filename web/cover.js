@@ -13,6 +13,9 @@ const topicPalettes = new Map([
   ["inference & systems", "lime"], ["efficient inference", "lime"],
 ]);
 
+/** @param {string} topic */
+export const topicPalette = (topic) => topicPalettes.get(topic.toLowerCase()) ?? "graphite";
+
 /** @typedef {{image: string, aspectRatio: number, source: import("./rich-slides.js").FigureSource, alt?: string}} CoverFigure */
 /**
  * The figure is required at ingest. Legacy stored decks can have only a figure slide.
@@ -69,7 +72,7 @@ export function renderCover(slide, paper, deck, paperHref) {
     </div>
   `, html`
     <span class="cover-details">
-      <span class="cover-topic-square" data-palette="${topicPalettes.get(topic.toLowerCase()) ?? "graphite"}" aria-hidden="true"></span>
+      <span class="cover-topic-square" data-palette="${topicPalette(topic)}" aria-hidden="true"></span>
       <span><span class="cover-topic-name">${topic} · </span><span>${total} slides, ${readTime}</span></span>
     </span>
   `);

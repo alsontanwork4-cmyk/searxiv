@@ -61,11 +61,12 @@ function themeToggle(address) {
  * @param {{
  *   status?: 200 | 400 | 401 | 404,
  *   head?: ReturnType<typeof html>,
+ *   sideColumn?: ReturnType<typeof html>,
  *   publicContent?: boolean,
  *   fullScreen?: boolean,
  * }} [options]
  */
-export function page(c, title, content, { status = 200, head, publicContent = false, fullScreen = false } = {}) {
+export function page(c, title, content, { status = 200, head, sideColumn, publicContent = false, fullScreen = false } = {}) {
   c.header("Cache-Control", publicContent ? "public, max-age=0, must-revalidate" : "private, no-store");
   const theme = publicContent ? "system" : readerTheme(c);
   if (!publicContent && c.get("guest")?.account) syncOfflineTheme(c, theme);
@@ -117,8 +118,8 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
           ${content}
         </main>
         ${fullScreen ? "" : html`
-          <aside aria-label="About searxiv">
-            <p>Short slide decks explaining AI papers from arXiv.</p>
+          <aside aria-label="${sideColumn ? "Feed details" : "About searxiv"}">
+            ${sideColumn ?? html`<p>Short slide decks explaining AI papers from arXiv.</p>`}
           </aside>
         `}
         ${shortcutDialogs(c, publicContent)}

@@ -1294,6 +1294,37 @@ when it is available through the Worker assets binding.
   `make lint`, `make typecheck`, and `make test` for the merge gate.
   Issue 38 is already in `done/`. The orchestrator stages and commits.
 
+## 55 Today's session (decision 9)
+
+- `web/migrations/0055_session_boards.sql` assigns each paper its first
+  publication's UTC day and next board number in the publication transaction.
+  The backfill uses the first recorded approval or the cover date for legacy
+  papers. Numbers survive new versions and withdrawals. Apply the migration
+  before deploying the Worker.
+- `web/feed-session.js`, the Feed route and the desktop side column use the
+  same board roster and finished state from reading history. Board links
+  work without JavaScript. Flow opened from a board follows the session and
+  returns to it. The explicit All time choice keeps the tab's existing order.
+- `web/board-tile.js` and `web/public/board-tile.css` own the solid and read
+  tile styles and the current outline. The strip, panel and quiet states use
+  the shared shell tokens. The screen uses the 12 px label floor, the dark
+  topic spots and 44 px targets specified by DESIGN.md.
+- The last finished deck opens the closing screen. Its three most-saved
+  papers come from the past seven days of issue 32's `reading_list_saves`.
+  The screen shows the empty state when that migration or recent saves are
+  absent. Carry the recently-read completion label through issue 32's
+  Library merge.
+- `web/test/todays-session.test.js` exercises stability, navigation, live
+  reading history, the short-day count, saved ranking, weekday fallback,
+  Flow and all-time browsing via HTTP and headless Chromium on local D1.
+  The existing ranking assertions exercise the explicit All time choice.
+- Compared 12 captures in `.ralph-shots/` at 390×844 and 1440×900, light and
+  dark. Main, PhoneDark, DeskFeed and DeskDark cover the Feed. PhoneWeekend
+  and PhoneDone supply the layouts for both widths and themes. The captures
+  use a local cache deck and a seeded Friday session.
+- Issue 55 moved to `done/`.
+- Final checks passed with `make lint`, `make typecheck` and `make test`
+  (47 Python tests and 212 Node tests).
 ## 40 Flags (stories 50, 85, 86)
 
 - `web/flags.js` accepts one flag per visitor, deck version and slide through
