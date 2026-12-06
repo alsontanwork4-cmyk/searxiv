@@ -1,5 +1,6 @@
 import { html, raw } from "hono/html";
 import katex from "katex";
+import { sheetIcon } from "./reader-sheets.js";
 
 /**
  * @typedef {{type: "equation", number: number, heading: string, latex: string, intuition: string,
@@ -14,33 +15,61 @@ import katex from "katex";
  */
 
 /** @param {string} latex @param {boolean} [displayMode] */
-function renderMath(latex, displayMode = false) {
+function typesetMath(latex, displayMode = false) {
   try {
-    return raw(katex.renderToString(latex, { displayMode, output: "mathml", trust: false }));
+    return katex.renderToString(latex, { displayMode, output: "mathml", trust: false });
   } catch (error) {
     if (!(error instanceof katex.ParseError)) throw error;
-    return html`<code>${latex}</code>`;
   }
+}
+
+const mathExpression = /(<semantics><mrow>)(.*)(<\/mrow><annotation)/s;
+const inkNames = new Set(["ink", "neutral", "none", "black", "currentcolor", "transparent", "#000", "#000000", "#14161a"]);
+
+/** @param {string} colour */
+function usesTopicColour(colour) {
+  const value = colour.trim().toLowerCase();
+  return /^(?:[a-z]+|#[0-9a-f]{3,8})$/.test(value) && !inkNames.has(value);
+}
+
+/** @param {string} formula @param {Map<string, boolean>} symbols */
+function highlightMath(formula, symbols) {
+  if (!symbols.size) return formula;
+  // Match complete rendered terms before parts of a term, including terms left in ink.
+  const escaped = [...symbols.keys()].sort((a, b) => b.length - a.length)
+    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const terms = new RegExp(escaped.join("|"), "g");
+  return formula.replace(mathExpression, (_, start, expression, end) => {
+    const math = /** @type {string} */ (expression);
+    return start + math.replace(terms, (term) =>
+      symbols.get(term) ? `<mrow class="equation-highlight">${term}</mrow>` : term) + end;
+  });
 }
 
 /** @param {EquationSlide} slide */
 export function renderEquation(slide) {
+  const legend = slide.legend.map(({ symbol, meaning, accentColour }) => ({
+    symbol, meaning, math: typesetMath(symbol), highlighted: usesTopicColour(accentColour),
+  }));
+  /** @type {Map<string, boolean>} */
+  const terms = new Map();
+  for (const { math, highlighted } of legend) {
+    const term = math?.match(mathExpression)?.[2];
+    if (term) terms.set(term, highlighted);
+  }
+  const formula = typesetMath(slide.latex, true);
   return html`
     <h2>${slide.heading}</h2>
-    <div data-slide-scroll role="region" aria-label="Equation" tabindex="0">
-      ${renderMath(slide.latex, true)}
+    <div class="slide-equation" data-slide-scroll role="region" aria-label="Equation" tabindex="0">
+      ${formula ? raw(highlightMath(formula, terms)) : html`<code>${slide.latex}</code>`}
     </div>
-    <p>${slide.intuition}</p>
-    <dl>
-      ${slide.legend.map(({ symbol, meaning, accentColour }) => html`
-        <dt>
-          <svg width="0.65em" height="0.65em" viewBox="0 0 10 10" aria-hidden="true">
-            <circle cx="5" cy="5" r="4" fill="${/^(?:[a-z]+|#[0-9a-f]{3,8})$/i.test(accentColour)
-              ? accentColour : "currentColor"}"></circle>
-          </svg>
-          ${renderMath(symbol)}
-        </dt>
-        <dd>${meaning}</dd>
+    <p class="equation-intuition text-slide-copy">${slide.intuition}</p>
+    <dl class="equation-legend">
+      ${legend.map(({ symbol, meaning, math, highlighted }) => html`
+        <div>
+          <dt class="text-slide-copy ${highlighted ? "equation-highlight" : ""}">${math ? raw(math) : html`<code>${symbol}</code>`}</dt>
+          <dd class="text-slide-copy">${meaning}</dd>
+        </div>
       `)}
     </dl>
   `;
@@ -54,62 +83,83 @@ export const directions = {
 
 /** @param {ResultsTableSlide} slide */
 export function renderResultsTable(slide) {
-  const hasDeltas = slide.rows.some(({ delta }) => delta !== undefined);
   return html`
     <h2>${slide.heading}</h2>
-    <div data-slide-scroll role="region" aria-label="Results table" tabindex="0">
-      <table class="slide-results" aria-label="${slide.heading}">
+    <div class="slide-results-region" data-slide-scroll role="region" aria-label="Results table" tabindex="0">
+      <table class="slide-results${slide.columns.length > 3 ? " slide-results-wide" : ""}" aria-label="${slide.heading}">
         <thead>
           <tr>
             <th scope="col">Method</th>
             ${slide.columns.map(({ label, direction }) => html`
-              <th scope="col">${label}<br><small>${directions[direction]}</small></th>
+              <th scope="col" aria-label="${label} ${directions[direction]}" title="${directions[direction]}">
+                ${label}${direction === "neutral" ? "" : html`&nbsp;<span aria-hidden="true">${direction === "up" ? "↑" : "↓"}</span>`}
+              </th>
             `)}
-            ${hasDeltas ? html`<th scope="col">Delta</th>` : ""}
           </tr>
         </thead>
         <tbody>
           ${slide.rows.map(({ method, values, proposed, delta }) => html`
-            <tr>
-              <th scope="row">${method}${proposed ? html` <strong>Proposed</strong>` : ""}</th>
+            <tr ${proposed ? "data-proposed" : ""}>
+              <th scope="row" class="text-slide-copy"
+                aria-label="${method}${proposed ? " Proposed" : ""}${delta === undefined ? "" : ` Delta ${delta}`}">
+                ${method}${delta === undefined ? "" : html` <span class="results-delta" title="Delta">${delta}</span>`}
+              </th>
               ${slide.columns.map((_, index) => html`<td>${values[index] ?? "—"}</td>`)}
-              ${hasDeltas ? html`<td>${delta ?? "—"}</td>` : ""}
             </tr>
           `)}
         </tbody>
       </table>
     </div>
-    <p>${slide.footnote}</p>
+    <p class="results-source">${slide.footnote}</p>
   `;
 }
 
 /** @param {FigureSlide} slide */
+function figureCredit({ source, figureReference }) {
+  if (source.type === "paper") {
+    return html`<span class="figure-credit-tag">From the paper</span>
+      <span><span>${source.attribution}</span> · <span>${source.licence}</span></span>`;
+  }
+  const section = figureReference.match(/\bSection\s+\d+(?:\.\d+)*/i)?.[0];
+  return html`<span class="figure-credit-tag">Illustration</span>
+    <span>Drawn by searxiv${section ? ` from ${section}` : ""}. Not a figure from the paper.</span>`;
+}
+
+/** @param {FigureSlide} slide */
 export function renderFigure(slide) {
-  const { source } = slide;
+  const alternative = `${slide.figureReference}. ${slide.caption}`;
   return html`
     <h2>${slide.heading}</h2>
-    <figure class="slide-figure" data-figure-zoom>
-      <img src="${slide.image}" alt="${slide.figureReference}" width="600"
-        height="${Math.max(1, Math.round(600 / slide.aspectRatio))}">
-      <button type="button" data-zoom-figure aria-haspopup="dialog" hidden>Zoom figure</button>
-      <dialog aria-label="${slide.figureReference} enlarged">
-        <form method="dialog">
-          <button type="submit" autofocus>Close figure</button>
-        </form>
-        <div class="figure-zoom-image" role="region" aria-label="Enlarged image" tabindex="0">
-          <img src="${slide.image}" alt="${slide.figureReference}">
+    <div class="slide-figure" data-figure-zoom>
+      <figure>
+        <div class="slide-figure-well">
+          <img src="${slide.image}" alt="${alternative}" width="600"
+            height="${Math.max(1, Math.round(600 / slide.aspectRatio))}">
+          <button type="button" data-zoom-figure aria-label="Zoom figure" aria-haspopup="dialog" hidden>${sheetIcon("zoom")}</button>
+        </div>
+        <figcaption>
+          <div class="figure-credit"><strong>${slide.figureReference}</strong> ${figureCredit(slide)}</div>
+          <p class="figure-explanation text-slide-copy">${slide.caption}</p>
+        </figcaption>
+      </figure>
+      <dialog class="figure-lightbox" aria-label="${slide.figureReference} enlarged">
+        <header class="figure-lightbox-header">
+          <div>
+            <h2>${slide.heading}</h2>
+            <p><span class="figure-pan-hint">Scroll across to see the whole figure. </span>Press Esc to close.</p>
+          </div>
+          <form method="dialog">
+            <button type="submit" aria-label="Close figure" autofocus>${sheetIcon("close")}</button>
+          </form>
+        </header>
+        <div class="figure-lightbox-content">
+          <div class="figure-zoom-image" role="region" aria-label="Enlarged image" tabindex="0">
+            <img src="${slide.image}" alt="${alternative}">
+          </div>
+          <div class="figure-credit">${figureCredit(slide)}</div>
+          <p class="figure-explanation">${slide.caption}</p>
         </div>
       </dialog>
-      <figcaption>
-        <p><strong>${slide.figureReference}</strong> <span>${slide.caption}</span></p>
-        ${source.type === "paper" ? html`
-          <p>From the paper</p>
-          <dl>
-            <dt>Licence</dt><dd>${source.licence}</dd>
-            <dt>Attribution</dt><dd>${source.attribution}</dd>
-          </dl>
-        ` : html`<p>Illustration, not from the paper</p>`}
-      </figcaption>
-    </figure>
+    </div>
   `;
 }

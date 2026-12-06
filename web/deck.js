@@ -1,12 +1,15 @@
 import { html } from "hono/html";
-import { renderCover } from "./cover.js";
+import { paletteForTopic, renderCover } from "./cover.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 import { renderSlideFrame } from "./slide-frame.js";
 
-const textSlideNames = new Map([
+const framedSlideNames = new Map([
   ["contrast", "Before and after"],
+  ["figure", "Figure"],
   ["steps", "How it works"],
+  ["equation", "The equation"],
+  ["results_table", "Results"],
   ["limitations", "The catch"],
   ["outro", "Takeaways"],
 ]);
@@ -199,14 +202,14 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
     </div>
   `;
   return html`
-    <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
+    <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}" data-palette="${paletteForTopic(paper.primaryTopic)}"
       ${preview ? "" : html`data-paper="/p/${encodeURIComponent(paper.arxivId)}"`}
       aria-label="${paper.title}" aria-roledescription="carousel">
       ${post?.header ?? ""}
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       ${post ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
       ${slides.map((slide, index) => {
-        const name = textSlideNames.get(slide.type);
+        const name = framedSlideNames.get(slide.type);
         const classes = slide.type === "cover" ? "framed-slide cover-slide" : name ? "framed-slide" : "";
         let content = slide.type === "cover" ? renderCover(slide, paper, deck, paperHref) : renderSlide(slide, shareId);
         if (name) {

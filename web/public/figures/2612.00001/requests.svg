@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <style>
+    @media (max-width: 320px) { text { font-size: 29px } }
+    @media (max-width: 259px) { text { font-size: 33px } }
+  </style>
   <rect width="600" height="400" fill="#fff"/>
   <g fill="#f2f2f2" stroke="#333" stroke-width="3">
     <rect x="210" y="32" width="180" height="60"/>
@@ -7,7 +11,7 @@
     <rect x="355" y="300" width="180" height="60"/>
   </g>
   <path d="M300 92v62m-8-12 8 12 8-12 M300 214v38H155v48m-8-12 8 12 8-12 M300 252h145v48m-8-12 8 12 8-12" fill="none" stroke="#333" stroke-width="3"/>
-  <g fill="#222" font-family="sans-serif" font-size="20" text-anchor="middle">
+  <g fill="#222" font-family="sans-serif" font-size="24" text-anchor="middle">
     <text x="300" y="69">Request</text>
     <text x="300" y="191">Check cache</text>
     <text x="155" y="337">Reuse result</text>
