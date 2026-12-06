@@ -1,4 +1,4 @@
-import { html } from "hono/html";
+import { html, raw } from "hono/html";
 import { readerSheet, sheetIcon } from "./reader-sheets.js";
 
 const orderLabels = {
@@ -16,9 +16,9 @@ export function renderFilterButton({ sort, window, codeOnly, hideRead }) {
   const active = sort !== "default" || window !== "all" || codeOnly || hideRead;
   return html`
     <button class="sheet-icon-button feed-filter-button" type="button" data-show-sheet="feed-filter"
-      aria-haspopup="dialog" aria-label="Sort and filter">
+      aria-haspopup="dialog" aria-label="Sort and filter" ${active ? raw('aria-description="Filters active"') : ""}>
       ${sheetIcon("filter")}
-      ${active ? html`<span class="feed-filter-dot" title="Filters active"></span>` : ""}
+      ${active ? html`<span class="feed-filter-dot" aria-hidden="true"></span>` : ""}
     </button>
   `;
 }

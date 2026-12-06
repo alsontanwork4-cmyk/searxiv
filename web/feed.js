@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { cache } from "hono/cache";
 import { html, raw } from "hono/html";
-import { renderCard, selectDeck } from "./catalogue.js";
+import { selectDeck } from "./catalogue.js";
 import { carouselAssets } from "./deck.js";
+import { renderCard } from "./feed-card.js";
 import { renderFeedFilter, renderFilterButton, windowOptions } from "./feed-filters.js";
 import { findGuest, sortOptions, tabOptions } from "./identity.js";
 import { protectGuestWrite } from "./protection.js";
@@ -291,7 +292,7 @@ async function findFeedCursor(db, selection, token) {
 export const publicFeedRoutes = new Hono();
 
 const cacheAnonymousFeed = cache({
-  cacheName: "searxiv-feed-v4",
+  cacheName: "searxiv-feed-v5",
   cacheControl: "public, max-age=0, s-maxage=30",
   vary: "Cookie",
   keyGenerator: async (c) => {
@@ -404,7 +405,6 @@ function topicControls(choices, selection) {
   `;
 }
 
-
 feedRoutes.get("/", async (c) => {
   const guest = c.get("guest");
   const selection = feedSelection(c.req.query(), guest);
@@ -428,7 +428,7 @@ feedRoutes.get("/", async (c) => {
     ` : ""}
     ${selection.tab === "topics" ? topicControls(choices, selection) : ""}
     ${renderFeedFilter(selection)}
-    <p>${items.length ? feedOrder(selection).description : emptyMessage}</p>
+    <p class="feed-description">${items.length ? feedOrder(selection).description : emptyMessage}</p>
     <div class="feed-cards" data-feed-cards>${items.map((item) => raw(item.html))}</div>
     <footer id="feed-end" data-feed-cursor="${nextCursor ?? ""}" data-feed-end="${weekdaySchedule}"
       data-feed-endpoint="/api/feed/personal" data-feed-query="${feedQuery(selection)}">
@@ -438,13 +438,13 @@ feedRoutes.get("/", async (c) => {
   `;
   // Keep the Origin header on same-origin form submissions for guest write protection.
   return page(c, "Feed", html`
-    <h1>Feed</h1>
-    <div class="feed-tools">
+    <h1 class="feed-heading">Feed</h1>
+    <div class="feed-toolbar">
       <div class="feed-tabs" role="tablist" aria-label="Feed" data-navigation-tabs>
         ${tabs.map(([tab, label]) => html`
           <a id="feed-tab-${tab}" role="tab" href="/?${feedQuery({ ...selection, tab })}#feed-tab-${tab}"
             aria-controls="feed-panel-${tab}" aria-selected="${tab === selection.tab ? "true" : "false"}"
-            tabindex="${tab === selection.tab ? 0 : -1}">${label}</a>
+            tabindex="${tab === selection.tab ? 0 : -1}"><span>${label}</span></a>
         `)}
       </div>
       ${renderFilterButton(selection)}

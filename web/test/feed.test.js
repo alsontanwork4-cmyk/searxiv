@@ -49,17 +49,17 @@ test("a feed card gives readers the deck, its caption and the paper links", asyn
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
     await expect(card).toBeVisible();
     await expect(card.getByRole("group", { name: "1 of 8" }).getByRole("heading", { name: "Selective Caching for Repeated Requests" })).toBeVisible();
-    for (const text of ["The Example Research Group", "Efficient inference", "8 slides", "2 min read"]) {
-      await expect(card.getByText(text, { exact: true }).first(), text).toBeVisible();
-    }
-
-    const summary = card.locator("details").getByText("A selective cache reduces repeated work in a small offline benchmark.");
+    await expect(card.getByText("The Example Research Group in Efficient inference", { exact: true })).toBeVisible();
+    await expect(card.getByText("8 slides, 2 min", { exact: true }).last()).toBeVisible();
+    const summary = card.getByText(/^The Example Research Group A selective cache reduces repeated work/);
     const abstract = card.getByText("We compare selective retention with a cache that retains every result.");
-    await expect(summary).toBeHidden();
-    await card.getByText("Summary and abstract", { exact: true }).press("Enter");
+    await expect(summary).toHaveCSS("-webkit-line-clamp", "2");
+    await card.locator("summary").filter({ hasText: "more" }).press("Enter");
     await expect(summary).toBeVisible();
+    await expect(summary).toHaveCSS("-webkit-line-clamp", "none");
     await expect(abstract).toBeVisible();
 
+    await card.getByLabel("More options", { exact: true }).filter({ visible: true }).press("Enter");
     for (const [name, href] of [
       ["Read the PDF", "https://arxiv.org/pdf/2612.00001v2"],
       ["arXiv page", "https://arxiv.org/abs/2612.00001v2"],

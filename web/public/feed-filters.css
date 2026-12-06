@@ -7,6 +7,7 @@
   position: absolute;
   inset-block-start: var(--space-sm);
   inset-inline-end: var(--space-6);
+  box-sizing: content-box;
   inline-size: var(--space-sm);
   block-size: var(--space-sm);
   border: var(--space-hair) solid var(--ground);

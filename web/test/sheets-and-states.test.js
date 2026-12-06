@@ -44,7 +44,7 @@ test("More opens a bottom sheet on a phone and a centred dialog on desktop", asy
 test("a Feed comment link opens the thread in a sheet and posting updates its title", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    await page.getByRole("link", { name: "0 comments", exact: true }).first().click();
+    await page.getByRole("link", { name: "Comments", exact: true }).first().click();
     await expect(page).toHaveURL(`${baseUrl}/p/2612.00001#comments`);
     const sheet = page.getByRole("dialog", { name: "Comments (0)", exact: true });
     await expect(sheet.getByRole("heading")).toBeVisible();

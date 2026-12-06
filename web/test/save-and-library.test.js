@@ -113,6 +113,25 @@ test("an account holder saves and unsaves a paper in Flow with one tap each", as
   }, { userAgent: visitorUserAgent });
 });
 
+test("the Save shortcut toggles a Feed paper in the account's Reading List", async () => {
+  await withBrowserPage(async (page) => {
+    await app.followGoogleInBrowser(page, "feed-save-shortcut");
+    await page.goto(`${app.origin}/settings`);
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect(page.getByText("Signed in with Google.", { exact: true })).toBeVisible();
+
+    await page.goto(app.origin);
+    const card = page.getByRole("article", { name: title });
+    const cover = card.getByRole("group", { name: "1 of 8", exact: true });
+    const save = card.getByRole("button", { name: "Save paper", exact: true });
+    await expect(save).toBeEnabled();
+    await cover.press("s");
+    await expect(save).toHaveAttribute("aria-pressed", "true");
+    await cover.press("s");
+    await expect(save).toHaveAttribute("aria-pressed", "false");
+  }, { userAgent: visitorUserAgent });
+});
+
 test("the Library has keyboard-accessible tabs with the same papers on both devices", async () => {
   const subject = "library-on-two-devices";
   const options = { userAgent: visitorUserAgent, viewport: { width: 390, height: 844 } };

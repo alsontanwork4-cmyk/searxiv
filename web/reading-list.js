@@ -3,11 +3,11 @@ import { sheetIcon } from "./reader-sheets.js";
 
 /** @typedef {import("./identity.js").GuestEnv["Bindings"]["DB"]} Database */
 
-/** @param {string} arxivId */
-export function saveControl(arxivId) {
+/** @param {string} arxivId @param {{buttonClass?: string, icon?: ReturnType<typeof html>}} [options] */
+export function saveControl(arxivId, { buttonClass = "sheet-icon-button", icon = sheetIcon("bookmark") } = {}) {
   return html`
     <span data-paper-save="${arxivId}">
-      <button type="button" class="sheet-icon-button" aria-label="Save paper" disabled>${sheetIcon("bookmark")}</button>
+      <button type="button" class="${buttonClass}" aria-label="Save paper" disabled>${icon}</button>
       <span role="alert"></span>
     </span>
   `;
