@@ -46,6 +46,25 @@ The repository already had Git history, starting at `f28fdcf`.
   and tests alongside the contract checks. SQLFluff checks SQLite migration syntax and style.
   `README.md` records the local commands.
 
+## 14 App shell and themes
+
+`web/app.js` renders one shared shell for the Feed, paper pages, Explore, Flow, Library,
+Settings, legal pages and the HTML 404. The primary navigation uses one set of links across
+screen sizes and includes a skip link to the main landmark. Explore, Flow and Library have
+placeholder pages. Settings links to Privacy and Terms placeholders for the owner's review.
+
+- `web/public/shell.css` shows bottom tabs below 768 px, an icon rail from 768 px,
+  a right rail from 1024 px and labels in the left rail from 1280 px. Wrangler serves
+  the stylesheet as a static asset through `web/wrangler.jsonc`. `eslint.config.js`
+  and the npm lock now include CSS linting.
+- Settings offers Light, Dark and Match system. A persistent device cookie carries the
+  selection. Hono renders it in the HTML and the stylesheet in the document head applies
+  it before paint. Match system is the default and follows device changes through CSS.
+  The HTML is private and uncached because its theme varies by device.
+- `web/test/app.test.js` drives the local Worker and D1 through HTTP and Chromium. The
+  theme test checks the background and first-paint timing with page scripts disabled.
+  Browser tests also cover responsive layout, routes, visible keyboard focus and legal copy.
+  `make setup`, `make lint`, `make typecheck` and `make test` passed.
 ## 25 Guest identity
 
 Added guest identity and Settings for stories 45 and 66. The first request creates a guest in
@@ -61,3 +80,19 @@ The profile returns a guest ID and display name. The cookie carries a separate r
 - `web/test/app.test.js` verifies guest isolation and profile updates over HTTP and checks
   cookie privacy, Settings, and persistence in Chromium. Run `make lint`, `make typecheck`,
   and `make test`.
+
+## 14 App shell and themes merge with 25 Guest identity
+
+The responsive shell, first-paint themes and legal pages work with guest identity.
+Settings keeps separate save buttons for the device theme and the guest profile.
+Both submit to `/settings` with the same-origin check from issue 25. The theme stays
+in its device cookie, and the display name and preferences stay on the guest in D1.
+
+- `web/app.js` registers the routes. `web/reader-shell.js` renders the shell and theme
+  controls, `web/settings.js` handles Settings and the legal pages, and
+  `web/identity.js` handles the guest cookie and `/api/me`.
+- `web/test/app.test.js`, `web/test/reader-shell.test.js`, and `web/test/identity.test.js`
+  retain all 13 tests from the two branches. They share `web/test/local-app.js`, which
+  starts each suite on a free port with temporary D1 state. A new Chromium test checks
+  that either Settings form can be saved without overwriting the other's settings.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 14 is already in `done/`.

@@ -1,14 +1,14 @@
 import { Hono } from "hono";
-import { csrf } from "hono/csrf";
 import { html } from "hono/html";
 import { secureHeaders } from "hono/secure-headers";
-import {
-  displayNameMaxLength, guestProfile, identifyGuest, parseGuestUpdate, sortOptions, tabOptions, updateGuest,
-} from "./identity.js";
+import { identifyGuest, profileRoutes } from "./identity.js";
+import { page } from "./reader-shell.js";
+import { settingsRoutes } from "./settings.js";
 
 /** @typedef {{ arxivId: string, title: string, headline: string }} Card */
+/** @typedef {import("./identity.js").GuestEnv} AppEnvironment */
 
-/** @type {Hono<import("./identity.js").GuestEnv>} */
+/** @type {Hono<AppEnvironment>} */
 const app = new Hono();
 
 app.use(secureHeaders({
@@ -23,6 +23,8 @@ app.use(secureHeaders({
   xFrameOptions: "DENY",
 }));
 app.use(identifyGuest);
+app.route("/api/me", profileRoutes);
+app.route("/", settingsRoutes);
 
 const selectCard = `
   SELECT papers.arxiv_id AS arxivId, papers.title,
@@ -30,109 +32,10 @@ const selectCard = `
   FROM papers JOIN decks USING (arxiv_id)
 `;
 
-/**
- * @param {string} title
- * @param {ReturnType<typeof html>} content
- */
-function page(title, content) {
-  return html`<!doctype html>
-    <html lang="en">
-      <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>${title} · searxiv</title>
-      </head>
-      <body>
-        <header>
-          <nav aria-label="Main navigation">
-            <a href="/">searxiv</a>
-            <a href="/settings">Settings</a>
-          </nav>
-        </header>
-        <main>${content}</main>
-      </body>
-    </html>`;
-}
-
-/**
- * @param {Record<string, string>} options
- * @param {string} selected
- */
-function selectOptions(options, selected) {
-  return Object.entries(options).map(([value, label]) => html`
-    <option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>
-  `);
-}
-
-/**
- * @param {import("./identity.js").Guest} guest
- * @param {{ saved?: boolean, error?: string }} [feedback]
- */
-function settingsPage(guest, { saved = false, error } = {}) {
-  return page("Settings", html`
-    <h1>Settings</h1>
-    ${saved ? html`<p role="status">Settings saved.</p>` : ""}
-    ${error ? html`<p role="alert">${error}</p>` : ""}
-    <form action="/settings" method="post">
-      <p>
-        <label for="display-name">Display name</label>
-        <input id="display-name" name="displayName" value="${guest.displayName}"
-          required maxlength="${displayNameMaxLength}">
-      </p>
-      <p>
-        <label for="default-tab">Default tab</label>
-        <select id="default-tab" name="defaultTab">${selectOptions(tabOptions, guest.defaultTab)}</select>
-      </p>
-      <p>
-        <label for="default-sort">Default order</label>
-        <select id="default-sort" name="defaultSort">${selectOptions(sortOptions, guest.defaultSort)}</select>
-      </p>
-      <button type="submit">Save settings</button>
-    </form>
-  `);
-}
-
-app.get("/settings", (c) => {
-  c.header("Cache-Control", "private, no-store");
-  return c.html(settingsPage(c.get("guest"), { saved: c.req.query("saved") === "1" }));
-});
-
-app.post("/settings", csrf(), async (c) => {
-  c.header("Cache-Control", "private, no-store");
-  const guest = c.get("guest");
-  const body = await c.req.parseBody().catch(() => null);
-  const { update, error } = parseGuestUpdate({
-    displayName: body?.displayName ?? "",
-    preferences: { defaultTab: body?.defaultTab ?? "", defaultSort: body?.defaultSort ?? "" },
-  });
-  if (!update) return c.html(settingsPage(guest, { error }), 400);
-
-  const updated = await updateGuest(c.env.DB, guest.id, update);
-  if (!updated) return c.html(settingsPage(guest, { error: "Guest profile not found." }), 404);
-  return c.redirect("/settings?saved=1", 303);
-});
-
-app.get("/api/me", (c) => {
-  c.header("Cache-Control", "private, no-store");
-  return c.json(guestProfile(c.get("guest")));
-});
-
-app.patch("/api/me", async (c) => {
-  c.header("Cache-Control", "private, no-store");
-  const contentType = c.req.header("content-type")?.split(";")[0].trim().toLowerCase();
-  if (contentType !== "application/json") return c.json({ error: "Expected JSON." }, 415);
-  const { update, error } = parseGuestUpdate(await c.req.json().catch(() => null));
-  if (!update) return c.json({ error }, 400);
-
-  const guest = await updateGuest(c.env.DB, c.get("guest").id, update);
-  if (!guest) return c.json({ error: "Guest profile not found." }, 404);
-  return c.json(guestProfile(guest));
-});
-
 app.get("/", async (c) => {
   /** @type {Card | null} */
   const card = await c.env.DB.prepare(`${selectCard} ORDER BY arxivId DESC LIMIT 1`).first();
-  return c.html(page("Feed", html`
+  return page(c, "Feed", html`
     <h1>Feed</h1>
     ${card ? html`
       <article>
@@ -140,8 +43,12 @@ app.get("/", async (c) => {
         <p>${card.title}</p>
       </article>
     ` : html`<p>No decks yet.</p>`}
-  `));
+  `);
 });
+
+app.get("/explore", (c) => page(c, "Explore", html`<h1>Explore</h1>`));
+app.get("/flow", (c) => page(c, "Flow", html`<h1>Flow</h1>`));
+app.get("/library", (c) => page(c, "Library", html`<h1>Library</h1>`));
 
 app.get("/p/:arxivId", async (c) => {
   /** @type {Card | null} */
@@ -150,17 +57,17 @@ app.get("/p/:arxivId", async (c) => {
     .first();
   if (!card) return c.notFound();
 
-  return c.html(page(card.title, html`
+  return page(c, card.title, html`
     <article>
       <h1>${card.headline}</h1>
       <p>${card.title}</p>
     </article>
-  `));
+  `);
 });
 
-app.notFound((c) => c.html(page("Page not found", html`
+app.notFound((c) => page(c, "Page not found", html`
   <h1>Page not found</h1>
   <a href="/">Back to the feed</a>
-`), 404));
+`, 404));
 
 export default app;

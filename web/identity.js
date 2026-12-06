@@ -1,3 +1,4 @@
+import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 
@@ -117,3 +118,23 @@ export function updateGuest(db, id, { displayName, defaultTab, defaultSort }) {
     RETURNING ${guestColumns}
   `).bind(displayName ?? null, defaultTab ?? null, defaultSort ?? null, id).first();
 }
+
+/** @type {Hono<GuestEnv>} */
+export const profileRoutes = new Hono();
+
+profileRoutes.get("/", (c) => {
+  c.header("Cache-Control", "private, no-store");
+  return c.json(guestProfile(c.get("guest")));
+});
+
+profileRoutes.patch("/", async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  const contentType = c.req.header("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") return c.json({ error: "Expected JSON." }, 415);
+  const { update, error } = parseGuestUpdate(await c.req.json().catch(() => null));
+  if (!update) return c.json({ error }, 400);
+
+  const guest = await updateGuest(c.env.DB, c.get("guest").id, update);
+  if (!guest) return c.json({ error: "Guest profile not found." }, 404);
+  return c.json(guestProfile(guest));
+});

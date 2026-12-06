@@ -1,8 +1,16 @@
 import eslint from "@eslint/js";
+import css from "@eslint/css";
+import { defineConfig } from "eslint/config";
 
-export default [
+export default defineConfig([
   { ignores: ["**/.wrangler/"] },
-  eslint.configs.recommended,
+  { files: ["**/*.js"], extends: [eslint.configs.recommended] },
+  {
+    files: ["web/public/**/*.css"],
+    language: "css/css",
+    plugins: { css },
+    extends: ["css/recommended"],
+  },
   {
     files: ["contract/check_samples.js", "web/seed-local.js"],
     languageOptions: { globals: { process: "readonly" } },
@@ -13,9 +21,11 @@ export default [
       globals: {
         clearTimeout: "readonly",
         fetch: "readonly",
+        getComputedStyle: "readonly",
+        performance: "readonly",
         process: "readonly",
         setTimeout: "readonly",
       },
     },
   },
-];
+]);
