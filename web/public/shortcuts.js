@@ -17,10 +17,17 @@ const deckControls = new Map([
 
 /** @type {(() => Promise<void> | undefined) | undefined} */
 let loadFeedPage;
+/** @type {((event: KeyboardEvent) => void) | undefined} */
+let toggleFlowSound;
 
 /** @param {() => Promise<void> | undefined} load */
 export function setFeedPageLoader(load) {
   loadFeedPage = load;
+}
+
+/** @param {(event: KeyboardEvent) => void} toggle */
+export function setFlowSoundToggle(toggle) {
+  toggleFlowSound = toggle;
 }
 
 if (help) {
@@ -107,6 +114,11 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "?" && help) {
     event.preventDefault();
     help.showModal();
+    return;
+  }
+  if (event.key === "m" && toggleFlowSound) {
+    event.preventDefault();
+    toggleFlowSound(event);
     return;
   }
   if (event.key === " " && focus?.closest("button, a[href], summary, [role=button], [role=link], [role=tab]")) return;

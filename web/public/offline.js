@@ -11,6 +11,21 @@ const registration = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("/service-worker.js", { updateViaCache: "none" }).catch(() => undefined)
   : undefined;
 
+/** @param {boolean | "get"} offlineDecks */
+export async function offlineDeckPreference(offlineDecks) {
+  if (!await registration) return null;
+  const { active } = await navigator.serviceWorker.ready;
+  if (!active) return null;
+  return new Promise((resolve) => {
+    const channel = new globalThis.MessageChannel();
+    channel.port1.onmessage = ({ data }) => {
+      channel.port1.close();
+      resolve(typeof data === "boolean" ? data : null);
+    };
+    active.postMessage({ offlineDecks }, [channel.port2]);
+  });
+}
+
 /** @param {Element} deck */
 async function rememberDeck(deck) {
   const registered = await registration;

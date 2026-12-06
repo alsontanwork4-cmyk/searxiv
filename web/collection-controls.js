@@ -1,8 +1,11 @@
 import { html } from "hono/html";
+import { paperPath } from "./catalogue.js";
 import { readCollection, readCollections } from "./collections.js";
+import { libraryLink } from "./library-row.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 
 const pickerId = "save-to-collection";
+const collectionIcon = html`<span class="sheet-row-icon">${sheetIcon("bookmark")}</span>`;
 
 /** @param {boolean} [row] */
 export function collectionPickerButton(row = false) {
@@ -40,9 +43,9 @@ export async function collectionLibrary(c) {
       <p><a href="/library?tab=collections">All collections</a></p>
       <h2>${collection.name}</h2>
       ${collection.items.length ? html`
-        <ul role="list">${collection.items.map(({ arxivId, title }) => html`
-          <li class="sheet-row">
-            <a href="/p/${encodeURIComponent(arxivId)}">${title}</a>
+        <ul class="library-list" role="list">${collection.items.map(({ arxivId, title }) => html`
+          <li class="library-row-with-action">
+            ${libraryLink(paperPath(arxivId), title, { leading: collectionIcon })}
             <form data-remove-collection-paper data-collection-id="${id}" data-paper-id="${arxivId}">
               <button type="submit" aria-label="Remove ${title}" disabled>Remove</button>
               <p class="sheet-note" role="alert"></p>
@@ -58,11 +61,12 @@ export async function collectionLibrary(c) {
     <p><button type="button" data-show-sheet="new-collection" aria-haspopup="dialog">New collection</button></p>
     ${collections.length ? html`
       <nav aria-label="Named collections">
-        ${collections.map(({ id, name }) => html`
-          <a class="sheet-row" href="/library?tab=collections&collection=${encodeURIComponent(id)}">
-            ${sheetRow("bookmark", name)}
-          </a>
-        `)}
+        <ul class="library-list" role="list">
+          ${collections.map(({ id, name }) => html`
+            <li>${libraryLink(`/library?tab=collections&collection=${encodeURIComponent(id)}`, name,
+              { leading: collectionIcon })}</li>
+          `)}
+        </ul>
       </nav>
     ` : html`<p>You haven't created any collections yet.</p>`}
     ${readerSheet("new-collection", "New collection", html`

@@ -200,13 +200,17 @@ test("a reader chooses collections while saving and removes a paper in the Libra
 
     const collections = page.getByRole("tabpanel", { name: "Collections" });
     await collections.getByRole("link", { name: "Caching" }).click();
-    await expect(collections.getByRole("link", { name: title })).toBeVisible();
+    const collectionPaper = collections.getByRole("link", { name: title });
+    await expect(collectionPaper).toBeVisible();
+    await expect(collectionPaper).toHaveCSS("min-block-size", "56px");
     await collections.getByRole("button", { name: `Remove ${title}` }).click();
     await expect(collections.getByText("No papers in this collection yet.")).toBeVisible();
     await collections.getByRole("link", { name: "All collections" }).click();
     await collections.getByRole("link", { name: "Systems" }).click();
     await expect(collections.getByRole("link", { name: title })).toBeVisible();
     await page.getByRole("tab", { name: "Reading List" }).click();
-    await expect(page.getByRole("tabpanel", { name: "Reading List" }).getByRole("link", { name: title })).toBeVisible();
+    const readingListPaper = page.getByRole("tabpanel", { name: "Reading List" }).getByRole("link", { name: title });
+    await expect(readingListPaper).toBeVisible();
+    await expect(readingListPaper).toHaveCSS("min-block-size", "56px");
   }, { userAgent: visitorUserAgent });
 });

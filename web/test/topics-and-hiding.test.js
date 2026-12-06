@@ -166,9 +166,10 @@ test("Not interested hides a paper, lowers similar papers in For you, and can be
 test("Settings opens the feed with the guest's default tab and order unless the URL overrides them", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/settings`);
-    await page.getByRole("combobox", { name: "Default tab" }).selectOption({ label: "Fresh" });
-    await page.getByRole("combobox", { name: "Default order" }).selectOption({ label: "Longest" });
-    await page.getByRole("button", { name: "Save settings" }).click();
+    await page.getByRole("radio", { name: "Fresh", exact: true }).click();
+    await expect(page).toHaveURL(/#settings-defaultTab-fresh$/);
+    await page.getByRole("radio", { name: "Longest", exact: true }).click();
+    await expect(page).toHaveURL(/#settings-defaultSort-longest$/);
     await expect(page.getByText("Settings saved.", { exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "Feed" }).click();

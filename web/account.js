@@ -20,7 +20,7 @@ export async function findAccount(c) {
   const token = readSessionToken(c);
   return token ? c.env.DB.prepare(`
     SELECT guests.id, display_name AS displayName, default_tab AS defaultTab,
-           default_sort AS defaultSort, google_accounts.theme
+           default_sort AS defaultSort, hide_read AS hideRead, google_accounts.theme
     FROM account_sessions
     JOIN google_accounts ON google_accounts.guest_id = account_sessions.guest_id
     JOIN guests ON guests.id = account_sessions.guest_id

@@ -51,7 +51,7 @@ test("the current destination alone is yellow in the phone bar and desktop rail"
   }
 });
 
-test("top bar and rail actions keep their targets and the page has one solid ink action", async () => {
+test("top bar and rail actions keep their targets and the Settings save button uses the quiet style", async () => {
   await withBrowserPage(async (page) => {
     const address = `${baseUrl}/?tab=fresh`;
     await page.goto(address);
@@ -86,12 +86,11 @@ test("top bar and rail actions keep their targets and the page has one solid ink
     await search.click();
     await expect(page.getByRole("searchbox", { name: "Search papers" })).toBeVisible();
     await banner.getByRole("link", { name: "Settings" }).click();
-    const primary = page.getByRole("button", { name: "Save settings" });
-    await expect(primary).toHaveCSS("background-color", "rgb(242, 243, 245)");
-    await expect(primary).toHaveCSS("color", "rgb(21, 23, 27)");
-    await expect(primary).toHaveCSS("border-radius", "8px");
-    await expect(primary).toHaveCSS("min-height", "44px");
-    await expect(page.getByRole("button", { name: "Save theme" })).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await expect(save).toHaveCSS("background-color", "rgb(43, 47, 54)");
+    await expect(save).toHaveCSS("color", "rgb(242, 243, 245)");
+    await expect(save).toHaveCSS("border-radius", "8px");
+    await expect(save).toHaveCSS("min-height", "44px");
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(search).toBeHidden();
@@ -101,8 +100,8 @@ test("top bar and rail actions keep their targets and the page has one solid ink
     await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeHidden();
     await banner.getByRole("button", { name: "Light mode" }).click();
     await expect(page.locator("html")).toHaveCSS("background-color", "rgb(238, 240, 243)");
-    await expect(primary).toHaveCSS("background-color", "rgb(20, 22, 26)");
-    await expect(primary).toHaveCSS("color", "rgb(238, 240, 243)");
+    await expect(save).toHaveCSS("background-color", "rgb(225, 228, 234)");
+    await expect(save).toHaveCSS("color", "rgb(20, 22, 26)");
   }, { viewport: { width: 390, height: 844 }, colorScheme: "light" });
 });
 

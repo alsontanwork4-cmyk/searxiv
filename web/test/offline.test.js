@@ -138,7 +138,7 @@ test("offline Settings and paper links explain when an action needs a connection
     const displayName = page.getByRole("textbox", { name: "Display name" });
     await displayName.fill("Offline edit");
     await page.context().setOffline(true);
-    await page.getByRole("button", { name: "Save settings" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("status").getByText("You're offline. Reconnect to continue.")).toBeVisible();
     await expect(displayName).toHaveValue("Offline edit");
 
@@ -253,7 +253,7 @@ test("a previously loaded guest profile stays unavailable offline", async () => 
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     const displayName = page.getByRole("textbox", { name: "Display name" });
     await displayName.fill("Private profile fixture");
-    await page.getByRole("button", { name: "Save settings" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("status").getByText("Settings saved.")).toBeVisible();
     assert.equal(await page.evaluate(async () => (await (await fetch("/api/me")).json()).displayName),
       "Private profile fixture");
@@ -295,7 +295,7 @@ test("an offline deck keeps the public like count while the guest's like and Lib
 
     await page.getByRole("link", { name: "Library" }).click();
     await expect(page.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Liked papers" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Liked", exact: true })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
     await expect(page.getByRole("alert").getByText("You're offline. Reconnect to continue.")).toBeVisible();

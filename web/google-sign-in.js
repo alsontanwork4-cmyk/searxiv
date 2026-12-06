@@ -4,28 +4,31 @@ import { html } from "hono/html";
 import { closeAccountSession, openAccount } from "./account.js";
 import { exchangeGoogleCode, googleClient, startGoogleAuthorization } from "./google-oauth.js";
 import { clearGuestCookie, findGuest, guestCookieName } from "./identity.js";
+import { sheetIcon } from "./reader-sheets.js";
 import { clearDeviceTheme } from "./theme.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 
-/** @param {import("hono").Context} c @param {string} [buttonClass] @param {boolean} [savePaper] */
-export function googleSignInControl(c, buttonClass = "", savePaper = false) {
+/** @param {import("hono").Context} c @param {string} [buttonClass] @param {boolean} [savePaper] @param {ReturnType<typeof html>} [icon] */
+export function googleSignInControl(c, buttonClass = "", savePaper = false, icon) {
   return googleClient(c.env) ? html`
     <form action="/auth/google" method="post">
       ${savePaper ? html`<input type="hidden" name="savePaper">` : ""}
-      <button class="${buttonClass}" type="submit">Continue with Google</button>
+      <button class="${buttonClass}" type="submit">${icon ?? ""}Continue with Google</button>
     </form>
   ` : html`<p>Google sign-in is not configured.</p>`;
 }
 
 /** @param {import("hono").Context<GuestEnv>} c */
 export function accountControl(c) {
-  return c.get("guest").account ? html`
-    <p>Signed in with Google.</p>
-    <form action="/auth/sign-out" method="post">
-      <button type="submit">Sign out</button>
-    </form>
-  ` : googleSignInControl(c);
+  const guest = c.get("guest");
+  return guest.account ? html`
+    <div class="settings-account-summary">
+      <span class="settings-account-initial" aria-hidden="true">${[...guest.displayName][0]?.toUpperCase()}</span>
+      <p>Signed in with Google.</p>
+      <form action="/auth/sign-out" method="post"><button type="submit">Sign out</button></form>
+    </div>
+  ` : googleSignInControl(c, "button-primary", false, sheetIcon("account"));
 }
 
 /** @type {Hono<GuestEnv>} */

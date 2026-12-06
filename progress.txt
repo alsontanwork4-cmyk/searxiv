@@ -1519,6 +1519,37 @@ when it is available through the Worker assets binding.
   full run covered 47 Python tests and 229 Node tests.
 - Issue 35 is already in `done/`. The orchestrator stages and commits.
 
+## 60 Library and Settings in the look (visual identity, decision 9)
+
+- `web/library.js` and `web/public/library.css` use the drawn tabs and
+  history rows. The Collections tab opens the existing Reading List.
+  History uses the published deck's slide count and the session board
+  tile, keeps its paper link, and renders the last-read time in UTC.
+  The recently read API still returns its original fields.
+- `web/settings.js`, `web/public/settings.css` and `web/public/settings.js`
+  group the reader's choices and save each theme and Feed choice
+  independently. Topic chips share the Feed's protected write route.
+  Apply `web/migrations/0060_hide_read_preference.sql` before deploying.
+  The Feed filter can temporarily override the profile's hide-read
+  preference. The switch follows the existing threshold past slide 1.
+- The Offline switch uses the service worker to keep or remove recent
+  deck copies on this device. The copy reflects the existing ten-deck
+  limit. Switch knobs use the panel token, white in light and dark in
+  dark, and topic squares use their theme-aware spot tokens.
+- `web/shortcuts.js` and `web/public/shortcuts.css` use the shared
+  dialog and keycap tokens. The list retains F and Z and includes M for
+  the existing Flow audio control. Shortcut rows use the 56 px minimum
+  in DESIGN.md. The phone Settings footer links to the same dialog
+  opened from the desktop rail.
+- `web/test/library-settings-design.test.js` drives the real local
+  Worker and Chromium. The focused suites passed 75 tests.
+  `.ralph-shots/` contains 390×844 and 1440×900 light and dark
+  captures, with scrolled Settings views under `controls/` and
+  `topics/`. Desktop Library shows the history drawn in PhoneLibrary
+  in the desktop Library column. Issue 60 moved to `done/`.
+- Final verification passed with `make lint`, `make typecheck` and
+  `make test` (47 Python tests and 252 Node tests). The issue 55 session
+  test checks both rows with the new Finished label.
 ## 57 Paper page in the look (decision 9)
 
 - `web/catalogue.js` and `web/paper-page.js` render a dismissible yellow
@@ -1595,6 +1626,30 @@ when it is available through the Worker assets binding.
   floors.
 - Issue 53 is already in `done/`. The orchestrator stages and commits.
 
+## 60 Library and Settings in the look merge with main (decision 9)
+
+- `web/library.js` keeps Reading List as the signed-in default and Liked
+  as the guest default. Signed-in readers also see Collections. The
+  selected tab is yellow and the four tabs share the phone row evenly.
+  Recently read keeps its board tile, progress, last-read time and paper
+  link. The saves, collections and history API responses retain their shapes.
+- `web/library-row.js` and `web/public/library.css` share the list row
+  across Library tabs and `web/collection-controls.js` uses it for named
+  collections and their papers. Creating, opening and removing from a
+  collection still work through main's controls. Issue 61 owns the mosaic.
+- `web/reader-shell.js` and `web/shortcuts.js` keep the designed shortcuts
+  sheet, main's collection picker for signed-in readers and the guest save
+  prompt. Settings retains the grouped controls. Switch knobs use the
+  panel colour, and dark topic squares use their legible spot colours.
+- Browser tests cover the separate tabs and the 56 px minimum for saved
+  paper rows. The collection paper check failed at 44 px before row reuse.
+  The focused suites passed 29 tests. All 26 captures in `.ralph-shots/`
+  were checked at 390×844 or 1440×900 in light and dark. The desktop history
+  uses PhoneLibrary's row design in DeskLibrary's column. The shortcut
+  sheet uses the 56 px row minimum and includes the working F and Z keys.
+- `make lint`, `make typecheck` and `make test` passed. The full suite
+  covered 47 Python tests and 277 Node tests. The issue is already in
+  `done/`. The orchestrator stages and commits the merge.
 ## 58 Flow in the look (decision 9)
 
 - `web/flow.js` and `web/public/flow.css` lay out the close, current board,

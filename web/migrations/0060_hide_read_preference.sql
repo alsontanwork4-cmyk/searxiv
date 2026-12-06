@@ -1,0 +1,2 @@
+ALTER TABLE guests
+ADD COLUMN hide_read INTEGER NOT NULL DEFAULT 0 CHECK (hide_read IN (0, 1));

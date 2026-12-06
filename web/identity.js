@@ -4,7 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { findAccount } from "./account.js";
 
 /** @typedef {{ defaultTab: string, defaultSort: string }} Preferences */
-/** @typedef {{ id: string, displayName: string, account?: true, theme?: string } & Preferences} Guest */
+/** @typedef {{ id: string, displayName: string, account?: true, theme?: string, hideRead: 0 | 1 } & Preferences} Guest */
 /** @typedef {{
  *   Bindings: { DB: import("@cloudflare/workers-types").D1Database } & import("./google-oauth.js").GoogleBindings,
  *   Variables: { guest: Guest, hasValidGuestCookie: boolean }
@@ -13,7 +13,7 @@ import { findAccount } from "./account.js";
 export const guestCookieName = "__Host-searxiv-guest";
 const cookieLifetime = 365 * 24 * 60 * 60;
 const guestCookieOptions = /** @type {const} */ ({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
-const guestColumns = "id, display_name AS displayName, default_tab AS defaultTab, default_sort AS defaultSort";
+const guestColumns = "id, display_name AS displayName, default_tab AS defaultTab, default_sort AS defaultSort, hide_read AS hideRead";
 export const displayNameMaxLength = 30;
 
 export const tabOptions = {
