@@ -1,16 +1,17 @@
 import io
 import json
 import unittest
+from collections.abc import Callable
 from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
 from time import monotonic
-from unittest.mock import patch
-from urllib.request import Request
 from xml.etree import ElementTree
 
+import httpx
+
 from pipeline.arxiv import ArxivClient
-from pipeline.listing import run_listing
+from pipeline.listing import main, run_listing
 
 FRIDAY = date(2026, 12, 4)
 RECENT_URL = "https://arxiv.org/list/cs.AI/recent?skip=0&show=2000"
@@ -29,11 +30,19 @@ def replay_arxiv(url: str) -> bytes:
     return (FIXTURES / RESPONSES[url]).read_bytes()
 
 
+def replay_transport(read: Callable[[str], bytes]) -> httpx.MockTransport:
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=read(str(request.url)))
+
+    return httpx.MockTransport(respond)
+
+
 class ListingTest(unittest.TestCase):
     def test_run_joins_a_full_weekday_listing_to_its_metadata_and_licences(
         self,
     ) -> None:
-        result = run_listing(FRIDAY, ArxivClient(replay_arxiv))
+        with ArxivClient(transport=replay_transport(replay_arxiv)) as client:
+            result = run_listing(FRIDAY, client)
 
         self.assertEqual(result.listing_date, "2026-12-04")
         self.assertEqual(len(result.records), 285)
@@ -58,7 +67,8 @@ class ListingTest(unittest.TestCase):
         )
 
     def test_scores_and_explains_every_paper_and_selects_ten_by_default(self) -> None:
-        result = run_listing(FRIDAY, ArxivClient(replay_arxiv))
+        with ArxivClient(transport=replay_transport(replay_arxiv)) as client:
+            result = run_listing(FRIDAY, client)
         selected = [record for record in result.records if record.selected]
         self.assertEqual(len(selected), 10)
         self.assertEqual(
@@ -85,8 +95,11 @@ class ListingTest(unittest.TestCase):
 
     def test_selection_limit_changes_the_cutoff_and_keeps_all_records(self) -> None:
         for limit, winners in ((2, ["2612.05292", "2612.05668"]), (0, [])):
-            with self.subTest(limit=limit):
-                result = run_listing(FRIDAY, ArxivClient(replay_arxiv), limit=limit)
+            with (
+                self.subTest(limit=limit),
+                ArxivClient(transport=replay_transport(replay_arxiv)) as client,
+            ):
+                result = run_listing(FRIDAY, client, limit=limit)
 
                 self.assertEqual(len(result.records), 285)
                 self.assertEqual(
@@ -97,7 +110,8 @@ class ListingTest(unittest.TestCase):
         def unexpected_request(url: str) -> bytes:
             self.fail(f"Weekend made an arXiv request to {url}")
 
-        result = run_listing(date(2026, 12, 5), ArxivClient(unexpected_request))
+        with ArxivClient(transport=replay_transport(unexpected_request)) as client:
+            result = run_listing(date(2026, 12, 5), client)
 
         self.assertEqual(result.listing_date, "2026-12-05")
         self.assertEqual(result.records, [])
@@ -106,7 +120,8 @@ class ListingTest(unittest.TestCase):
     def test_replay_returns_identical_records_when_arxiv_reorders_the_listing(
         self,
     ) -> None:
-        first = run_listing(FRIDAY, ArxivClient(replay_arxiv))
+        with ArxivClient(transport=replay_transport(replay_arxiv)) as client:
+            first = run_listing(FRIDAY, client)
 
         def reordered_listing(url: str) -> bytes:
             response = replay_arxiv(url)
@@ -122,25 +137,24 @@ class ListingTest(unittest.TestCase):
                 )
             return response
 
-        second = run_listing(FRIDAY, ArxivClient(reordered_listing))
+        with ArxivClient(transport=replay_transport(reordered_listing)) as client:
+            second = run_listing(FRIDAY, client)
 
         self.assertEqual(second, first)
 
     def test_command_emits_records_and_spaces_requests_to_arxiv(self) -> None:
-        from pipeline.listing import main
+        requests: list[tuple[httpx.Request, float]] = []
 
-        requests: list[tuple[Request, float]] = []
-
-        def respond(request: Request, *, timeout: float) -> io.BytesIO:
+        def respond(request: httpx.Request) -> httpx.Response:
             requests.append((request, monotonic()))
-            return io.BytesIO(replay_arxiv(request.full_url))
+            return httpx.Response(200, content=replay_arxiv(str(request.url)))
 
         stdout = io.StringIO()
-        with (
-            patch("urllib.request.OpenerDirector.open", side_effect=respond),
-            redirect_stdout(stdout),
-        ):
-            main(["2026-12-04", "--limit", "2"])
+        with redirect_stdout(stdout):
+            main(
+                ["2026-12-04", "--limit", "2"],
+                arxiv_transport=httpx.MockTransport(respond),
+            )
 
         report = json.loads(stdout.getvalue())
         self.assertEqual(report["listing_date"], "2026-12-04")
@@ -150,11 +164,11 @@ class ListingTest(unittest.TestCase):
         )
         self.assertEqual(len(report["records"]), 285)
 
-        self.assertEqual([request.full_url for request, _ in requests], list(RESPONSES))
+        self.assertEqual([str(request.url) for request, _ in requests], list(RESPONSES))
         self.assertGreaterEqual(requests[1][1] - requests[0][1], 3)
         for request, _ in requests:
-            self.assertEqual(request.get_header("User-agent"), "searxiv-pipeline/0.1")
-            self.assertFalse(request.has_header("Authorization"))
+            self.assertEqual(request.headers["User-Agent"], "searxiv-pipeline/1.0")
+            self.assertNotIn("Authorization", request.headers)
 
     def test_run_follows_the_metadata_feeds_next_page(self) -> None:
         page = ElementTree.fromstring(replay_arxiv(METADATA_URL))
@@ -173,7 +187,8 @@ class ListingTest(unittest.TestCase):
             ),
         }
 
-        result = run_listing(FRIDAY, ArxivClient(replies.__getitem__))
+        with ArxivClient(transport=replay_transport(replies.__getitem__)) as client:
+            result = run_listing(FRIDAY, client)
 
         self.assertEqual(len(result.records), 285)
         self.assertIn(
@@ -203,7 +218,8 @@ class ListingTest(unittest.TestCase):
             ): ElementTree.tostring(single_paper),
         }
 
-        result = run_listing(FRIDAY, ArxivClient(replies.__getitem__))
+        with ArxivClient(transport=replay_transport(replies.__getitem__)) as client:
+            result = run_listing(FRIDAY, client)
 
         self.assertEqual(len(result.records), 285)
         paper = next(
@@ -230,7 +246,8 @@ class ListingTest(unittest.TestCase):
             METADATA_URL: replay_arxiv(METADATA_URL),
         }
 
-        result = run_listing(FRIDAY, ArxivClient(replies.__getitem__))
+        with ArxivClient(transport=replay_transport(replies.__getitem__)) as client:
+            result = run_listing(FRIDAY, client)
 
         self.assertEqual(len(result.records), 285)
         self.assertIn(

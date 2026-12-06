@@ -7,16 +7,6 @@ import { page } from "./reader-shell.js";
 /** @type {Hono<import("./identity.js").GuestEnv & import("./usage-figures.js").UsageVisitEnv>} */
 export const flowRoutes = new Hono();
 
-const palettes = ["blue", "green", "amber", "violet"];
-
-/** @param {string | null} topic */
-function paletteForTopic(topic) {
-  const name = topic?.trim().toLowerCase() || "ai";
-  let hash = 0;
-  for (const letter of name) hash = Math.imul(hash, 31) + letter.charCodeAt(0);
-  return palettes[(hash >>> 0) % palettes.length];
-}
-
 flowRoutes.get("/flow", async (c) => {
   const arxivId = c.req.query("id") ?? null;
   const guest = c.get("guest");
@@ -45,7 +35,7 @@ flowRoutes.get("/flow", async (c) => {
 
   const deck = paper ? /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content)) : null;
   return page(c, "Flow", html`
-    <div class="flow-screen" data-flow-palette="${paper ? paletteForTopic(paper.primaryTopic) : ""}">
+    <div class="flow-screen">
       <header class="flow-controls">
         <a href="${feedHref}">Back to the feed</a>
         <h1>Flow</h1>

@@ -168,26 +168,15 @@ test("a horizontal swipe moves a slide and an upward swipe opens the next paper 
   }, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 });
 
-test("Flow tints the screen and slide using the paper's topic palette", async () => {
+test("Flow keeps the same stage and sheet colors across papers and topics", async () => {
   await withBrowserPage(async (page) => {
-    /** @param {string} id */
-    async function colors(id) {
+    for (const id of ["2612.00002", "2612.00003", "2612.00006"]) {
       await page.goto(`${baseUrl}/flow?id=${id}`);
       const cover = page.getByRole("group", { name: "1 of 8" });
       await expect(cover).toBeVisible();
-      const backdrop = await page.evaluate(() => {
-        const corner = document.elementFromPoint(1, 1);
-        return corner && getComputedStyle(corner).backgroundColor;
-      });
-      const slide = await cover.evaluate((el) => getComputedStyle(el).backgroundColor);
-      return { backdrop, slide };
+      await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(21, 23, 27)");
+      await expect(cover).toHaveCSS("background-color", "rgb(255, 255, 255)");
     }
-
-    const vision = await colors("2612.00002");
-    const learning = await colors("2612.00003");
-    expect(vision.backdrop).not.toBe(learning.backdrop);
-    expect(vision.slide).not.toBe(learning.slide);
-    expect(await colors("2612.00006")).toEqual(vision);
   }, { javaScriptEnabled: false, colorScheme: "light" });
 });
 
