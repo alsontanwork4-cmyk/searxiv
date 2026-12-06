@@ -196,3 +196,35 @@ retry feedback. The end of the feed states the weekday publication schedule.
   `web/test/carousel.test.js` scopes existing navigation checks to the sample deck
   now that the feed displays multiple cards. Run `make lint`, `make typecheck`,
   and `make test`.
+## 12 Slide renderer, part 2 (equation, results and figure slides)
+
+The shared carousel renders equations with a plain-language intuition and symbol legend,
+results tables with better directions and proposed methods, and figures with captions and
+source credit (stories 18, 19 and 21).
+
+- `web/rich-slides.js` renders these slides through `web/deck.js`. The Worker uses KaTeX
+  to emit native MathML. Equations with unsupported LaTeX retain their source text.
+  The contract sample includes a typeset fraction.
+- `web/public/rich-slides.css` confines horizontal scrolling to wide equations and
+  tables. `web/public/carousel.js` keeps gestures and arrow keys available for reading
+  that content. `web/public/figure-zoom.js` opens a native modal and restores focus
+  to the zoom button. Each zoom view uses the same image URL as its slide.
+- `web/public/figures/2612.00001/` supplies the images for the fictional sample decks.
+  Production figure storage and reuse eligibility are covered by issue 46.
+- `web/test/rich-slides.test.js` uses HTTP and Chromium against a local Worker with a
+  free port and temporary D1 state. It checks both figure sources, mouse, touch and
+  keyboard zoom, and horizontal scrolling within 4:5 frames at 320 px.
+  `make setup`, `make lint`, `make typecheck`, and `make test` passed.
+
+## 15 Feed merge with 12 Slide renderer, part 2
+
+`web/deck.js` renders equations, results tables and figures while retaining the
+summary and read time used by feed cards. The shared initializer in
+`web/public/carousel.js` runs `web/public/figure-zoom.js` for both the initial
+page and cards loaded on scroll. Arrows and swipes stay with the current card,
+and wide slide content and open figure dialogs can handle their own input.
+
+- All existing tests from both issues are retained. `web/test/feed.test.js`
+  adds a Chromium regression for opening a figure on a later card, closing it
+  with Escape, and restoring focus without advancing either card.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.

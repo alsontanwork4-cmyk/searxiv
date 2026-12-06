@@ -1,5 +1,13 @@
+import { initializeFigureZoom } from "./figure-zoom.js";
+
 /** @type {WeakMap<Element, (offset: number) => void>} */
 const moveDeck = new WeakMap();
+
+/** @param {Element | null} target */
+function canScrollSideways(target) {
+  const region = target?.closest("[data-slide-scroll]");
+  return region && region.scrollWidth > region.clientWidth;
+}
 
 /** @param {Element} deck */
 function initializeDeck(deck) {
@@ -39,7 +47,9 @@ function initializeDeck(deck) {
     /** @type {{id: number, x: number, y: number} | undefined} */
     let swipeStart;
     slide.addEventListener("pointerdown", (event) => {
-      if (!event.isPrimary || event.pointerType === "mouse") return;
+      const target = /** @type {Element | null} */ (event.target);
+      if (!event.isPrimary || event.pointerType === "mouse" || target?.closest("dialog[open]")) return;
+      if (canScrollSideways(target)) return;
       swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
     });
     slide.addEventListener("pointercancel", (event) => {
@@ -79,6 +89,7 @@ function initializeCitation(citation) {
 export function initializeCarousels(root) {
   root.querySelectorAll("[data-carousel]").forEach(initializeDeck);
   root.querySelectorAll("[data-bibtex-citation]").forEach(initializeCitation);
+  initializeFigureZoom(root);
 }
 
 initializeCarousels(document);
@@ -87,7 +98,8 @@ document.addEventListener("keydown", (event) => {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const focus = document.activeElement;
-  if (focus?.closest("input, textarea, select, [contenteditable]")) return;
+  if (focus?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
+  if (canScrollSideways(focus)) return;
   const deck = focus === document.body ? document.querySelector("[data-carousel]") : focus?.closest("[data-carousel]");
   const move = deck && moveDeck.get(deck);
   if (!move) return;

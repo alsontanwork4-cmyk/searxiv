@@ -1,7 +1,9 @@
 import { html } from "hono/html";
+import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 
 export const carouselAssets = html`
   <link rel="stylesheet" href="/carousel.css">
+  <link rel="stylesheet" href="/rich-slides.css">
   <script type="module" src="/carousel.js"></script>
 `;
 
@@ -18,8 +20,10 @@ export const carouselAssets = html`
  * caveats: {title: string, detail: string}[], bestUsedWhen?: string}} LimitationsSlide
  * @typedef {{type: "outro", number: number, takeaways: string[], bibtex: string,
  * links: {pdf: string, arxiv: string, code?: string, project?: string, model?: string}}} OutroSlide
- * @typedef {{type: "figure" | "equation" | "results_table", number: number}} OtherSlide
- * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | OtherSlide} Slide
+ * @typedef {import("./rich-slides.js").EquationSlide} EquationSlide
+ * @typedef {import("./rich-slides.js").ResultsTableSlide} ResultsTableSlide
+ * @typedef {import("./rich-slides.js").FigureSlide} FigureSlide
+ * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
  * @typedef {{summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
  */
 
@@ -108,7 +112,10 @@ function renderSlide(slide, paperHref) {
   switch (slide.type) {
     case "cover": return renderCover(slide, paperHref);
     case "contrast": return renderContrast(slide);
+    case "figure": return renderFigure(slide);
     case "steps": return renderSteps(slide);
+    case "equation": return renderEquation(slide);
+    case "results_table": return renderResultsTable(slide);
     case "limitations": return renderLimitations(slide);
     case "outro": return renderOutro(slide);
     default: return html`<h2>Slide unavailable</h2>`;

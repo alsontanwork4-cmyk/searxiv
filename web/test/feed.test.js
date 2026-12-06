@@ -127,6 +127,31 @@ test("scrolling loads more working cards and announces the weekday schedule at t
   }, { viewport: { width: 375, height: 667 } });
 });
 
+test("a figure on a card loaded by scrolling opens and closes with the keyboard", async () => {
+  await withBrowserPage(async (page) => {
+    await page.goto(baseUrl);
+    await page.keyboard.press("End");
+    const card = page.getByRole("article", { name: "Paper 2612.00008" });
+    const next = card.getByRole("button", { name: "Next slide" });
+    await next.click();
+    await next.press("ArrowRight");
+
+    const figure = card.getByRole("figure");
+    const zoom = figure.getByRole("button", { name: "Zoom figure" });
+    await zoom.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Figure 1 enlarged" });
+    assert.ok(await dialog.getByRole("img", { name: "Figure 1" }).isVisible());
+    await page.keyboard.press("ArrowRight");
+    assert.ok(await dialog.isVisible());
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await zoom.and(page.locator(":focus")).waitFor();
+    assert.ok(await card.getByText("Slide 3 of 8", { exact: true }).isVisible());
+    assert.ok(await page.getByRole("article", { name: "Paper 2612.00006" })
+      .getByText("Slide 1 of 8", { exact: true }).isVisible());
+  }, { viewport: { width: 375, height: 667 } });
+});
+
 test("the feed preserves loaded cards after a network failure and lets the reader retry", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
