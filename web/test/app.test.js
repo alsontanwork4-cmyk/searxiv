@@ -32,7 +32,7 @@ test("a reader can return from a not-found page to the feed and open a paper", a
     await expect(page).toHaveURL(`${baseUrl}/missing-address`);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Back to the feed" }).click();
+    await page.getByRole("link", { name: "Go to the feed" }).click();
     await expect(page).toHaveURL(`${baseUrl}/`);
     await page.getByRole("heading", { name: headline }).waitFor();
 

@@ -1,5 +1,7 @@
 import { getCookie, setCookie } from "hono/cookie";
 import { html } from "hono/html";
+import { notFoundContent, offlineBand, quietStateStyles, retryToast } from "./quiet-states.js";
+import { sheetAssets } from "./reader-sheets.js";
 import { shortcutDialogs } from "./shortcuts.js";
 
 /** @typedef {import("hono").Context} ReaderContext */
@@ -92,6 +94,8 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
         <link rel="apple-touch-icon" href="/icons/searxiv-192.png">
         ${publicContent ? html`<script src="/offline-theme.js"></script>` : ""}
         <link rel="stylesheet" href="/shell.css">
+        ${sheetAssets}
+        ${quietStateStyles}
         <script type="module" src="/offline.js"></script>
         <script type="module" src="/shortcuts.js"></script>
         ${head}
@@ -122,7 +126,7 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
           </header>
         `}
         <main id="main-content" tabindex="-1">
-          <p role="status" data-offline-feedback></p>
+          ${offlineBand}
           ${content}
         </main>
         ${fullScreen ? "" : html`
@@ -131,16 +135,15 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
           </aside>
         `}
         ${shortcutDialogs}
+        ${retryToast}
       </body>
     </html>`, status);
 }
 
 /** @param {ReaderContext} c */
 export function notFoundPage(c) {
-  return page(c, "Page not found", html`
-    <h1>Page not found</h1>
-    <a href="/">Back to the feed</a>
-  `, { status: 404 });
+  const { title, content } = notFoundContent(new globalThis.URL(c.req.url).pathname);
+  return page(c, title, content, { status: 404 });
 }
 
 /** @param {ReaderContext} c */

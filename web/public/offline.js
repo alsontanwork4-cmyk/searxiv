@@ -42,12 +42,22 @@ export function observeOfflineDecks(root) {
 }
 
 const feedback = document.querySelector("[data-offline-feedback]");
+const offlineStatus = feedback?.querySelector("[data-offline-message]");
+
+function syncOfflineStatus() {
+  if (!feedback || !offlineStatus) return;
+  feedback.toggleAttribute("hidden", navigator.onLine);
+  offlineStatus.textContent = navigator.onLine ? "" : offlineMessage;
+}
+
+syncOfflineStatus();
+globalThis.addEventListener("offline", syncOfflineStatus);
 
 /** @param {Event} event */
 function requireConnection(event) {
   if (navigator.onLine) return;
   event.preventDefault();
-  if (feedback) feedback.textContent = offlineMessage;
+  syncOfflineStatus();
 }
 
 document.addEventListener("submit", (event) => {
@@ -65,6 +75,6 @@ document.addEventListener("click", (event) => {
 });
 
 globalThis.addEventListener("online", () => {
-  if (feedback) feedback.textContent = "";
+  syncOfflineStatus();
   observeOfflineDecks(document);
 });

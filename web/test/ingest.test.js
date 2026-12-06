@@ -214,9 +214,9 @@ test("a reader can return from a private paper's not-found page to the feed and 
     const response = await page.goto(`${baseUrl}/p/2612.02001`);
     assert.equal(response?.status(), 404);
     await expect(page).toHaveURL(`${baseUrl}/p/2612.02001`);
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "There is no deck at this address" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Back to the feed" }).click();
+    await page.getByRole("link", { name: "Go to the feed" }).click();
     await expect(page).toHaveURL(`${baseUrl}/`);
     await page.getByRole("heading", { name: headline }).waitFor({ state: "visible" });
 

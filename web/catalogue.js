@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { html, raw } from "hono/html";
+import { renderCardOptions } from "./card-options.js";
 import { commentAssets, commentCount, readDiscussion, renderComments } from "./comments.js";
 import { renderDeckText } from "./deck-text.js";
 import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
@@ -61,7 +62,7 @@ export function renderCard(paper, flowHref, actions) {
       <h2><a href="${href}">${paper.title}</a></h2>
       ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
-      ${actions}
+      ${renderCardOptions(paper, outro, actions)}
       ${renderDeck(paper, deck, { paperHref: href, flowHref })}
       <p><a href="${href}#comments">${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a></p>
       <details>

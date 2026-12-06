@@ -96,6 +96,7 @@ function initializeCitation(citation) {
       status.textContent = "BibTeX copied.";
     } catch {
       status.textContent = "Could not copy BibTeX. Select and copy the entry below.";
+      citation.querySelector("pre")?.removeAttribute("hidden");
     }
   });
   copy.hidden = false;

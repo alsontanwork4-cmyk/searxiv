@@ -851,3 +851,25 @@ when it is available through the Worker assets binding.
   `make lint` and `make typecheck` passed. Both runs of `make test` passed
   all 179 tests. Issue 05 is already in `done/`. The orchestrator stages and
   commits the merge.
+
+## 59 Sheets, toasts and quiet states (decision 9, parent 13)
+
+- `web/reader-sheets.js` and its public CSS and JS give More, Share, Comments and Sort and filter
+  one native dialog pattern. The close control, Escape, focus containment and focus return work
+  across mobile bottom sheets and centred desktop dialogs. Feed comment links keep their paper
+  address and `#comments` fragment.
+- `web/card-options.js` and `web/feed-filters.js` use the existing Feed actions and query parameters.
+  `web/deck.js` and `web/public/share.js` share the selected slide with the clipboard or the device.
+  `web/comments.js` and its public assets render the thread and composer in the sheet and update
+  its count after a write. Non-script Feed forms and paper comment threads still render.
+- `web/quiet-states.js` and its stylesheet provide the dark Undo and Try again toasts, the grey
+  offline status band and the real 404 page. Try again retries the same idempotent like action.
+  The offline worker caches the shared styles and scripts for recent decks.
+- The shared tokens live in `web/public/shell.css`. The ESLint CSS processor supplies those tokens
+  to screen styles during validation so unknown references still fail. Phone controls use 44 px
+  targets and the phone 404 uses the 30 px page title from `DESIGN.md`.
+- `web/test/sheets-and-states.test.js` exercises the local Worker and Chromium. Existing browser
+  tests follow the new controls and keep checking their previous behaviour. The 28 app screenshots
+  in `.ralph-shots/` were checked at 390×844 and 1440×900 in both themes against the phone drawings
+  and Components. The app uses its current Feed and seeded paper behind the sheets. Flagging,
+  reporting and downloads are tracked by issues 40, 41 and 61.
