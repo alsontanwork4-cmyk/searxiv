@@ -978,3 +978,29 @@ when it is available through the Worker assets binding.
   `web/test/fixtures/wrangler.js` reports all four secrets on the success path.
 - Issue 31 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
+
+## 36 Account deletion (story 63)
+
+- Signed-in Settings offers a keyboard-accessible confirmation dialog using
+  `web/account-deletion.js` and its assets in `web/public/`. `DELETE /api/me`
+  requires same-origin request signals and a confirmation bound to the live
+  session. Successful deletion clears the browser's session, guest and theme
+  cookies, then Settings creates a fresh guest.
+- Apply `web/migrations/0036_account_deletion.sql` before deploying the Worker.
+  The account row, all sessions, likes, history, settings, topic choices,
+  hidden papers and write limits are removed in one statement through the
+  trigger and foreign-key cascades. It empties comments and detaches their
+  author while preserving discussion links. Existing usage totals and rotating
+  salted usage fingerprints contain no account or guest references.
+- `web/test/account-deletion.test.js` owns the account reference inventory.
+  Its schema check inspects all migrations for foreign keys to the account or
+  guest and for account or guest ID columns. At merge, register issue 32's
+  saved papers and collections and ensure dependent collection rows cascade.
+  Do the same for issue 40's slide flags when that migration lands. Any other
+  account reference needs a deletion policy or an explicit exemption with a
+  reason.
+- HTTP and headless Chromium tests cover cancellation, confirmation, forged
+  requests, removed activity, deleted comments and session revocation.
+  A populated local D1 upgrade preserved the existing discussion and likes
+  over HTTP. Run `make lint`, `make typecheck` and `make test`. Issue 36 is in
+  `done/`.

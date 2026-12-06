@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { html } from "hono/html";
+import { accountDeletionAssets, accountDeletionControl } from "./account-deletion.js";
 import { accountControl } from "./google-sign-in.js";
 import { displayNameMaxLength, parseGuestUpdate, sortOptions, tabOptions, updateGuest } from "./identity.js";
 import { page } from "./reader-shell.js";
@@ -54,10 +55,11 @@ function guestSettingsForm(c, { saved = false, error } = {}) {
  * @param {{ saved?: boolean, error?: string }} [feedback]
  * @param {200 | 400 | 404} [status]
  */
-function settingsPage(c, feedback, status = 200) {
+async function settingsPage(c, feedback, status = 200) {
   return page(c, "Settings", html`
     <h1>Settings</h1>
     ${accountControl(c)}
+    ${await accountDeletionControl(c)}
     ${themeForm(c)}
     ${guestSettingsForm(c, feedback)}
     <p><button type="button" data-show-shortcuts aria-haspopup="dialog" hidden>Keyboard shortcuts</button></p>
@@ -67,7 +69,7 @@ function settingsPage(c, feedback, status = 200) {
         <a href="/terms">Terms</a>
       </nav>
     </footer>
-  `, { status });
+  `, { status, head: c.get("guest").account ? accountDeletionAssets : undefined });
 }
 
 settingsRoutes.get("/settings", (c) => settingsPage(c, { saved: c.req.query("saved") === "1" }));
