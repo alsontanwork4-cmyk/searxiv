@@ -118,11 +118,11 @@ function renderSlide(slide) {
 }
 
 /**
- * @param {StoredDeck} paper
+ * @param {Pick<StoredDeck, "arxivId" | "title" | "likeCount" | "primaryTopic">} paper
  * @param {Deck} deck
- * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, post?: PostChrome }} [options]
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, post?: PostChrome, preview?: boolean }} [options]
  */
-export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, post } = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, post, preview = false } = {}) {
   const { slides } = deck;
   const total = slides.length;
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
@@ -165,7 +165,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
   `;
   return html`
     <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
-      data-paper="/p/${encodeURIComponent(paper.arxivId)}"
+      ${preview ? "" : html`data-paper="/p/${encodeURIComponent(paper.arxivId)}"`}
       aria-label="${paper.title}" aria-roledescription="carousel">
       ${post?.header ?? ""}
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
@@ -176,8 +176,8 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
           ${slide.type === "cover" ? renderCover(slide, paper, deck, paperHref) : renderSlide(slide)}
         </div>
       `)}
-      ${post ? post.footer({ navigation, counter, like, likeCount, share }) : html`${like}${share}<p>${arxivLink}</p>`}
-      <p role="status" data-offline-deck></p>
+      ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share }) : html`${like}${share}<p>${arxivLink}</p>`}
+      <p role="status" data-offline-deck></p>`}
     </section>
   `;
 }

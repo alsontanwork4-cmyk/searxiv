@@ -56,9 +56,11 @@ function initializeDeck(deck) {
   // The offline copy starts on the cover and serves every slide link for this paper.
   const paper = deck.getAttribute("data-paper");
   const path = globalThis.location.pathname;
-  if (paper && path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
-  recordSlide = trackReading(deck, slides, position);
-  initializeShare(deck, progress);
+  if (paper) {
+    if (path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
+    recordSlide = trackReading(deck, slides, position);
+    initializeShare(deck, progress);
+  }
   const save = deck.querySelector("button[data-show-save]");
   if (save instanceof globalThis.HTMLButtonElement) {
     save.addEventListener("click", () => openSavePrompt(deck));

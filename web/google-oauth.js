@@ -1,6 +1,7 @@
 import { decodeBase64Url, encodeBase64Url } from "hono/utils/encode";
 
 /** @typedef {{ GOOGLE_CLIENT_ID?: string, GOOGLE_CLIENT_SECRET?: string }} GoogleBindings */
+/** @typedef {{ subject: string, verifiedEmail: string | null }} GoogleIdentity */
 
 const authorizeEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
 const tokenEndpoint = "https://oauth2.googleapis.com/token";
@@ -32,7 +33,7 @@ export async function startGoogleAuthorization(clientId, callback) {
     client_id: clientId,
     redirect_uri: callback,
     response_type: "code",
-    scope: "openid",
+    scope: "openid email",
     state,
     code_challenge: await sha256(verifier),
     code_challenge_method: "S256",
@@ -75,7 +76,9 @@ async function verifyGoogleIdentity(idToken, clientId, nonce) {
       claims.nonce !== nonce || typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 255) {
     return null;
   }
-  return claims.sub;
+  const verifiedEmail = claims.email_verified === true && typeof claims.email === "string"
+    ? claims.email.trim().toLowerCase() || null : null;
+  return { subject: claims.sub, verifiedEmail };
 }
 
 /**
@@ -83,7 +86,7 @@ async function verifyGoogleIdentity(idToken, clientId, nonce) {
  * @param {string} callback
  * @param {string} code
  * @param {{ verifier: string, nonce: string }} attempt
- * @returns {Promise<string | null>}
+ * @returns {Promise<GoogleIdentity | null>}
  */
 export async function exchangeGoogleCode(client, callback, code, { verifier, nonce }) {
   try {
