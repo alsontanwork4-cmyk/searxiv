@@ -70,7 +70,7 @@ async function decideComment(db, id, reviewerId, decision) {
       WHERE comment_id = ? AND dismissed = 0 AND EXISTS (${pending})
         AND EXISTS (SELECT 1 FROM comments WHERE id = ? AND deleted_at IS NULL)
     `).bind(id, id, paperVersion, id);
-    const action = await recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, decisions[decision], null, id);
+    const action = await recordDeckAction(db, change, { arxivId, paperVersion, commentId: id }, reviewerId, decisions[decision], null);
     if (action) return { status: /** @type {const} */ (200), action };
   }
   return { status: /** @type {const} */ (409), error: "This comment has no pending reports." };

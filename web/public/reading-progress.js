@@ -1,4 +1,4 @@
-/** @type {Map<string, { arxivId: string, paperVersion: number, slide: number }>} */
+/** @type {Map<string, { arxivId: string, paperVersion: number, slide: number, finished: boolean }>} */
 const pending = new Map();
 /** @type {Set<Element>} */
 const visibleSlides = new Set();
@@ -21,13 +21,15 @@ function flushReading() {
     discardReading();
     return;
   }
-  for (const { arxivId, paperVersion, slide } of pending.values()) {
+  for (const { arxivId, paperVersion, slide, finished } of pending.values()) {
     void globalThis.fetch(`/api/telemetry/reading/${encodeURIComponent(arxivId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ paperVersion, slide }),
       keepalive: true,
       cache: "no-store",
+    }).then((response) => {
+      if (finished && response.ok) document.dispatchEvent(new globalThis.CustomEvent("deck-finished", { detail: arxivId }));
     }).catch(() => {});
   }
   discardReading();
@@ -40,7 +42,7 @@ function queueReading(deck, slide, finished = false) {
   const paperVersion = Number(deck.getAttribute("data-paper-version"));
   if (!arxivId || !paperVersion) return false;
   const key = `${arxivId}:${paperVersion}`;
-  pending.set(key, { arxivId, paperVersion, slide: Math.max(slide, pending.get(key)?.slide ?? 0) });
+  pending.set(key, { arxivId, paperVersion, slide: Math.max(slide, pending.get(key)?.slide ?? 0), finished });
   if (finished) flushReading();
   else timer ??= globalThis.setTimeout(flushReading, 250);
   return true;

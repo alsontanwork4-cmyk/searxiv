@@ -66,6 +66,7 @@ function mergeGuestActivity(db, subject, rotatedGuestToken) {
     `INSERT INTO comment_reports (comment_id, guest_id, paper_version, reason, reported_at, dismissed)
      SELECT comment_id, ${account}, paper_version, reason, reported_at, dismissed FROM comment_reports ${incoming}
      ON CONFLICT (comment_id, guest_id) DO NOTHING`,
+    `UPDATE OR IGNORE slide_flags SET guest_id = ${account} ${incoming}`,
     `INSERT INTO reading_progress (guest_id, arxiv_id, furthest_slide, finished, last_seen_at, last_read_at)
      SELECT ${account}, arxiv_id, furthest_slide, finished, last_seen_at, last_read_at
      FROM reading_progress ${incoming}

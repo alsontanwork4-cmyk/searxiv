@@ -2,15 +2,16 @@ import { html } from "hono/html";
 
 /** @typedef {import("@cloudflare/workers-types").D1Database} Database */
 /** @typedef {import("@cloudflare/workers-types").D1PreparedStatement} Statement */
-/** @typedef {{ arxivId: string, paperVersion: number }} ReviewDeckKey */
+/** @typedef {{ arxivId: string, paperVersion: number, commentId?: string }} ReviewDeckKey */
 /** @typedef {{ action: string, reviewerId: string, actedAt: string, note: string | null, commentId?: string }} ReviewAction */
 /** @typedef {"draft" | "in_review" | "published" | "needs_regeneration" | "rejected" | "unpublished"} DeckState */
 
 /**
  * @param {Database} db @param {Statement} change @param {ReviewDeckKey} deck
- * @param {string} reviewerId @param {string} action @param {string | null} note @param {string} [commentId]
+ * @param {string} reviewerId @param {string} action @param {string | null} note
+ * @param {...Statement} afterRecord
  */
-export async function recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, action, note, commentId) {
+export async function recordDeckAction(db, change, { arxivId, paperVersion, commentId }, reviewerId, action, note, ...afterRecord) {
   const [, recorded] = await db.batch([
     change,
     db.prepare(`
@@ -18,6 +19,7 @@ export async function recordDeckAction(db, change, { arxivId, paperVersion }, re
       SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0
       RETURNING action_type AS action, reviewer_id AS reviewerId, acted_at AS actedAt, note
     `).bind(arxivId, paperVersion, reviewerId, action, note, commentId ?? null),
+    ...afterRecord,
   ]);
   return /** @type {ReviewAction | undefined} */ (recorded.results[0]);
 }

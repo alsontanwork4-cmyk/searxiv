@@ -246,6 +246,7 @@ test("deleting an account removes its Reading List and leaves another account's 
 // Account ownership inventory. New reference columns need a deletion policy.
 const accountOwnership = {
   "account_sessions.guest_id": "CASCADE",
+  "collections.guest_id": "CASCADE", // Collection saves cascade through their collection.
   "comment_likes.guest_id": "CASCADE",
   "comment_reports.guest_id": "CASCADE",
   "comments.guest_id": "NO ACTION", // The deletion trigger empties comments and detaches the author.
@@ -258,6 +259,7 @@ const accountOwnership = {
   "paper_likes.guest_id": "CASCADE",
   "reading_list_saves.guest_id": "CASCADE",
   "reading_progress.guest_id": "CASCADE",
+  "slide_flags.guest_id": "CASCADE",
   "topic_preferences.guest_id": "CASCADE",
 };
 
