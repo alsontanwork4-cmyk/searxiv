@@ -81,6 +81,7 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
         ${publicContent ? html`<script src="/offline-theme.js"></script>` : ""}
         <link rel="stylesheet" href="/shell.css">
         ${sheetAssets}
+        ${!publicContent && c.get("guest")?.account ? html`<link rel="stylesheet" href="/collections.css">` : ""}
         ${quietStateStyles}
         <script type="module" src="/offline.js"></script>
         <script type="module" src="/shortcuts.js"></script>

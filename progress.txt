@@ -1324,3 +1324,27 @@ when it is available through the Worker assets binding.
   `make setup`, `make lint`, `make typecheck` and `make test` passed.
   The suite covered 47 Python tests and 207 Node tests. Issue 39 moved to
   `done/`. The orchestrator stages and commits.
+
+## 33 Collections (story 58)
+
+- `0033_collections.sql` and `web/collections.js` add account-owned named
+  collections and independent paper memberships. Membership writes are
+  idempotent and require an owned collection and a published paper. The
+  account deletion inventory includes collections, and membership rows
+  cascade through their collection.
+- The Library's Collections tab creates and opens collections and removes
+  individual papers. `web/collection-controls.js` and the browser
+  `collections.js` and `collections.css` reuse the reader sheets and rows.
+  The Feed picker lives under More options, and paper pages and Flow offer
+  it beside the bookmark. The bookmark, S shortcut and sign-in save still
+  use the Reading List.
+- `web/library.js` mounts the collections routes. `web/card-options.js` and
+  `web/deck.js` place the triggers. `web/reader-shell.js`, `web/shortcuts.js`
+  and `web/public/saves.js` wire up the picker. The service worker precaches
+  the browser module, and `web/test/account-deletion.test.js` registers the
+  new account reference.
+- `web/test/collections.test.js` covers account isolation, multi-collection
+  saves, account deletion and the Library and picker in Chromium. Run it
+  alongside `web/test/save-and-library.test.js` and
+  `web/test/account-deletion.test.js` for the focused check.
+- Issue 33 moved to `done/`. The orchestrator stages and commits.

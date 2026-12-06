@@ -1,4 +1,5 @@
 import { html } from "hono/html";
+import { collectionPickerButton } from "./collection-controls.js";
 import { renderCover } from "./cover.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { saveControl } from "./reading-list.js";
@@ -199,7 +200,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
         </button>
         <p class="sheet-note" role="status"></p>
       `)}
-      ${post ? "" : save}
+      ${post ? "" : html`${save}${collectionPickerButton()}`}
     </div>
   `;
   return html`
