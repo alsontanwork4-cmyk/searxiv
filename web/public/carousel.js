@@ -20,7 +20,7 @@ function initializeDeck(deck) {
   const counter = deck.querySelector("[data-slide-counter]");
   if (!controls || !previous || !next || !progress || !counter) return;
 
-  let position = 0;
+  let position = progress.value - 1;
 
   /** @param {number} offset */
   const move = (offset) => {

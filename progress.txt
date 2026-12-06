@@ -229,6 +229,47 @@ and wide slide content and open figure dialogs can handle their own input.
   with Escape, and restoring focus without advancing either card.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.
 
+## 17 Paper page and slide links
+
+`/p/:arxivId` renders the title, authors, summary and deck server-side. The page labels
+the shared paper and links to up to six other published papers, newest first. A link
+to `/p/:arxivId/:slide` opens on the specified one-based slide. Use the URL-encoded
+arXiv id as a single path segment, including for legacy ids.
+
+- `web/catalogue.js` reads the latest published deck for both HTML and
+  `/p/:arxivId/text`. The paper and slide pages share a canonical URL and
+  `ScholarlyArticle` JSON-LD, and advertise the plain text version as an alternate.
+  Unknown papers, unpublished decks and invalid slide numbers return the HTML 404.
+- `web/deck-text.js` renders all slide types as text, using the same results direction
+  labels as `web/rich-slides.js`. `web/deck.js` renders the initial slide and progress.
+  `web/public/carousel.js` uses that progress as the starting position.
+- `web/test/paper-page.test.js` checks HTTP and Chromium through the local Worker
+  and temporary D1 database. The app and ingest browser tests expect the paper
+  title as the main heading. The mobile swipe test scrolls the slide into view
+  before dispatching the touch gesture. Run `make lint`, `make typecheck`, and
+  `make test`.
+## 16 Feed tabs, sort and filter
+
+The feed has keyboard-accessible For you, Trending, Fresh and Topics tabs. Readers
+can override the tab order, choose a UTC paper-date window and limit results to
+papers with code. The GET controls and tab links keep the selection in the URL
+for sharing, reload and Back. An empty filtered feed explains that no papers match.
+
+- `web/feed.js` shares query normalization, ranking and filters between the home page
+  and `GET /api/feed`. For you weights each like as one day of recency. Trending
+  counts likes from the past seven days. Fresh orders by paper date, and Topics
+  groups by primary topic. Shortest and Longest use deck read time in seconds.
+- Apply `web/migrations/0016_feed_selection.sql` before deploying. It preserves
+  existing default-feed cursors and scopes new cursors to the normalized selection
+  and ranking position. Feed cache keys also include the selection. Issue 26 can
+  use `paper_likes(guest_id, arxiv_id, created_at)` with UTC SQLite timestamps.
+  Issues 28 and 29 can extend ranking with reading data and followed topics.
+- `web/public/feed.js` adds tab keyboard navigation and keeps the selection on
+  scroll requests. `web/public/feed.css` lets the controls wrap on narrow screens.
+- `web/test/feed-selection.test.js` uses HTTP and Chromium against a local Worker
+  and temporary D1 state. `web/test/feed.test.js` checks the updated status line.
+  `web/test/reader-shell.test.js` waits for the destination heading to render.
+  Run `make setup`, `make lint`, `make typecheck`, and `make test`.
 ## 19 Explore grid
 
 Explore renders a responsive grid of covers from the latest published version of each paper.
@@ -288,3 +329,28 @@ or an empty search result shows a message and a suggestion.
   against temporary local D1. It covers title and author queries, direct lookup, Back,
   empty results, publication visibility and paging. Run `make lint`, `make typecheck`
   and `make test`.
+## 17 Paper page and slide links merge with 26 Likes
+
+`web/test/ingest.test.js` waits for the deck headline on the Feed and the paper
+title as the main heading on the paper page. Both waits work without JavaScript.
+The existing Chromium likes tests cover liking from the Feed, unliking on the
+paper page, double-tapping a slide there, and finding liked papers in the Library.
+Run `make lint`, `make typecheck`, and `make test`. Both issues are already in `done/`.
+
+## 17 Paper page and slide links merge with 19 Explore grid
+
+Chromium can reach the destination address before its headings are visible.
+Delaying the main HTML from the local Worker reproduced all three reported
+failures at the expected addresses. The same browser tests passed with the
+delayed responses after switching the heading checks to Playwright's visibility
+waits.
+
+- `web/test/app.test.js` waits for the Feed headline and the paper title after
+  following links from the not-found page. `web/test/explore.test.js` waits for
+  the deck cover on the paper page after pressing Enter. The test still advances
+  to the second slide.
+- `web/test/reader-shell.test.js` waits for each destination's main heading
+  before checking the active navigation link. The Privacy and Terms test hit
+  the same race in the full suite and now waits for the heading and review
+  notice. All existing tests were kept.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 17 is already in `done/`.
