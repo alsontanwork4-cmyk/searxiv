@@ -248,3 +248,34 @@ arXiv id as a single path segment, including for legacy ids.
   title as the main heading. The mobile swipe test scrolls the slide into view
   before dispatching the touch gesture. Run `make lint`, `make typecheck`, and
   `make test`.
+## 26 Likes
+
+Guests can like or unlike published papers using the Like button or by double-tapping
+a slide on the Feed or paper page. The count updates immediately and the app restores
+the previous count and pressed state if the write fails. Library shows the guest's
+liked papers and links to their published decks. This covers stories 39 and 40.
+
+- `web/migrations/0026_likes.sql` keys likes by guest and arXiv id. Apply it before
+  deploying the Worker. `web/reactions.js` handles idempotent PUT and DELETE at
+  `/api/reactions/likes/:arxivId` and private reads at `/api/reactions/likes?paper=...`.
+  Repeat the `paper` parameter to request state for a batch of cards.
+- `web/catalogue.js` and `web/deck.js` include the total count in the public deck
+  markup. `web/public/likes.js` fetches the guest's pressed state and current counts
+  separately. The carousel initializer enables likes on the first page and on cards
+  appended by the Feed. `web/public/carousel.css` gives the Like button a touch target.
+- `web/library.js` serves `/library` and `/api/library/liked` using the same private
+  list. The Library page moves from `web/reader-shell.js` to the Library module,
+  with the routes registered in `web/app.js`.
+- `web/test/likes.test.js` exercises the local Worker and D1 through HTTP and Chromium.
+  It covers concurrent retries, guest isolation, the immediate count, reloads,
+  touch gestures, and the Library. The existing ingest browser test now waits for
+  the published headings after navigation to avoid a timing race in the full suite.
+  Run `make lint`, `make typecheck`, and `make test`.
+
+## 17 Paper page and slide links merge with 26 Likes
+
+`web/test/ingest.test.js` waits for the deck headline on the Feed and the paper
+title as the main heading on the paper page. Both waits work without JavaScript.
+The existing Chromium likes tests cover liking from the Feed, unliking on the
+paper page, double-tapping a slide there, and finding liked papers in the Library.
+Run `make lint`, `make typecheck`, and `make test`. Both issues are already in `done/`.

@@ -69,7 +69,6 @@ export const readerRoutes = new Hono();
 
 readerRoutes.get("/explore", (c) => page(c, "Explore", html`<h1>Explore</h1>`));
 readerRoutes.get("/flow", (c) => page(c, "Flow", html`<h1>Flow</h1>`));
-readerRoutes.get("/library", (c) => page(c, "Library", html`<h1>Library</h1>`));
 
 /** @param {ReaderContext} c */
 export function notFoundPage(c) {

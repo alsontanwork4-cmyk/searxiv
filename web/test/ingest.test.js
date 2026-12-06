@@ -218,10 +218,11 @@ test("a reader can return from a private paper's not-found page to the feed and 
 
     await page.getByRole("link", { name: "Back to the feed" }).click();
     assert.equal(page.url(), `${baseUrl}/`);
-    assert.ok(await page.getByRole("heading", { name: headline }).isVisible());
+    await page.getByRole("heading", { name: headline }).waitFor({ state: "visible" });
 
     await page.getByRole("link", { name: headline }).click();
     assert.equal(page.url(), `${baseUrl}/p/2612.00001`);
-    assert.ok(await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 }).isVisible());
+    await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 })
+      .waitFor({ state: "visible" });
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
