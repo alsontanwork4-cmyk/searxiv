@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USC AIHub: Design and Empirical Characterization of Shared Generative AI Infrastructure for Higher Education | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>Campus AI infrastructure</p>
+<h1 id="slide-1">What a university measured by hosting its own AI</h1>
+<p>USC AIHub is a four-H100 campus inference pilot whose benchmarks show when retrieval helps, when a coding agent adds overhead without improving results, and how higher backend throughput comes at the cost of slower first tokens.</p>
+<p>4 H100s Installed in one server; the load test covered one model backend</p>
+<p><cite>USC AIHub: Design and Empirical Characterization of Shared Generative AI Infrastructure for Higher Education</cite><br>
+Nathan Elger, Jun Zhou, Ben Torkian, Adam Frederiksen, Myk Milligan, Bob Doran, David Reddy, Beth Woods, Harry Jenkins, Chris Drake, Austin Blackwell, Paul Sagona · <time datetime="2026-12-03">2026-12-03</time></p>
+<p><a href="https://arxiv.org/abs/2612.06141v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.06141v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>Universities face growing demand for generative AI while managing constraints in GPU capacity, service governance, and model integration. We present USC AIHub, a university-hosted generative AI service integrating Open WebUI, LiteLLM, Ollama, and vLLM on a server equipped with four NVIDIA H100 GPUs. We characterize the platform through four representative workload families: academic question answering, agentic programming, retrieval-augmented generation (RAG), and multimodal image understanding, complemented by a concurrent inference benchmark. On 1,500 MMLU requests across five models, Nemotron achieves 92.7\% end-to-end task success, while GPT-OSS-20B achieves 91.3% with a median latency of 0.62 seconds. Direct GPT-OSS-20B generation passes 92.1% of HumanEval tasks, outperforming the evaluated Codex configurations while requiring substantially less runtime and fewer reported tokens in the first Codex run. RAG improves task success from 93.9% to 99.0% on knowledge-covered SciQ questions and from 14.6% to 53.1% on recent institutional-document questions under provisional AI-assisted grading. Both evaluated multimodal models correctly answer all 360 controlled synthetic visual questions and appropriately abstain when visual evidence is unavailable and abstention is permitted. A local vLLM benchmark demonstrates a 16.8-fold increase in output-token throughput across concurrency limits of 1--64, accompanied by increased first-token latency. This backend-only test excludes gateway overhead. These results characterize the capabilities and limitations of shared university AI infrastructure and highlight workload-dependent trade-offs among correctness, response coverage, retrieval effectiveness, and inference efficiency. The study provides an empirical foundation for institutional AI service deployment and future capacity planning.</p></details>
+</header>
+<section><h2 id="slide-2">Method diagram</h2><figure><img src="illustration.svg" alt="Method diagram based on the paper text"><figcaption>Illustration, not from the paper. The steps are explained below.</figcaption></figure></section><section><h2 id="slide-3">How AIHub was tested</h2><ol><li><strong>Route requests</strong><p>Open WebUI provides browser chat, and LiteLLM handles API keys and model routing. Ollama and vLLM serve the models. Document retrieval runs through Open WebUI Knowledge presets.</p></li><li><strong>Match the questions</strong><p>Five models answered the same 300 MMLU questions. Nemotron led at 92.7% task success; GPT-OSS-20B reached 91.3% at a median 0.62 seconds. Missing or malformed answers counted as failures.</p></li><li><strong>Vary the evidence</strong><p>For text questions, the team compared the same Qwen model with and without retrieval. For vision, two models saw original and modified images, then faced no-image conditions that either forced an answer or allowed abstention.</p></li><li><strong>Isolate the backend</strong><p>A local client sent fixed-length synthetic requests directly to vLLM at seven concurrency caps, measuring output tokens per second and time to first token without the gateway or browser.</p></li></ol></section><section><h2 id="slide-4">Retrieval helped where documents mattered</h2><div class="table" role="region" aria-labelledby="slide-4" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">No retrieval: success (higher is better)</th><th scope="col">With retrieval: success (higher is better)</th></tr></thead><tbody><tr><th scope="row">SciQ: matching passage in corpus (99)</th><td>93.9%</td><td>99.0%</td></tr><tr><th scope="row">SciQ: matching passage outside corpus (201)</th><td>97.0%</td><td>97.0%</td></tr><tr><th scope="row">Recent university documents (96)</th><td>14.6%</td><td>53.1%</td></tr></tbody></table></div><p>University-document answers were provisionally AI-graded, with correct abstentions counted as successes. Retrieval still solved only 1 of 12 cross-document questions. On outside-corpus SciQ, median latency rose from 2.55 to 5.64 seconds without a success gain.</p></section><section><h2 id="slide-5">More tools, fewer passing solutions</h2><h3>One model call</h3><p>Direct GPT-OSS-20B generation passed 151 of 164 HumanEval tasks, with a median generation time of 1.35 seconds.</p><h3>Codex with the same model</h3><p>With file access and test execution, Codex passed 68 tasks in the first run at a median of 23 seconds, and 78 in a second run.</p><p>These were small standalone functions, not repository-scale tasks. Codex’s reported input tokens include cached context, so token counts do not translate directly into GPU work.</p></section><section><h2 id="slide-6">More throughput, a longer wait</h2><h3>Concurrency cap: 1</h3><p>The local vLLM backend produced 324 output tokens per second, with a median first-token delay of 14 ms.</p><h3>Concurrency cap: 64</h3><p>Throughput reached 5,456 output tokens per second, a 16.8× gain, while median first-token delay climbed to 441 ms.</p><p>These were caps on in-flight requests, not counts of logged-in users. The test did not measure the wait campus users would see.</p></section><section><h2 id="slide-7">What the pilot cannot establish</h2><ul><li><strong>Deployment is not a controlled model comparison</strong><p>Models, serving engines, GPU assignments and settings differed, so the MMLU results do not isolate the effect of any one component.</p></li><li><strong>Evidence quality is uneven</strong><p>SciQ deliberately supplied matching passages for some questions, and retrieving a passage does not prove the model used it. The institutional grades lack independent human validation.</p></li><li><strong>Production behavior is untested</strong><p>The load test ran once per setting with fixed-length prompts and bypassed the gateway. It cannot establish campus capacity, and the study did not measure learning outcomes or independently audit security.</p></li></ul><p>Choosing what to benchmark next for a campus pilot, not setting production capacity or compliance expectations.</p></section><section><h2 id="slide-8">Takeaways</h2><ul><li>Measure how often a model returns a valid answer as well as how often those answers are correct.</li><li>Test whether answers change when evidence changes: both vision models got all 360 simple synthetic items right and abstained on every no-image item when allowed.</li><li>Before sizing a campus service, repeat mixed-workload tests through the full stack and track first-token delays as well as throughput.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.06141,
+  title = {USC AIHub: Design and Empirical Characterization of Shared Generative AI Infrastructure for Higher Education},
+  author = {Nathan Elger and Jun Zhou and Ben Torkian and Adam Frederiksen and Myk Milligan and Bob Doran and David Reddy and Beth Woods and Harry Jenkins and Chris Drake and Austin Blackwell and Paul Sagona},
+  year = {2026},
+  eprint = {2612.06141v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.06141v1}
+}</pre></details></section>
+</main>
+</body>
+</html>

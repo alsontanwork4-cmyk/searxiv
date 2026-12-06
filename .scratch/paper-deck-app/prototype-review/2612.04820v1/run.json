@@ -1,0 +1,24 @@
+{
+  "arxivId": "2612.04820",
+  "paperVersion": 1,
+  "seconds": {
+    "fetchPaper": 7.081,
+    "writeDeck": 26.388,
+    "attachFigure": 5.612,
+    "checkContract": 0.002,
+    "checkNumbers": 0.018,
+    "writeReviewFiles": 0.001
+  },
+  "status": "ready",
+  "inputTokens": 26191,
+  "outputTokens": 1088,
+  "costUsd": null,
+  "costNote": "Unknown: no price is configured for the writing model.",
+  "title": "MARPA: A Multi-Agent Large Language Model Framework Grounding Personalised Physical Activity Recommendations in Temporal Wearable Data",
+  "figureSource": "arXiv HTML",
+  "figureNote": "The paper licence is on the prototype allowlist and the figure credits were checked.",
+  "numberCheck": {
+    "checked": 16,
+    "unsupported": 1
+  }
+}

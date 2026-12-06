@@ -17,3 +17,5 @@ node_modules/
 !.env.example
 .dev.vars
 .ralph-shots/
+/.scratch/paper-deck-app/prototype-review/.review-state/
+/.scratch/paper-deck-app/prototype-review/*/paper.pdf

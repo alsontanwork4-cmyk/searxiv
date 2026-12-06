@@ -1,0 +1,156 @@
+{
+  "summary": "ORGWorld tests whether AI agents can handle routine operations and coordinate a cross-department project in the same simulated workday, and even the best of 18 models passed only 69.6% of days.",
+  "readTimeSeconds": 110,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "ORGWorld · AI coworker benchmark",
+      "headline": "Can an AI agent get through a whole workday?",
+      "heroStat": {
+        "value": "69.6%",
+        "label": "Full-workday pass rate for the top model"
+      },
+      "number": 1,
+      "originalTitle": "ORGWorld: Benchmarking AI Agents as Collaborative Coworkers in Realistic Company Environments",
+      "authors": "Yingpeng Ma, Yifei Leng, Yixin Huang, Yurun Chen, Chiyu Song, Shudong Liu, Jianing Zhao, Pu Shi, Xinyi Yang, Yafu Li, Jianhao Yan, Yun Luo, Dehan Kong, Derek F. Wong",
+      "date": "2026-12-02"
+    },
+    {
+      "type": "figure",
+      "heading": "What an ORGWorld workday involves",
+      "caption": "The company assistant handles routine tasks and coordinates work that depends on colleagues.",
+      "figureReference": "Figure 2",
+      "image": "figure.png",
+      "aspectRatio": 1.9596199524940618,
+      "source": {
+        "type": "paper",
+        "licence": "http://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Yingpeng Ma, Yifei Leng, Yixin Huang, Yurun Chen, Chiyu Song, Shudong Liu, Jianing Zhao, Pu Shi, Xinyi Yang, Yafu Li, Jianhao Yan, Yun Luo, Dehan Kong, Derek F. Wong, ORGWorld: Benchmarking AI Agents as Collaborative Coworkers in Realistic Company Environments, Figure 2. https://arxiv.org/abs/2612.04464v1"
+      },
+      "number": 2
+    },
+    {
+      "type": "steps",
+      "heading": "How a workday runs",
+      "steps": [
+        {
+          "title": "Start at 9 a.m.",
+          "body": "The agent gets a company handbook and 106 tools across nine simulated business systems. It gets no task list or worked examples."
+        },
+        {
+          "title": "Find the work",
+          "body": "Requests arrive as messages and tickets, but some obligations appear only as new spreadsheet rows or due dates. The agent must find the relevant policy and carry out the required steps."
+        },
+        {
+          "title": "Keep the project moving",
+          "body": "While handling routine work, the agent assigns subtasks that only colleagues can complete, follows up on missed commitments, and relays results that unblock the next person."
+        },
+        {
+          "title": "Score both tracks",
+          "body": "By 6 p.m., both tracks must satisfy every required check, including action order where specified. A prohibited action or an unrequested record change also fails the day."
+        }
+      ],
+      "number": 3
+    },
+    {
+      "type": "results_table",
+      "heading": "High check scores, fewer complete days",
+      "columns": [
+        {
+          "label": "Full workdays passed",
+          "direction": "up"
+        },
+        {
+          "label": "Individual checks passed",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "Claude Fable 5.2",
+          "values": [
+            "69.6%",
+            "98.2%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Gemini 4 Carbon",
+          "values": [
+            "55.4%",
+            "95.8%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Claude Fable 5.1",
+          "values": [
+            "48.2%",
+            "92.9%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Kimi-K3.1-Pro",
+          "values": [
+            "48.2%",
+            "93.2%"
+          ],
+          "proposed": false
+        }
+      ],
+      "footnote": "Selected models from an 18-model test, with one run per model on each of 56 workdays. Thirteen models passed fewer than 20% of days. The check rate pools individual checks; the workday rate requires both tracks to pass in the same run.",
+      "number": 4
+    },
+    {
+      "type": "contrast",
+      "heading": "Routine work suffered under concurrency",
+      "before": {
+        "label": "Assistance alone",
+        "text": "42.2% of assistance runs passed when no project was active."
+      },
+      "after": {
+        "label": "Assistance plus a project",
+        "text": "30.6% of assistance runs passed when the agent also had to coordinate a project."
+      },
+      "takeaway": "This comparison used six models, ten workdays, and three repeats per condition. Coordination pass rates barely changed.",
+      "number": 5
+    },
+    {
+      "type": "limitations",
+      "heading": "What the benchmark leaves out",
+      "caveats": [
+        {
+          "title": "Scripted coworkers",
+          "detail": "Fixed responses make timing reproducible, but they test a defined coordination protocol rather than how an agent adapts to real colleagues."
+        },
+        {
+          "title": "One run per workday",
+          "detail": "The main experiment used a common minimal agent loop and each model's default reasoning effort. One run per model and scenario cannot establish how consistently that model would pass on repeat attempts."
+        },
+        {
+          "title": "English-only simulation",
+          "detail": "Experts verified that all 56 scenarios were solvable, but the tools, handbook, and communication were simulated or English-only. The scores do not establish readiness for real deployments."
+        }
+      ],
+      "number": 6
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "The best model passed 98.2% of individual checks and still fell short on 17 of 56 workdays.",
+        "Unannounced updates and due dates accounted for 40.8% of failed assistance requirement checks, despite making up only 14.8% of those checks.",
+        "A full-day test exposes whether an agent notices work nobody announces and follows through while other obligations compete for attention."
+      ],
+      "number": 7,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.04464v1",
+        "arxiv": "https://arxiv.org/abs/2612.04464v1"
+      },
+      "bibtex": "@misc{arxiv:2612.04464,\n  title = {ORGWorld: Benchmarking AI Agents as Collaborative Coworkers in Realistic Company Environments},\n  author = {Yingpeng Ma and Yifei Leng and Yixin Huang and Yurun Chen and Chiyu Song and Shudong Liu and Jianing Zhao and Pu Shi and Xinyi Yang and Yafu Li and Jianhao Yan and Yun Luo and Dehan Kong and Derek F. Wong},\n  year = {2026},\n  eprint = {2612.04464v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.04464v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.04464",
+  "paperVersion": 1
+}

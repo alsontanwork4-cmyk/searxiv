@@ -1,0 +1,236 @@
+[
+  {
+    "path": "/summary",
+    "value": "seven",
+    "status": "supported",
+    "passage": "We evaluate seven realtime voice agent systems on our benchmark across 420 finalized continuous-"
+  },
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "61.4%",
+    "status": "supported",
+    "passage": "turns peaks at only 61.4% and drops to 32.3% on a confusable-name scheduling"
+  },
+  {
+    "path": "/slides/2/steps/0/body",
+    "value": "six",
+    "status": "supported",
+    "passage": "• A benchmark suite of six multi-turn voice agent tasks (221 turns total) across six customer-facing"
+  },
+  {
+    "path": "/slides/2/steps/0/body",
+    "value": "221",
+    "status": "supported",
+    "passage": "voice agent tasks, 221 turns of prerecorded audio, golden tool calls, tool schemas,"
+  },
+  {
+    "path": "/slides/3/before/text",
+    "value": "22",
+    "status": "supported",
+    "passage": "dimension scoping inflates apparent tool use accuracy by 22 to 44 percentage points across models"
+  },
+  {
+    "path": "/slides/3/before/text",
+    "value": "44",
+    "status": "supported",
+    "passage": "dimension scoping inflates apparent tool use accuracy by 22 to 44 percentage points across models"
+  },
+  {
+    "path": "/slides/3/after/text",
+    "value": "32.3%",
+    "status": "supported",
+    "passage": "tool use is the weakest core dimension for every model, peaking at 61.4% and falling to 32.3% on a"
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "80.3%",
+    "status": "supported",
+    "passage": "80.3% pass rate, but the top four models have overlapping 95% confidence inter-"
+  },
+  {
+    "path": "/slides/4/rows/0/values/1",
+    "value": "60.2%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/1/method",
+    "value": "2.5",
+    "status": "supported",
+    "passage": "We evaluate seven realtime voice agent systems: GPT Realtime, Gemini 2.5 Flash Live, Gemini 3.1"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "78.2%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/1/values/1",
+    "value": "56.2%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/2/values/0",
+    "value": "78.1%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/2/values/1",
+    "value": "47.9%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/3/values/0",
+    "value": "77.1%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/3/values/1",
+    "value": "61.4%",
+    "status": "supported",
+    "passage": "turns peaks at only 61.4% and drops to 32.3% on a confusable-name scheduling"
+  },
+  {
+    "path": "/slides/4/rows/4/method",
+    "value": "3.1",
+    "status": "supported",
+    "passage": "We evaluate seven realtime voice agent systems: GPT Realtime, Gemini 2.5 Flash Live, Gemini 3.1"
+  },
+  {
+    "path": "/slides/4/rows/4/values/0",
+    "value": "73.9%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/4/values/1",
+    "value": "55.8%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/5/method",
+    "value": "2",
+    "status": "supported",
+    "passage": "Flash Live, Grok Realtime, Ultravox v0.7, Nova Sonic 2, and GLM Realtime Flash. The finalized run"
+  },
+  {
+    "path": "/slides/4/rows/5/values/0",
+    "value": "60.8%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/5/values/1",
+    "value": "44.1%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/6/values/0",
+    "value": "39.4%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/6/values/1",
+    "value": "19.3%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "420",
+    "status": "supported",
+    "passage": "over 60 runs per system (420 total). Other columns use the 408-run diagnostic subset. Core overall"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "408",
+    "status": "supported",
+    "passage": "vals, and no model leads on more than two of six tasks. On a 408-run turn-level"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "14,907",
+    "status": "supported",
+    "passage": "diagnostic subset with 14,907 judged turns, tool use accuracy on action-bearing"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "four",
+    "status": "supported",
+    "passage": "Table 3 reports run-level overall and per-dimension diagnostic pass rates. The top four models are"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "95%",
+    "status": "supported",
+    "passage": "Table 3: Run-level overall scores and per-dimension pass rates. Overall reports the mean ± 95% CI"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "two",
+    "status": "supported",
+    "passage": "vals, and no model leads on more than two of six tasks. On a 408-run turn-level"
+  },
+  {
+    "path": "/slides/5/before/label",
+    "value": "75",
+    "status": "supported",
+    "passage": "grocery task loses 40.5 percentage points on tool use between its first and last halves, while a 75-turn"
+  },
+  {
+    "path": "/slides/5/before/text",
+    "value": "11.5",
+    "status": "supported",
+    "passage": "ConversationBench (75 turns) loses 11.5 percentage points on tool use between halves and gains 6.4"
+  },
+  {
+    "path": "/slides/5/after/label",
+    "value": "30",
+    "status": "supported",
+    "passage": "a 30-turn grocery task falls by 40.5 percentage points from the first half to the"
+  },
+  {
+    "path": "/slides/5/after/text",
+    "value": "40.5",
+    "status": "supported",
+    "passage": "grocery task loses 40.5 percentage points on tool use between its first and last halves, while a 75-turn"
+  },
+  {
+    "path": "/slides/5/after/text",
+    "value": "3.15",
+    "status": "supported",
+    "passage": "task. Errors cascade by up to 3.15× in stateful tasks, and tool use accuracy on"
+  },
+  {
+    "path": "/slides/5/takeaway",
+    "value": "one",
+    "status": "supported",
+    "passage": "credits the actual call where the model placed it, recording one failure rather than two. A correct"
+  },
+  {
+    "path": "/slides/6/caveats/0/detail",
+    "value": "Six",
+    "status": "supported",
+    "passage": "vals, and no model leads on more than two of six tasks. On a 408-run turn-level"
+  },
+  {
+    "path": "/slides/6/caveats/0/detail",
+    "value": "two",
+    "status": "supported",
+    "passage": "and audio formats. The pipeline supports two replay modes.Continuous-sessionruns play the full"
+  },
+  {
+    "path": "/slides/6/caveats/1/detail",
+    "value": "100",
+    "status": "supported",
+    "passage": "use agreement (κ= 0.78 ). A 100-turn human pilot yields 79.3% tool use agreement and 80.5%"
+  }
+]

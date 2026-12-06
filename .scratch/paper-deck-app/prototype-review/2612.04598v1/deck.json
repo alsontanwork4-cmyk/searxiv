@@ -1,0 +1,193 @@
+{
+  "summary": "AudioAgentBench replays fixed spoken conversations to pinpoint where voice agents go wrong, finding that tool use was the weakest core skill for all seven systems tested.",
+  "readTimeSeconds": 150,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "AudioAgentBench",
+      "headline": "A voice agent can sound right and still take the wrong action",
+      "heroStat": {
+        "value": "61.4%",
+        "label": "Best tool-use pass rate on turns with an expected or actual call"
+      },
+      "number": 1,
+      "originalTitle": "AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks",
+      "authors": "Gardenia Liu, Yi-Hao Peng, Kamryn Ohly, Oliver Johansson, Hileamlak Yitayew, Jaden Zhang, Grace Li",
+      "date": "2026-12-02"
+    },
+    {
+      "type": "figure",
+      "heading": "Method diagram",
+      "caption": "Illustration, not from the paper. The steps are explained below.",
+      "figureReference": "Method diagram based on the paper text",
+      "image": "illustration.svg",
+      "aspectRatio": 0.6716417910447762,
+      "source": {
+        "type": "illustration"
+      },
+      "number": 2
+    },
+    {
+      "type": "steps",
+      "heading": "Replay, record, score",
+      "steps": [
+        {
+          "title": "Script the tasks",
+          "body": "Write six conversations totaling 221 turns, with reference replies, expected calls and arguments, mock tool results, and task knowledge bases. Use the same scripts for synthetic and human-recorded audio."
+        },
+        {
+          "title": "Run full sessions",
+          "body": "Stream the prerecorded turns in real time without resetting the agent's state. Log its replies and tool calls, and return mock results rather than acting on live services."
+        },
+        {
+          "title": "Judge each turn",
+          "body": "An LLM judge compares replies and calls with the references and knowledge base. Score tool use only when a call was expected or made; score state tracking and ambiguity only on tagged turns."
+        },
+        {
+          "title": "Review the sequence",
+          "body": "Credit a correct late call where it occurs but keep the earlier missed-action penalty. Don't penalize an accurate 'no record found' reply again if an earlier state error explains it. A fabricated record still fails."
+        }
+      ],
+      "number": 3
+    },
+    {
+      "type": "contrast",
+      "heading": "The denominator changes the story",
+      "before": {
+        "label": "Count quiet turns as passes",
+        "text": "On the same traces, counting turns with no expected or actual call as successes raised apparent tool-use accuracy by 22–44 percentage points across systems."
+      },
+      "after": {
+        "label": "Score turns with a call at stake",
+        "text": "Tool use was the weakest core dimension for every system. On dental scheduling, where similar names and phone-number reversals tested record selection, it averaged 32.3% across systems."
+      },
+      "takeaway": "The ablation held judge labels fixed; it did not separately test the rules for late calls or downstream penalties.",
+      "number": 4
+    },
+    {
+      "type": "results_table",
+      "heading": "Overall and tool-use leaders differ",
+      "columns": [
+        {
+          "label": "Overall pass rate",
+          "direction": "up"
+        },
+        {
+          "label": "Tool-use pass rate",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "Ultravox v0.7",
+          "values": [
+            "80.3%",
+            "60.2%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Gemini 2.5 Flash Live",
+          "values": [
+            "78.2%",
+            "56.2%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Grok Realtime",
+          "values": [
+            "78.1%",
+            "47.9%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "GPT Realtime",
+          "values": [
+            "77.1%",
+            "61.4%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Gemini 3.1 Flash Live",
+          "values": [
+            "73.9%",
+            "55.8%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Nova Sonic 2",
+          "values": [
+            "60.8%",
+            "44.1%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "GLM Realtime Flash",
+          "values": [
+            "39.4%",
+            "19.3%"
+          ],
+          "proposed": false
+        }
+      ],
+      "footnote": "Overall scores average run-level pass rates across 420 sessions. Tool-use scores use applicable turns from 408 sessions with 14,907 judged turns in total. The top four overall 95% confidence intervals overlap, and no system led on more than two tasks.",
+      "number": 5
+    },
+    {
+      "type": "contrast",
+      "heading": "A shorter task can degrade faster",
+      "before": {
+        "label": "75-turn conference task",
+        "text": "Most questions use a static schedule. Tool-use accuracy fell 11.5 percentage points between the first and last halves."
+      },
+      "after": {
+        "label": "30-turn grocery task",
+        "text": "Repeated edits change the same cart. Tool-use accuracy fell 40.5 percentage points between halves, and the next turn was 3.15 times as likely to fail after a failure as after a pass."
+      },
+      "takeaway": "Adjacent failures cluster, but that ratio alone does not show that one failure caused the next.",
+      "number": 6
+    },
+    {
+      "type": "limitations",
+      "heading": "What the replay leaves out",
+      "caveats": [
+        {
+          "title": "Fixed scripts aren't live callers",
+          "detail": "Six English tasks with limited speaker coverage cannot test how users adapt, interrupt, or respond to an unexpected mistake. The two audio tracks also differ in several ways at once, so they don't isolate noise or prosody."
+        },
+        {
+          "title": "Judge labels aren't ground truth",
+          "detail": "The preliminary 100-turn human audit found stronger agreement on tool use than on more open-ended dimensions such as state tracking."
+        },
+        {
+          "title": "Failures are visible, internals aren't",
+          "detail": "Closed APIs don't reveal whether a mistake began in speech recognition, reasoning, or tool selection. The text baselines also struggled with tools, but they were not matched controls for the realtime endpoints."
+        }
+      ],
+      "bestUsedWhen": "Comparing where agents fail on the same scripted workflow, not certifying readiness for live deployment.",
+      "number": 7
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "Check the tool event, not just the spoken confirmation.",
+        "Test corrections and reversals that change shared state, rather than just adding turns.",
+        "Track where the first failure appears and whether the agent recovers, alongside the overall score."
+      ],
+      "number": 8,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.04598v1",
+        "arxiv": "https://arxiv.org/abs/2612.04598v1"
+      },
+      "bibtex": "@misc{arxiv:2612.04598,\n  title = {AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks},\n  author = {Gardenia Liu and Yi-Hao Peng and Kamryn Ohly and Oliver Johansson and Hileamlak Yitayew and Jaden Zhang and Grace Li},\n  year = {2026},\n  eprint = {2612.04598v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.04598v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.04598",
+  "paperVersion": 1
+}

@@ -218,14 +218,23 @@ class _FigureAssets(HTMLParser):
 
 
 def html_figures(
-    client: ArxivClient, url: str, content: bytes, *, limit: int = 3
+    client: ArxivClient,
+    url: str,
+    content: bytes,
+    *,
+    limit: int = 3,
+    reference: str | None = None,
 ) -> FigureSample:
     """Find graphics in converted figure blocks and sample the first distinct assets."""
     parser = _FigureAssets(url)
     parser.feed(content.decode("utf-8", "replace"))
     parser.close()
     figures = []
-    assets = list(parser.assets)[:limit]
+    assets = (
+        [asset for asset in parser.assets if asset.removeprefix(url + "/") == reference]
+        if reference is not None
+        else list(parser.assets)[:limit]
+    )
     for asset in assets:
         try:
             body = client.get(asset)

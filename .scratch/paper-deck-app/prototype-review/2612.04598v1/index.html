@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>AudioAgentBench</p>
+<h1 id="slide-1">A voice agent can sound right and still take the wrong action</h1>
+<p>AudioAgentBench replays fixed spoken conversations to pinpoint where voice agents go wrong, finding that tool use was the weakest core skill for all seven systems tested.</p>
+<p>61.4% Best tool-use pass rate on turns with an expected or actual call</p>
+<p><cite>AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks</cite><br>
+Gardenia Liu, Yi-Hao Peng, Kamryn Ohly, Oliver Johansson, Hileamlak Yitayew, Jaden Zhang, Grace Li · <time datetime="2026-12-02">2026-12-02</time></p>
+<p><a href="https://arxiv.org/abs/2612.04598v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.04598v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>Realtime voice agents increasingly support appointment scheduling, grocery orders, and event planning. Reliable deployment requires accurate listening, grounded tool use, state tracking, knowledge base access, and recovery from user corrections. Existing benchmarks often score final database state or per-call tool accuracy, obscuring cascading errors. We introduce AudioAgentBench, a fixed-trace benchmark with six multi-turn tasks, 221 turns of prerecorded audio, golden tool calls, tool schemas, knowledge bases, and matched TTS and human-recorded variants. Fixed audio traces enable reproducible turn-level evaluation across tool use, state tracking, ambiguity handling, knowledge grounding, and instruction following. An LLM judge compares model outputs against golden tool calls, task state, and knowledge bases, using realignment and penalty absorption to avoid double-counting cascading errors. We evaluate seven realtime voice agent systems across 420 continuous session runs. The top model achieves an 80.3% average pass rate, but the top four models have overlapping 95% confidence intervals, and no model leads on more than two tasks. Across 408 runs and 14,907 judged turns, tool use accuracy on action-bearing turns peaks at 61.4% and drops to 32.3% on a confusable-name scheduling task. Errors cascade by up to 3.15x in stateful tasks, and tool use accuracy on a 30-turn grocery task falls by 40.5 percentage points between halves. Scoring only action-bearing turns reduces apparent tool use accuracy by 22-44 percentage points across models. Additional text/ASR and open-weight audio baselines also exhibit an action bottleneck. AudioAgentBench identifies action, state, and recovery failures that final success metrics obscure.</p></details>
+</header>
+<section><h2 id="slide-2">Method diagram</h2><figure><img src="illustration.svg" alt="Method diagram based on the paper text"><figcaption>Illustration, not from the paper. The steps are explained below.</figcaption></figure></section><section><h2 id="slide-3">Replay, record, score</h2><ol><li><strong>Script the tasks</strong><p>Write six conversations totaling 221 turns, with reference replies, expected calls and arguments, mock tool results, and task knowledge bases. Use the same scripts for synthetic and human-recorded audio.</p></li><li><strong>Run full sessions</strong><p>Stream the prerecorded turns in real time without resetting the agent&#x27;s state. Log its replies and tool calls, and return mock results rather than acting on live services.</p></li><li><strong>Judge each turn</strong><p>An LLM judge compares replies and calls with the references and knowledge base. Score tool use only when a call was expected or made; score state tracking and ambiguity only on tagged turns.</p></li><li><strong>Review the sequence</strong><p>Credit a correct late call where it occurs but keep the earlier missed-action penalty. Don&#x27;t penalize an accurate &#x27;no record found&#x27; reply again if an earlier state error explains it. A fabricated record still fails.</p></li></ol></section><section><h2 id="slide-4">The denominator changes the story</h2><h3>Count quiet turns as passes</h3><p>On the same traces, counting turns with no expected or actual call as successes raised apparent tool-use accuracy by 22–44 percentage points across systems.</p><h3>Score turns with a call at stake</h3><p>Tool use was the weakest core dimension for every system. On dental scheduling, where similar names and phone-number reversals tested record selection, it averaged 32.3% across systems.</p><p>The ablation held judge labels fixed; it did not separately test the rules for late calls or downstream penalties.</p></section><section><h2 id="slide-5">Overall and tool-use leaders differ</h2><div class="table" role="region" aria-labelledby="slide-5" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">Overall pass rate (higher is better)</th><th scope="col">Tool-use pass rate (higher is better)</th></tr></thead><tbody><tr><th scope="row">Ultravox v0.7</th><td>80.3%</td><td>60.2%</td></tr><tr><th scope="row">Gemini 2.5 Flash Live</th><td>78.2%</td><td>56.2%</td></tr><tr><th scope="row">Grok Realtime</th><td>78.1%</td><td>47.9%</td></tr><tr><th scope="row">GPT Realtime</th><td>77.1%</td><td>61.4%</td></tr><tr><th scope="row">Gemini 3.1 Flash Live</th><td>73.9%</td><td>55.8%</td></tr><tr><th scope="row">Nova Sonic 2</th><td>60.8%</td><td>44.1%</td></tr><tr><th scope="row">GLM Realtime Flash</th><td>39.4%</td><td>19.3%</td></tr></tbody></table></div><p>Overall scores average run-level pass rates across 420 sessions. Tool-use scores use applicable turns from 408 sessions with 14,907 judged turns in total. The top four overall 95% confidence intervals overlap, and no system led on more than two tasks.</p></section><section><h2 id="slide-6">A shorter task can degrade faster</h2><h3>75-turn conference task</h3><p>Most questions use a static schedule. Tool-use accuracy fell 11.5 percentage points between the first and last halves.</p><h3>30-turn grocery task</h3><p>Repeated edits change the same cart. Tool-use accuracy fell 40.5 percentage points between halves, and the next turn was 3.15 times as likely to fail after a failure as after a pass.</p><p>Adjacent failures cluster, but that ratio alone does not show that one failure caused the next.</p></section><section><h2 id="slide-7">What the replay leaves out</h2><ul><li><strong>Fixed scripts aren&#x27;t live callers</strong><p>Six English tasks with limited speaker coverage cannot test how users adapt, interrupt, or respond to an unexpected mistake. The two audio tracks also differ in several ways at once, so they don&#x27;t isolate noise or prosody.</p></li><li><strong>Judge labels aren&#x27;t ground truth</strong><p>The preliminary 100-turn human audit found stronger agreement on tool use than on more open-ended dimensions such as state tracking.</p></li><li><strong>Failures are visible, internals aren&#x27;t</strong><p>Closed APIs don&#x27;t reveal whether a mistake began in speech recognition, reasoning, or tool selection. The text baselines also struggled with tools, but they were not matched controls for the realtime endpoints.</p></li></ul><p>Comparing where agents fail on the same scripted workflow, not certifying readiness for live deployment.</p></section><section><h2 id="slide-8">Takeaways</h2><ul><li>Check the tool event, not just the spoken confirmation.</li><li>Test corrections and reversals that change shared state, rather than just adding turns.</li><li>Track where the first failure appears and whether the agent recovers, alongside the overall score.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.04598,
+  title = {AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks},
+  author = {Gardenia Liu and Yi-Hao Peng and Kamryn Ohly and Oliver Johansson and Hileamlak Yitayew and Jaden Zhang and Grace Li},
+  year = {2026},
+  eprint = {2612.04598v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.04598v1}
+}</pre></details></section>
+</main>
+</body>
+</html>
