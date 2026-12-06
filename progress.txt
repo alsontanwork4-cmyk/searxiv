@@ -901,6 +901,29 @@ when it is available through the Worker assets binding.
   all 179 tests. Issue 05 is already in `done/`. The orchestrator stages and
   commits the merge.
 
+## 51 Figure-first cover (decision 9, parent 13)
+
+- `contract/deck.schema.json` requires a cover figure with an image, positive aspect ratio and
+  the same source rules as a figure slide. Missing figures are reported at `/slides/0/figure`.
+  The contract samples and seed include a credited cache illustration. Reseeding fills the missing
+  figure on the existing sample version. A stored legacy deck can use its existing figure slide.
+- `web/cover.js` and `web/public/cover.css` render the original title, byline, figure well, credit,
+  claim and footer on the 4:5 sheet. Besley uses the four title sizes from `DESIGN.md` and the
+  phone sheet uses the reading floors. The shared shell holds the tokens. The CSS lint processor
+  loads the shell with the cover stylesheet so the same rules can resolve custom properties.
+- The kicker, written headline and hero statistic still drive Explore, plain text and previews.
+  The offline snapshot includes the cover asset and the release cache includes its stylesheet.
+  The Python prototype renders its three grounded method labels into a self-contained illustration.
+- `contract/test_cover_figure.py` checks both validators. `web/test/cover.test.js` drives local
+  D1 through HTTP and Chromium. It covers the seed upgrade, credit, title and sheet geometry at
+  360, 390, 600 and 1440 px viewports, the phone type minimums and both themes. The offline suite
+  decodes the cover after disconnecting. Existing tests still exercise browsing and slide navigation.
+- `.ralph-shots/` contains the four Chromium Feed captures at 390×844 and 1440×900. The local
+  cache sample was scrolled to line up the sheet with Main, PhoneDark, DeskFeed and DeskDark.
+  The surrounding Feed is from the current app. The phone navigation uses the 12 px floor in
+  `DESIGN.md` where the drawings use 11 px. The sample's illustration credit has no section citation.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed. The final run passed
+  11 contract tests, 13 Python pipeline tests and 166 Node tests.
 ## 31 Google sign-in merge with the reader shell (stories 54, 56, 62)
 
 - `web/reader-shell.js` keeps issue 50's designed header, navigation and
@@ -964,6 +987,26 @@ when it is available through the Worker assets binding.
   interval without waiting. Run `make lint`, `make typecheck`, and `make test`.
   Issue 07 is in `done/`.
 
+## 51 Figure-first cover merge gate (decision 9)
+
+- The extra evidence entry was `zero` at `/slides/0/figure/alt`. The same
+  wording appeared in the rendered Adam cover illustration. The recorded
+  paper describes correcting bias from zero initialization.
+- `pipeline/fixtures/adam-recorded-completion.json` now labels the cover
+  step “Correct the initial bias”. `pipeline/test_prototype.py` verifies the
+  new text alternative. The replay reports 13 checked and 8 unsupported,
+  with every other evidence entry unchanged.
+- The full test run also exposed a missing cover figure in the figure
+  experiment. `pipeline/figure_review.py` reuses the existing figure's
+  image, aspect ratio and source, with the caption as the text alternative.
+  `pipeline/tests/test_figures_experiment.py` verifies that an approved
+  paper figure keeps its licence and attribution on the cover.
+- Refreshed the four screenshots in `.ralph-shots/` at 390×844 and 1440×900
+  and compared the sheets against Main, PhoneDark, DeskFeed and DeskDark.
+  The app uses the seeded cache cover and 12 px phone navigation labels as
+  specified by `DESIGN.md`. Issue 51 is already in `done/`.
+- `make lint`, `make typecheck`, and `make test` passed. The full gate
+  covered 11 contract tests, 27 pipeline tests and 175 Node tests.
 ## 31 Google sign-in merge with usage figures (stories 54, 56, 62, 101)
 
 - `web/deploy.js` checks the pipeline ingest token, owner access secret,

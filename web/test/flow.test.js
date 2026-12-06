@@ -51,7 +51,7 @@ test("a direct Flow address serves one deck in a full-screen reader on desktop a
   const address = `${baseUrl}/flow?id=${samplePaper}`;
   const response = await fetch(address);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /Cache less and still reuse work/);
+  assert.match(await response.text(), /Selective Caching for Repeated Requests/);
 
   await withBrowserPage(async (page) => {
     await page.goto(address);

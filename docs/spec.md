@@ -263,7 +263,7 @@ Every deck starts with a cover and ends with an outro. The eight slide types and
 
 | Type | Fields |
 |---|---|
-| Cover | Kicker, headline, optional hero statistic (value and label), original title, short author line, date, optional affiliation and venue |
+| Cover | Kicker, headline, optional hero statistic (value and label), original title, short author line, date, optional affiliation and venue, and a figure (image, aspect ratio, source, text alternative when supplied) |
 | Contrast | Heading, a "before" (label and text), an "after" (label and text), optional takeaway |
 | Figure | Heading, figure reference, caption, image, aspect ratio, **source** (from the paper, or illustration), and for paper figures the licence and attribution |
 | Steps | Heading, three or four steps each with a title and body |
@@ -272,7 +272,7 @@ Every deck starts with a cover and ends with an outro. The eight slide types and
 | Limitations | Heading, caveats each with a title and detail, optional "best used when" |
 | Outro | Takeaways, links (PDF, arXiv page, optional code, project and model pages), BibTeX |
 
-The image source field on figure slides is new relative to InstaXiv and exists to carry decision 3.
+Cover figures and figure slides use the same source rules from decision 3. Paper figures require a licence and attribution. Illustrations carry an explicit credit on the slide.
 
 **Proposed:** alongside the deck, the pipeline submits evidence — for each number in the deck, the passage of the paper it came from — which the review screen shows and which is never public.
 

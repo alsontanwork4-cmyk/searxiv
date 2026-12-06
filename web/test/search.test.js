@@ -85,17 +85,16 @@ test("Explore keeps the submitted search in the address and Back restores it", a
 
 test("an arXiv id or link opens the matching published deck directly", async () => {
   const title = "Selective Caching for Repeated Requests";
-  const headline = "Cache less and still reuse work";
   const references = [
-    { query: "2612.00001", id: "2612.00001", title, headline },
-    { query: "https://arxiv.org/abs/2612.00001v1", id: "2612.00001", title, headline },
+    { query: "2612.00001", id: "2612.00001", title },
+    { query: "https://arxiv.org/abs/2612.00001v1", id: "2612.00001", title },
     {
       query: "https://arxiv.org/pdf/cs.AI/0612001v2.pdf#page=2", id: "cs.AI/0612001",
-      title: "An Earlier Benchmark", headline: "An earlier benchmark",
+      title: "An Earlier Benchmark",
     },
   ];
   await withBrowserPage(async (page) => {
-    for (const { query, id, title, headline } of references) {
+    for (const { query, id, title } of references) {
       const response = await fetch(`${baseUrl}/api/search?q=${encodeURIComponent(query)}`);
       assert.equal(response.status, 200, query);
       const { items } = await response.json();
@@ -108,7 +107,7 @@ test("an arXiv id or link opens the matching published deck directly", async () 
       await search.press("Enter");
       await expect(page).toHaveURL((url) => url.pathname === `/p/${encodeURIComponent(id)}`);
       await expect(page.getByRole("heading", { name: title, level: 1, exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { name: headline, level: 2, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: title, level: 2, exact: true })).toBeVisible();
     }
   }, { javaScriptEnabled: false });
 });
