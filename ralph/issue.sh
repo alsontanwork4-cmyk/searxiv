@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run one Ralph pass on one issue, in that issue's own worktree, with a fresh Codex process.
+# Usage: ralph/issue.sh <two-digit issue number> ["extra note for this pass"]
+set -euo pipefail
+
+nn="${1:?usage: ralph/issue.sh <NN> [note]}"
+note="${2:-}"
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+[ "$(git rev-parse --git-dir)" = ".git" ] || { echo "run from the main checkout"; exit 1; }
+
+issues=".scratch/paper-deck-app/issues"
+file="$(ls "$issues/$nn"-*.md 2>/dev/null | head -1 || true)"
+slug="$(basename "${file:-$(ls "$issues/done/$nn"-*.md | head -1)}" .md)"
+wt="$root/.claude/worktrees/issue-$slug"
+branch="issue/$slug"
+
+if [ ! -d "$wt" ]; then
+  [ -n "$file" ] || { echo "issue $nn is already done on main"; exit 1; }
+  git worktree add -q "$wt" -b "$branch" main
+fi
+
+mkdir -p ralph/logs
+in_wt="$(ls "$wt/$issues/$nn"-*.md "$wt/$issues/done/$nn"-*.md 2>/dev/null | head -1)"
+commits="$(git -C "$wt" log -n 10 --format='%h %ad %s' --date=short)"
+prompt="$(cat ralph/prompt.md)"
+
+timeout -k 30 "${RALPH_TIMEOUT:-7200}" codex exec \
+  -m "${RALPH_MODEL:-gpt-6.2-sol}" \
+  -c 'model_reasoning_effort="high"' \
+  -c 'service_tier="fast"' \
+  -c 'approval_policy="never"' \
+  --sandbox danger-full-access \
+  -C "$wt" \
+  -o "ralph/logs/$slug.last.md" \
+  "ISSUE FILE: ${in_wt#"$wt"/}
+
+$(cat "$in_wt")
+
+${note:+NOTE FROM THE ORCHESTRATOR FOR THIS PASS: $note
+
+}RECENT COMMITS ON THIS BRANCH:
+$commits
+
+$prompt" > "ralph/logs/$slug.log" 2>&1 || echo "codex exited with $? for issue $nn" >> "ralph/logs/$slug.log"
+
+echo "=== issue $nn ($slug) pass finished"
+tail -c 1500 "ralph/logs/$slug.last.md" 2>/dev/null || echo "(no final message; see ralph/logs/$slug.log)"
