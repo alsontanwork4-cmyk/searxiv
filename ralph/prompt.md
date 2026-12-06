@@ -64,6 +64,11 @@ in the repo must be covered by all four.
 All of lint, typecheck and test must pass before you commit. If one fails, fix the cause and rerun.
 Never weaken or skip a check to get a pass. If you add a language or tool, add its linter.
 
+You run in a sandbox: you can write only inside this worktree, the repository's git directory and
+the download caches already set in your environment (npm, uv, bun, Playwright browsers). Keep every
+other file the tools create (virtual environments, node_modules, test databases) inside the worktree
+or the system temporary directory.
+
 Installed here: Node 26, npm 11, bun 1.3, Python 3.15, uv. Not installed globally: pnpm, ruff (use
 them through npx or uv if you want them).
 

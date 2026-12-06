@@ -26,12 +26,21 @@ in_wt="$(ls "$wt/$issues/$nn"-*.md "$wt/$issues/done/$nn"-*.md 2>/dev/null | hea
 commits="$(git -C "$wt" log -n 10 --format='%h %ad %s' --date=short)"
 prompt="$(cat ralph/prompt.md)"
 
+# Codex runs sandboxed: it may write only to this issue's worktree, the repository's git
+# directory (needed to commit from a worktree) and a shared download cache.
+cache="$root/.claude/cache"
+mkdir -p "$cache/npm" "$cache/uv" "$cache/playwright" "$cache/bun"
+export npm_config_cache="$cache/npm" UV_CACHE_DIR="$cache/uv" \
+  PLAYWRIGHT_BROWSERS_PATH="$cache/playwright" BUN_INSTALL_CACHE_DIR="$cache/bun"
+
 timeout -k 30 "${RALPH_TIMEOUT:-7200}" codex exec \
   -m "${RALPH_MODEL:-gpt-6.2-sol}" \
   -c 'model_reasoning_effort="high"' \
   -c 'service_tier="fast"' \
-  -c 'approval_policy="never"' \
-  --sandbox danger-full-access \
+  --sandbox workspace-write \
+  -c 'sandbox_workspace_write.network_access=true' \
+  --add-dir "$root/.git" \
+  --add-dir "$cache" \
   -C "$wt" \
   -o "$root/ralph/logs/$slug.last.md" \
   "ISSUE FILE: ${in_wt#"$wt"/}
