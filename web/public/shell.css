@@ -172,7 +172,8 @@
   --slide-results-rule: color-mix(in srgb, var(--ink) 18%, transparent);
   --slide-results-wash: 16%;
   --slide-legend-symbol-width: 34px;
-  --slide-rule: 1.5px;
+  --rule-width: 1.5px;
+  --slide-rule: var(--rule-width);
   --slide-step-number-width: 26px;
   --slide-well: color-mix(in srgb, var(--ink) 2.5%, transparent);
   --slide-figure-width: 409.6px;
@@ -193,6 +194,11 @@
   --focus-outline: 2px solid var(--ink);
   --focus-offset: 2px;
   --reading-width: 520px;
+  --library-width: 640px;
+  --private-page-width: 1100px;
+  --operations-width: 1140px;
+  --private-column-min: 300px;
+  --review-table-width: 760px;
   --sheet-width: 440px;
   --sheet-height-phone: 86dvh;
   --sheet-height-desktop: 84dvh;
@@ -234,6 +240,7 @@
   --size-sheet-title: 21px;
   --size-empty-title: 22px;
   --size-card-title: 18px;
+  --size-list-paper: 16px;
   --size-wordmark: 24px;
   --size-wordmark-phone: 21px;
   --size-section-title: 17px;
@@ -284,6 +291,7 @@
   --leading-body: 1.45;
   --leading-chip: 1;
   --leading-cover-tile: 1.16;
+  --leading-list-paper: 1.3;
   --leading-meta: 1.4;
   --leading-small: 1.5;
   --leading-mono: 1.3;

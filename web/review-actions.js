@@ -79,7 +79,7 @@ export function decisionForms(url, state, isPublic) {
   return Object.entries(deckDecisions)
     .filter(([, decision]) => decision.from === state && (state !== "published" || isPublic))
     .map(([name, { title, button, noteLabel, noteRequired }]) => html`
-      <details>
+      <details data-review-decision="${name}">
         <summary>${title}</summary>
         <form method="post" action="${url}/${name}">
           <p><label for="review-note-${name}">${noteLabel}</label><br>

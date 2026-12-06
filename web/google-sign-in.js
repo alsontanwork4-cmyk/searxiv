@@ -8,12 +8,13 @@ import { clearDeviceTheme } from "./theme.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 
-/** @param {import("hono").Context} c @param {string} [buttonClass] @param {boolean} [savePaper] */
-export function googleSignInControl(c, buttonClass = "", savePaper = false) {
+/** @param {import("hono").Context} c @param {string} [buttonClass] @param {boolean} [savePaper]
+ * @param {ReturnType<typeof html>} [icon] */
+export function googleSignInControl(c, buttonClass = "", savePaper = false, icon) {
   return googleClient(c.env) ? html`
     <form action="/auth/google" method="post">
       ${savePaper ? html`<input type="hidden" name="savePaper">` : ""}
-      <button class="${buttonClass}" type="submit">Continue with Google</button>
+      <button class="${buttonClass}" type="submit">${icon ?? ""}Continue with Google</button>
     </form>
   ` : html`<p>Google sign-in is not configured.</p>`;
 }

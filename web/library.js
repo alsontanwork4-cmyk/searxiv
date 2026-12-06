@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { html } from "hono/html";
 import { collectionLibrary } from "./collection-controls.js";
 import { collectionRoutes } from "./collections.js";
+import { exploreRail, readExploreTopics } from "./explore.js";
+import { mostSavedThisWeek, readPreviousWeekdayBoards, readSessionBoards } from "./feed-session.js";
 import { protectGuestWrite } from "./protection.js";
 import { changeSave } from "./reading-list.js";
 import { page } from "./reader-shell.js";
@@ -121,8 +123,23 @@ libraryRoutes.get("/library", async (c) => {
     if (!results) return c.notFound();
   }
 
+  let sideColumn;
+  if (selected.id === "collections") {
+    const today = new Date().toISOString().slice(0, 10);
+    const db = c.env.DB;
+    const guestId = c.get("guest").id;
+    const [boards, saved, topics] = await Promise.all([
+      readSessionBoards(db, guestId, today).then((current) => current.length ? current : readPreviousWeekdayBoards(db, guestId, today)),
+      mostSavedThisWeek(db, 5),
+      readExploreTopics(db),
+    ]);
+    sideColumn = exploreRail(boards, saved, today, topics, null, "");
+  }
+
   return page(c, "Library", html`
-    <h1>Library</h1>
+    ${selected.id === "collections" ? html`
+      <header class="collection-heading"><h1>Library</h1><p>Signed in with Google</p></header>
+    ` : html`<h1>Library</h1>`}
     <div class="library-tabs" role="tablist" aria-label="Library" data-navigation-tabs>
       ${tabs.map(({ id, label }) => html`
         <a id="library-tab-${id}" role="tab" href="/library?tab=${id}#library-tab-${id}"
@@ -136,8 +153,14 @@ libraryRoutes.get("/library", async (c) => {
         ${id === selected.id ? results : ""}
       </section>
     `)}
-  `, { head: html`
+  `, { sideColumn, head: html`
     <script type="module" src="/tabs.js"></script>
-    ${selected.id === "collections" ? html`<script type="module" src="/collections.js"></script>` : ""}
+    ${selected.id === "collections" ? html`
+      <link rel="stylesheet" href="/board-tile.css">
+      <link rel="stylesheet" href="/cover.css">
+      <link rel="stylesheet" href="/feed-session.css">
+      <link rel="stylesheet" href="/explore.css">
+      <script type="module" src="/collections.js"></script>
+    ` : ""}
   ` });
 });

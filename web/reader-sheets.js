@@ -6,6 +6,8 @@ export const sheetAssets = html`
 `;
 
 const shapes = {
+  add: html`<path d="M12 4v16M4 12h16"/>`,
+  account: html`<circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/>`,
   close: html`<path d="m6 6 12 12M18 6 6 18"/>`,
   zoom: html`<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4m-9.5-12v5m-2.5-2.5h5"/>`,
   more: html`<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>`,
@@ -17,6 +19,7 @@ const shapes = {
   mute: html`<path d="M4 9h4l4-4v14l-4-4H4zm12 1 5 5m0-5-5 5"/>`,
   link: html`<path d="M10 8l3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6"/>`,
   share: html`<path d="M5 12v8h14v-8M12 4v11M8 8l4-4 4 4"/>`,
+  picture: html`<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="9.5" r="1.5"/><path d="m4 16 4-4 4 4 3-3 5 5"/>`,
   download: html`<path d="M5 16v4h14v-4M12 4v11m-4-4 4 4 4-4"/>`,
   bookmark: html`<path d="M6 4h12v16l-6-4-6 4z"/>`,
   filter: html`<path d="M4 8h10m4 0h2M4 16h2m4 0h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/>`,
@@ -31,10 +34,10 @@ export function sheetIcon(name) {
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]}</svg>`;
 }
 
-/** @param {keyof typeof shapes} icon @param {string} label @param {string} [detail] */
-export function sheetRow(icon, label, detail) {
+/** @param {keyof typeof shapes} icon @param {string} label @param {string} [detail] @param {string} [detailId] */
+export function sheetRow(icon, label, detail, detailId) {
   return html`<span class="sheet-row-icon">${sheetIcon(icon)}</span>
-    <span>${label}${detail ? html`<small>${detail}</small>` : ""}</span>`;
+    <span>${label}${detail ? html`<small${detailId ? html` id="${detailId}"` : ""}>${detail}</small>` : ""}</span>`;
 }
 
 /**

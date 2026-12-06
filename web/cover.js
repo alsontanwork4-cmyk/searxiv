@@ -1,6 +1,22 @@
 import { html } from "hono/html";
 import { renderSlideFrame } from "./slide-frame.js";
 
+const embeddedSvg = "data:image/svg+xml;base64,";
+
+/** @param {string} image */
+export function thumbnailSource(image) {
+  // The app's figure assets use this SVG fragment for their unlettered view.
+  if (/\.svg(?:\?[^#]*)?$/i.test(image)) return `${image}#thumbnail`;
+  if (!image.startsWith(embeddedSvg)) return image;
+  try {
+    const svg = globalThis.atob(image.slice(embeddedSvg.length));
+    const unlettered = svg.replace(/<\/svg>\s*$/i, "<style>text,marker,.arrowheads{display:none!important}</style></svg>");
+    return embeddedSvg + globalThis.btoa(unlettered);
+  } catch {
+    return image;
+  }
+}
+
 const topicPalettes = new Map([
   ["architectures", "cobalt"], ["language", "cobalt"],
   ["generative models", "coral"],

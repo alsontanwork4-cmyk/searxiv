@@ -116,10 +116,10 @@ test("the phone deck has a single line of named actions with a live counter and 
     // A text slide shows its own counter in its frame, so the action row's counter is the last match.
     await expect(card.getByText("2/8", { exact: true }).last()).toBeVisible();
     await save.click();
-    const signIn = page.getByRole("dialog", { name: "Save paper" });
+    const signIn = page.getByRole("dialog", { name: "Sign in to save" });
     await expect(signIn).toBeVisible();
     await expect(signIn.getByText(title, { exact: true })).toBeVisible();
-    await expect(signIn.getByText("Sign in with Google to save this paper.")).toBeVisible();
+    await expect(signIn.getByText("Saving and downloading need an account, so your library follows you across devices. Reading, liking and commenting stay open to guests.")).toBeVisible();
   }, { viewport: { width: 390, height: 844 }, colorScheme: "light" });
 });
 

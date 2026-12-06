@@ -1,10 +1,9 @@
 import { Hono } from "hono";
 import { html, raw } from "hono/html";
 import deckSchema from "../contract/deck.schema.json" with { type: "json" };
-import { renderBoardTile } from "./board-tile.js";
 import { paperPath } from "./catalogue.js";
-import { coverFigure, coverFigureCredit, topicPalette } from "./cover.js";
-import { dailySession, mostSavedThisWeek, readSessionBoards } from "./feed-session.js";
+import { coverFigure, coverFigureCredit, thumbnailSource, topicPalette } from "./cover.js";
+import { dailySession, mostSavedThisWeek, readSessionBoards, weeklySavedRail } from "./feed-session.js";
 import { page, searchIcon, shellIcon } from "./reader-shell.js";
 
 /** @typedef {import("./catalogue.js").CatalogueEnv} ExploreEnv */
@@ -17,7 +16,6 @@ import { page, searchIcon, shellIcon } from "./reader-shell.js";
 export const exploreRoutes = new Hono();
 
 const pageSize = 24;
-const embeddedSvg = "data:image/svg+xml;base64,";
 const clearIcon = shellIcon(html`<path d="m7 7 10 10M17 7 7 17"/>`);
 const moreIcon = shellIcon(html`<path d="m9 5 7 7-7 7"/>`);
 const topicOrder = new Map([
@@ -59,20 +57,6 @@ function coverPreview(text, limit) {
   // Each Unicode code point takes at most two UTF-16 code units.
   const excerpt = Array.from(text.slice(0, limit * 2)).slice(0, limit).join("");
   return excerpt.length < text.length ? `${excerpt}…` : text;
-}
-
-/** @param {string} image */
-function thumbnailSource(image) {
-  // The app's figure assets use this SVG fragment for their unlettered view.
-  if (/\.svg(?:\?[^#]*)?$/i.test(image)) return `${image}#thumbnail`;
-  if (!image.startsWith(embeddedSvg)) return image;
-  try {
-    const svg = globalThis.atob(image.slice(embeddedSvg.length));
-    const unlettered = svg.replace(/<\/svg>\s*$/i, "<style>text,marker,.arrowheads{display:none!important}</style></svg>");
-    return embeddedSvg + globalThis.btoa(unlettered);
-  } catch {
-    return image;
-  }
 }
 
 /** @param {StoredCover} row */
@@ -148,26 +132,12 @@ function topicChip(topic, selected, query) {
  * @param {string | null} selected
  * @param {string} query
  */
-function exploreRail(boards, saved, today, topics, selected, query) {
+export function exploreRail(boards, saved, today, topics, selected, query) {
   const session = boards.length ? dailySession(boards, today, { showCards: false }) : null;
   return html`
     <div class="explore-rail">
       ${session?.panel ?? ""}
-      ${saved.length ? html`<section aria-labelledby="explore-most-saved">
-        <h2 id="explore-most-saved">Most saved this week</h2>
-        <ul class="explore-saved">
-          ${saved.map(({ arxivId, title, primaryTopic, slides }) => {
-            const board = boards.find((entry) => entry.arxivId === arxivId);
-            return html`<li><a href="${paperPath(arxivId)}">
-              ${board ? renderBoardTile(board.boardNumber, primaryTopic) : ""}
-              <span>
-                <span class="explore-saved-title">${title}</span>
-                <small>${primaryTopic ? `${primaryTopic}, ` : ""}${slides} slides</small>
-              </span>
-            </a></li>`;
-          })}
-        </ul>
-      </section>` : ""}
+      ${weeklySavedRail(saved)}
       ${topics.length ? html`<section>
         <h2 id="explore-browse">Browse by topic</h2>
         <nav class="explore-rail-topics" aria-labelledby="explore-browse">
@@ -194,6 +164,16 @@ async function coverResponse(c, search) {
 exploreRoutes.get("/api/explore", (c) => coverResponse(c));
 exploreRoutes.get("/api/search", (c) => coverResponse(c, c.req.query("q")?.trim() ?? ""));
 
+/** @param {ExploreEnv["Bindings"]["DB"]} db */
+export async function readExploreTopics(db) {
+  const { results } = await db.prepare(`
+    WITH covers AS (${selectCovers})
+    SELECT DISTINCT primaryTopic FROM covers ORDER BY primaryTopic COLLATE NOCASE, primaryTopic
+  `).all();
+  return results.map(({ primaryTopic }) => String(primaryTopic))
+    .sort((a, b) => (topicOrder.get(a) ?? topicOrder.size) - (topicOrder.get(b) ?? topicOrder.size));
+}
+
 exploreRoutes.get("/explore", async (c) => {
   const topic = c.req.query("topic") || null;
   const query = c.req.query("q") ?? "";
@@ -209,12 +189,9 @@ exploreRoutes.get("/explore", async (c) => {
     `, { status: 400 });
   }
 
-  const [{ items, nextCursor }, { results: topics }] = await Promise.all([
+  const [{ items, nextCursor }, topicsInOrder] = await Promise.all([
     readCovers(c.env.DB, arxivId ? { arxivId } : { topic, position, search }),
-    c.env.DB.prepare(`
-      WITH covers AS (${selectCovers})
-      SELECT DISTINCT primaryTopic FROM covers ORDER BY primaryTopic COLLATE NOCASE, primaryTopic
-    `).all(),
+    readExploreTopics(c.env.DB),
   ]);
   if (arxivId && items.length) {
     c.header("Cache-Control", "private, no-store");
@@ -226,8 +203,6 @@ exploreRoutes.get("/explore", async (c) => {
       SELECT count(*) AS total FROM matches
     `).bind(topic, search, null).first("total")
     : items.length;
-  const topicsInOrder = topics.map(({ primaryTopic }) => String(primaryTopic))
-    .sort((a, b) => (topicOrder.get(a) ?? topicOrder.size) - (topicOrder.get(b) ?? topicOrder.size));
   const today = new Date().toISOString().slice(0, 10);
   const [boards, saved] = await Promise.all([
     readSessionBoards(c.env.DB, c.get("guest").id, today),

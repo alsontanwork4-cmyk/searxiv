@@ -22,6 +22,41 @@ export async function readCollections(db, guestId, paper = null) {
   ));
 }
 
+/**
+ * Return four recent published decks per mosaic and count every published paper in the collection.
+ * @param {Database} db @param {string} guestId
+ */
+export async function readCollectionTiles(db, guestId) {
+  const { results } = await db.prepare(`
+    WITH labels AS (
+      SELECT NULL AS id, 'Reading List' AS name
+      UNION ALL SELECT id, name FROM collections WHERE guest_id = ?1
+    ), saved AS (
+      SELECT NULL AS id, arxiv_id, saved_at FROM reading_list_saves WHERE guest_id = ?1
+      UNION ALL
+      SELECT saves.collection_id, saves.arxiv_id, saves.saved_at FROM collection_saves AS saves
+      JOIN labels ON labels.id = saves.collection_id
+    ), ranked AS (
+      SELECT saved.id, saved.arxiv_id,
+        count(*) OVER (PARTITION BY saved.id) AS count,
+        row_number() OVER (PARTITION BY saved.id ORDER BY saved.saved_at DESC, saved.arxiv_id DESC) AS position
+      FROM saved JOIN published_decks USING (arxiv_id)
+    )
+    SELECT labels.id, labels.name, coalesce(ranked.count, 0) AS count, deck.content
+    FROM labels LEFT JOIN ranked ON ranked.id IS labels.id AND ranked.position <= 4
+    LEFT JOIN published_decks AS deck ON deck.arxiv_id = ranked.arxiv_id
+    ORDER BY labels.id IS NOT NULL, labels.name COLLATE NOCASE, ranked.position
+  `).bind(guestId).all();
+  /** @type {Map<string | null, { id: string | null, name: string, count: number, decks: import("./deck.js").Deck[] }>} */
+  const tiles = new Map();
+  for (const { id, name, count, content } of /** @type {{ id: string | null, name: string, count: number, content: string | null }[]} */ (results)) {
+    const tile = tiles.get(id) ?? { id, name, count, decks: [] };
+    if (content !== null) tile.decks.push(JSON.parse(content));
+    tiles.set(id, tile);
+  }
+  return [...tiles.values()];
+}
+
 /** @param {Database} db @param {string} guestId @param {string} id */
 export async function readCollection(db, guestId, id) {
   const { results } = await db.prepare(`

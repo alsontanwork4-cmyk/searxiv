@@ -94,7 +94,7 @@ describe("Google sign-in", () => {
       const cover = page.getByRole("group", { name: "1 of 8", exact: true });
       await expect(cover).toBeVisible();
       await cover.press("s");
-      const dialog = page.getByRole("dialog", { name: "Save paper" });
+      const dialog = page.getByRole("dialog", { name: "Sign in to save" });
       const continueButton = dialog.getByRole("button", { name: "Continue with Google" });
       await expect(continueButton).toHaveCSS("background-color", "rgb(20, 22, 26)");
       await continueButton.click();

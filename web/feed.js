@@ -6,7 +6,7 @@ import { carouselAssets } from "./deck.js";
 import { renderCard } from "./feed-card.js";
 import { renderFeedFilter, renderFilterButton, windowOptions } from "./feed-filters.js";
 import {
-  dailySession, finishedSession, isWeekend, mostSavedThisWeek, quietSession, readPreviousWeekdayBoards, readSessionBoards,
+  dailySession, finishedSession, isWeekend, mostSavedThisWeek, quietSession, readPreviousWeekdayBoards, readSessionBoards, weeklySavedRail,
 } from "./feed-session.js";
 import { findGuest, sortOptions, tabOptions } from "./identity.js";
 import { protectGuestWrite } from "./protection.js";
@@ -460,7 +460,7 @@ feedRoutes.get("/", async (c) => {
     session?.cards ? { items: [], nextCursor: null } : readFeed(c.env.DB, selection, guestId),
     selection.tab === "topics" ? topicChoices(c.env.DB, guestId) : [],
     hidden ? hiddenPaper(c.env.DB, guestId, hidden) : null,
-    session?.finished ? mostSavedThisWeek(c.env.DB) : [],
+    mostSavedThisWeek(c.env.DB, session?.finished ? 3 : 5),
     quiet ? readPreviousWeekdayBoards(c.env.DB, guestId, today) : [],
   ]);
   const emptyMessage = selection.tab === "topics" && !choices.some(({ state }) => state === "followed")
@@ -512,7 +512,10 @@ feedRoutes.get("/", async (c) => {
         ${tab === selection.tab ? results : ""}
       </section>
     `)}
-  `, { sideColumn: session?.panel, head: html`
+  `, { sideColumn: html`
+    ${session?.panel ?? ""}
+    ${session?.finished ? "" : weeklySavedRail(saved)}
+  `, head: html`
     <meta name="referrer" content="same-origin">
     ${carouselAssets}
     <link rel="stylesheet" href="/feed.css">

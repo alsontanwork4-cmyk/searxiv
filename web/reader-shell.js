@@ -1,5 +1,5 @@
 import { html } from "hono/html";
-import { downloadSignIn } from "./download-sign-in.js";
+import { downloadSignIn, signInSheetAssets } from "./sign-in-sheet.js";
 import { notFoundContent, offlineBand, quietStateStyles, retryToast } from "./quiet-states.js";
 import { sheetAssets } from "./reader-sheets.js";
 import { shortcutDialogs } from "./shortcuts.js";
@@ -66,10 +66,11 @@ function themeToggle(address) {
  *   currentPath?: string,
  *   publicContent?: boolean,
  *   fullScreen?: boolean,
+ *   privateNavigation?: ReturnType<typeof html>,
  * }} [options]
  */
 export function page(c, title, content, {
-  status = 200, head, sideColumn, sideColumnLabel, currentPath = c.req.path, publicContent = false, fullScreen = false,
+  status = 200, head, sideColumn, sideColumnLabel, currentPath = c.req.path, publicContent = false, fullScreen = false, privateNavigation,
 } = {}) {
   c.header("Cache-Control", publicContent ? "public, max-age=0, must-revalidate" : "private, no-store");
   const theme = publicContent ? "system" : readerTheme(c);
@@ -87,6 +88,7 @@ export function page(c, title, content, {
         ${publicContent ? html`<script src="/offline-theme.js"></script>` : ""}
         <link rel="stylesheet" href="/shell.css">
         ${sheetAssets}
+        ${signInSheetAssets}
         ${!publicContent && c.get("guest")?.account ? html`<link rel="stylesheet" href="/collections.css">` : ""}
         ${quietStateStyles}
         <script type="module" src="/offline.js"></script>
@@ -109,6 +111,7 @@ export function page(c, title, content, {
                 </a>
               `)}
             </nav>
+            ${privateNavigation ?? ""}
             <div class="shell-rail-actions">
               <button class="shell-action" type="button" data-show-shortcuts aria-haspopup="dialog" hidden>
                 ${shortcutsIcon} Shortcuts

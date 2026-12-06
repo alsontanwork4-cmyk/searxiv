@@ -149,10 +149,10 @@ export function dailySession(boards, today, { selected, showCards }) {
   };
 }
 
-/** @typedef {{ arxivId: string, title: string, primaryTopic: string | null, authors: string, slides: number, seconds: number }} SavedPaper */
+/** @typedef {{ arxivId: string, title: string, primaryTopic: string | null, authors: string, slides: number, seconds: number, boardNumber: number | null }} SavedPaper */
 
-/** @param {Database} db */
-export async function mostSavedThisWeek(db) {
+/** @param {Database} db @param {number} [limit] */
+export async function mostSavedThisWeek(db, limit = 3) {
   // Issue 32 introduces the reading list. Databases without it have no saves.
   const available = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'reading_list_saves'").first();
   if (!available) return [];
@@ -164,13 +164,33 @@ export async function mostSavedThisWeek(db) {
     )
     SELECT deck.arxiv_id AS arxivId, json_extract(deck.content, '$.slides[0].originalTitle') AS title,
       metadata.primary_topic AS primaryTopic, json_extract(deck.content, '$.slides[0].authors') AS authors,
-      json_array_length(deck.content, '$.slides') AS slides, json_extract(deck.content, '$.readTimeSeconds') AS seconds
+      json_array_length(deck.content, '$.slides') AS slides, json_extract(deck.content, '$.readTimeSeconds') AS seconds,
+      board.board_number AS boardNumber
     FROM popular JOIN published_decks AS deck ON deck.arxiv_id = popular.arxiv_id
     LEFT JOIN paper_metadata AS metadata ON metadata.arxiv_id = deck.arxiv_id AND metadata.paper_version = deck.paper_version
+    LEFT JOIN session_boards AS board ON board.arxiv_id = deck.arxiv_id
     ORDER BY popular.saves DESC, popular.latest DESC, deck.arxiv_id DESC
-    LIMIT 3
-  `).all();
+    LIMIT ?
+  `).bind(limit).all();
   return /** @type {SavedPaper[]} */ (results);
+}
+
+/** @param {SavedPaper[]} saved */
+export function weeklySavedRail(saved) {
+  return saved.length ? html`<section class="weekly-saved-panel" aria-labelledby="weekly-saved-rail">
+    <h2 id="weekly-saved-rail">Most saved this week</h2>
+    <ul class="weekly-saved-rail">
+      ${saved.map(({ arxivId, title, primaryTopic, slides, boardNumber: number }) => html`
+        <li><a href="${paperPath(arxivId)}">
+          ${number === null ? "" : renderBoardTile(number, primaryTopic)}
+          <span>
+            <span class="weekly-saved-rail-title">${title}</span>
+            <small>${primaryTopic ? `${primaryTopic}, ` : ""}${slides} slides</small>
+          </span>
+        </a></li>
+      `)}
+    </ul>
+  </section>` : "";
 }
 
 /** @param {number} slides @param {number} seconds */
@@ -220,7 +240,7 @@ export function finishedSession(date, today, total, saved) {
         The next weekday session is due on ${nextWeekday(today)} after review.</p>
       ${saved.length ? html`<a class="session-primary" href="#most-saved">Read this week's most saved</a>` : ""}
     </div>
-    <section class="session-list" aria-labelledby="most-saved">
+    <section class="session-list weekly-saved" aria-labelledby="most-saved">
       <h3 id="most-saved" tabindex="-1">Most saved this week</h3>
       ${saved.length ? html`<ul>
         ${saved.map((paper) => html`<li>

@@ -6,6 +6,9 @@ import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { saveControl } from "./reading-list.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 import { renderSlideFrame } from "./slide-frame.js";
+import { portraitSize } from "./slide-image.js";
+
+const downloadSignInLabel = html`<span class="share-sign-in">${sheetIcon("account")} Sign in first</span>`;
 
 const framedSlideNames = new Map([
   ["contrast", "Before and after"],
@@ -19,6 +22,7 @@ const framedSlideNames = new Map([
 
 export const carouselAssets = html`
   <link rel="stylesheet" href="/carousel.css">
+  <link rel="stylesheet" href="/share-sheet.css">
   <link rel="stylesheet" href="/cover.css">
   <link rel="stylesheet" href="/rich-slides.css">
   <link rel="stylesheet" href="/text-slides.css">
@@ -164,9 +168,10 @@ function renderSlide(slide, shareId) {
 /**
  * @param {Pick<StoredDeck, "arxivId" | "title" | "likeCount" | "primaryTopic">} paper
  * @param {Deck} deck
- * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, post?: PostChrome, preview?: boolean }} [options]
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, post?: PostChrome, preview?: boolean,
+ * previewFooter?: (controls: Pick<DeckActions, "navigation" | "counter">) => Markup }} [options]
  */
-export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, post, preview = false } = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, post, preview = false, previewFooter } = {}) {
   const { slides } = deck;
   const total = slides.length;
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
@@ -209,11 +214,17 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
         <button type="button" class="sheet-row" data-native-share disabled>
           ${sheetRow("share", "Share to an app")}
         </button>
-        <button type="button" class="sheet-row" data-download-slide>
-          ${sheetRow("download", "Download this slide")}
+        <hr class="sheet-rule">
+        <button type="button" class="sheet-row share-download" data-download-slide
+          aria-label="Download this slide" aria-describedby="${shareId}-slide-size">
+          ${sheetRow("picture", "Download this slide",
+            `${portraitSize.width} × ${portraitSize.height} PNG, sized for social feeds`, `${shareId}-slide-size`)}
+          ${downloadSignInLabel}
         </button>
-        <button type="button" class="sheet-row" data-download-deck>
-          ${sheetRow("download", "Download the whole deck")}
+        <button type="button" class="sheet-row share-download" data-download-deck
+          aria-label="Download the whole deck" aria-describedby="${shareId}-deck-size">
+          ${sheetRow("download", "Download the whole deck", `${total} PNGs in a ZIP`, `${shareId}-deck-size`)}
+          ${downloadSignInLabel}
         </button>
         <p class="sheet-note" role="status"></p>
       `)}
@@ -226,7 +237,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
       aria-label="${paper.title}" aria-roledescription="carousel">
       ${post?.header ?? ""}
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
-      ${post ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
+      ${post || previewFooter ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
       ${slides.map((slide, index) => {
         const name = framedSlideNames.get(slide.type);
         const classes = slide.type === "cover" ? "framed-slide cover-slide" : name ? "framed-slide" : "";
@@ -241,6 +252,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
             ${index + 1 === current ? "" : "hidden"}>${content}</div>
         `;
       })}
+      ${previewFooter?.({ navigation, counter }) ?? ""}
       ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share, save }) : html`${like}${share}<p>${arxivLink}</p>`}
       ${renderFlagSheet(paper.arxivId)}
       <p role="status" data-offline-deck></p>`}

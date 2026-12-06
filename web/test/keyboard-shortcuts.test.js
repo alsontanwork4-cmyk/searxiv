@@ -110,7 +110,7 @@ test("typing in a comment leaves the shortcut dialogs closed", async () => {
     await expect(comment).toHaveValue("How does this scale?");
     await expect(comment).toBeFocused();
     await expect(shortcuts).toBeHidden();
-    await expect(page.getByRole("dialog", { name: "Save paper" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Sign in to save" })).toBeHidden();
     await expect(page.getByText("Slide 1 of 8", { exact: true })).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -305,11 +305,11 @@ test("the Save shortcut opens the Google sign-in prompt for the current paper", 
       const deck = page.getByRole("region", { name: "Paper 6", exact: true });
       await expect(deck.getByRole("button", { name: "Next slide" })).toBeVisible();
       const cover = deck.getByRole("group", { name: "1 of 8" });
-      const save = page.getByRole("dialog", { name: "Save paper" });
+      const save = page.getByRole("dialog", { name: "Sign in to save" });
       await cover.press("s");
       await expect(save).toBeVisible();
       await expect(save.getByText("Paper 6", { exact: true })).toBeVisible();
-      await expect(save.getByText("Sign in with Google to save this paper.", { exact: true })).toBeVisible();
+      await expect(save.getByText("Saving and downloading need an account, so your library follows you across devices. Reading, liking and commenting stay open to guests.", { exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(save).toBeHidden();
       await expect(cover).toBeFocused();

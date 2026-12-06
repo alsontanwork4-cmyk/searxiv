@@ -79,7 +79,7 @@ with its width; the phone screens show the same slides at phone size).
 | --- | --- | --- |
 | `ReviewQueue` | Review queue | 61 |
 | `ReviewDeck` | Review a deck | 61 |
-| `Pipeline` | Pipeline and cost | 61 |
+| `Pipeline` | Operations layout for usage figures, pipeline and cost | 61 (usage figures), 62 (pipeline and cost) |
 
 ## Open choice: board tiles
 

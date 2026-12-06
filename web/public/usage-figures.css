@@ -1,0 +1,41 @@
+body > main:has(> .usage-screen) {
+  --private-page-width: var(--operations-width);
+}
+
+.usage-grid {
+  display: grid;
+  align-items: start;
+  gap: var(--space-32) var(--space-40);
+  margin-block-start: var(--space-26);
+}
+
+.usage-grid th[scope="row"] {
+  font-weight: var(--weight-regular);
+}
+
+.usage-grid th[scope="row"] time {
+  white-space: nowrap;
+}
+
+.usage-deck-table th[scope="row"] {
+  padding-block: 0;
+}
+
+.usage-deck-table a {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-underline-offset: var(--focus-offset);
+}
+
+@media (width < 820px) {
+  .usage-daily-table :is(th, td) {
+    padding-inline: var(--space-6);
+    overflow-wrap: normal;
+  }
+}
+
+@media (min-width: 1088px) {
+  .usage-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(var(--private-column-min), 0.42fr);
+  }
+}
