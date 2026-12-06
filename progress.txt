@@ -719,3 +719,20 @@ when it is available through the Worker assets binding.
   keyboard and scroll interaction. The existing tests from both sides remain.
 - Issue 23 is already in `done/`. Verify with `make lint`, `make typecheck`, and
   two runs of `make test`. The orchestrator stages and commits the merge.
+
+## 49 Design reference in the repo (design issues 49 to 61, parent 13)
+
+- `DESIGN.md` at the repository root is the design rules: colour tokens in light and dark, the nine
+  topic palettes, the type scale with the phone minimums, spacing, radii and every component's rule.
+  Where a drawing and `DESIGN.md` disagree, `DESIGN.md` wins; its "Known drift" section lists the
+  known cases and what to build instead.
+- `docs/design-reference/` holds one drawing per screen: `screens/<name>.png` and the same drawing as
+  a static page in `html/<name>.html`, whose inline styles carry exact values. `README.md` there maps
+  each drawing to the issue that builds it. The drawings are pictures, not app code.
+- `docs/design.md` is a different document (research on the site searxiv is modelled on) and is
+  unchanged.
+- Design issues run with `ralph/design-issue.sh <NN>`, which uses `ralph/prompt-design.md`. A pass
+  saves its screenshots in `.ralph-shots/` at the top of its worktree; the script moves them to
+  `ralph/logs/shots/<slug>/` before committing.
+- Issue 50 creates the shared tokens as CSS custom properties in the shell's stylesheet. Later design
+  issues use them and keep each screen's styles in that screen's own stylesheet.
