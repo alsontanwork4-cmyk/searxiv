@@ -169,6 +169,33 @@ with ingest registered before guest identity and Settings registered alongside t
   theme because the entry can arrive after the screenshot during concurrent test runs.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 11 is already in `done/`.
 
+## 15 Feed
+
+The home page renders the latest published version of each paper, newest paper date
+first. Readers get six cards at a time, with the carousel, paper metadata, expandable
+summary and abstract, and source links. Scrolling loads more cards with loading and
+retry feedback. The end of the feed states the weekday publication schedule.
+
+- `web/feed.js` handles paging and the status line. `GET /api/feed` returns
+  `{items: [{arxivId, html}], nextCursor}` with a 30-second shared cache lifetime.
+  The route runs before guest identification. Guest profiles stay private at
+  `GET /api/me`. Issue 39 needs to address feed cache invalidation when a deck is
+  edited or unpublished.
+- `web/migrations/0015_feed.sql` adds versioned paper metadata and stores randomly
+  issued cursor tokens for the last paper date and arXiv id of a page. Apply the
+  migration before deploying the Worker. Ingest accepts optional `paperMetadata`
+  through `web/ingest.js` and `pipeline/ingest.py`. `web/catalogue.js` joins metadata
+  only for the published version. Existing decks fall back to the AI topic and
+  show an unavailable abstract when source metadata is absent.
+- `web/public/feed.js` appends cards and initializes their controls through
+  `web/public/carousel.js`. `web/public/feed.css` supplies the column spacing.
+  `web/deck.js` shares source link rendering between cards and outros, and
+  `web/seed-local.js` adds metadata for the local sample.
+- `web/test/feed.test.js` exercises the running Worker through HTTP and Chromium,
+  including forged cursors, private versions, cache headers, and offline retry.
+  `web/test/carousel.test.js` scopes existing navigation checks to the sample deck
+  now that the feed displays multiple cards. Run `make lint`, `make typecheck`,
+  and `make test`.
 ## 12 Slide renderer, part 2 (equation, results and figure slides)
 
 The shared carousel renders equations with a plain-language intuition and symbol legend,
@@ -188,3 +215,16 @@ source credit (stories 18, 19 and 21).
   free port and temporary D1 state. It checks both figure sources, mouse, touch and
   keyboard zoom, and horizontal scrolling within 4:5 frames at 320 px.
   `make setup`, `make lint`, `make typecheck`, and `make test` passed.
+
+## 15 Feed merge with 12 Slide renderer, part 2
+
+`web/deck.js` renders equations, results tables and figures while retaining the
+summary and read time used by feed cards. The shared initializer in
+`web/public/carousel.js` runs `web/public/figure-zoom.js` for both the initial
+page and cards loaded on scroll. Arrows and swipes stay with the current card,
+and wide slide content and open figure dialogs can handle their own input.
+
+- All existing tests from both issues are retained. `web/test/feed.test.js`
+  adds a Chromium regression for opening a figure on a later card, closing it
+  with Escape, and restoring focus without advancing either card.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.

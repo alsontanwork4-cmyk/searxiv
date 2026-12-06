@@ -1,4 +1,7 @@
-import "./figure-zoom.js";
+import { initializeFigureZoom } from "./figure-zoom.js";
+
+/** @type {WeakMap<Element, (offset: number) => void>} */
+const moveDeck = new WeakMap();
 
 /** @param {Element | null} target */
 function canScrollSideways(target) {
@@ -6,15 +9,15 @@ function canScrollSideways(target) {
   return region && region.scrollWidth > region.clientWidth;
 }
 
-const decks = document.querySelectorAll("[data-carousel]");
-for (const deck of decks) {
+/** @param {Element} deck */
+function initializeDeck(deck) {
   const slides = /** @type {NodeListOf<HTMLDivElement>} */ (deck.querySelectorAll("[data-slide]"));
   const controls = deck.querySelector("[data-slide-controls]");
   const previous = deck.querySelector("[data-previous-slide]");
   const next = deck.querySelector("[data-next-slide]");
   const progress = deck.querySelector("progress");
   const counter = deck.querySelector("[data-slide-counter]");
-  if (!controls || !previous || !next || !progress || !counter) continue;
+  if (!controls || !previous || !next || !progress || !counter) return;
 
   let position = 0;
 
@@ -38,17 +41,7 @@ for (const deck of decks) {
 
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const focus = document.activeElement;
-    if (!deck.contains(focus) && !(decks.length === 1 && focus === document.body)) return;
-    if (focus?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
-    if (canScrollSideways(focus)) return;
-
-    event.preventDefault();
-    move(event.key === "ArrowLeft" ? -1 : 1);
-  });
+  moveDeck.set(deck, move);
 
   for (const slide of slides) {
     /** @type {{id: number, x: number, y: number} | undefined} */
@@ -73,11 +66,12 @@ for (const deck of decks) {
   controls.removeAttribute("hidden");
 }
 
-for (const citation of document.querySelectorAll("[data-bibtex-citation]")) {
+/** @param {Element} citation */
+function initializeCitation(citation) {
   const copy = citation.querySelector("button");
   const status = citation.querySelector("[role=status]");
   const entry = citation.querySelector("code")?.textContent;
-  if (!copy || !status || !entry) continue;
+  if (!copy || !status || !entry) return;
 
   copy.addEventListener("click", async () => {
     status.textContent = "";
@@ -90,3 +84,26 @@ for (const citation of document.querySelectorAll("[data-bibtex-citation]")) {
   });
   copy.hidden = false;
 }
+
+/** @param {ParentNode} root */
+export function initializeCarousels(root) {
+  root.querySelectorAll("[data-carousel]").forEach(initializeDeck);
+  root.querySelectorAll("[data-bibtex-citation]").forEach(initializeCitation);
+  initializeFigureZoom(root);
+}
+
+initializeCarousels(document);
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const focus = document.activeElement;
+  if (focus?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
+  if (canScrollSideways(focus)) return;
+  const deck = focus === document.body ? document.querySelector("[data-carousel]") : focus?.closest("[data-carousel]");
+  const move = deck && moveDeck.get(deck);
+  if (!move) return;
+
+  event.preventDefault();
+  move(event.key === "ArrowLeft" ? -1 : 1);
+});

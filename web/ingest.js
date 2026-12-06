@@ -35,6 +35,12 @@ function isEvidence(value) {
   );
 }
 
+/** @param {unknown} value @returns {value is { primaryTopic: string, abstract: string }} */
+function isPaperMetadata(value) {
+  return isObject(value) && typeof value.primaryTopic === "string" && !!value.primaryTopic.trim() &&
+    typeof value.abstract === "string" && !!value.abstract.trim();
+}
+
 /**
  * @typedef {{arxivId: string, paperVersion: number, slides: [{originalTitle: string}]}} SubmissionDeck
  * @typedef {{state: string, evidence: string, costUsdMicros: number}} DeckReceipt
@@ -44,7 +50,7 @@ ingest.post("/decks", async (c) => {
   const submission = await c.req.json().catch(() => null);
   if (!isObject(submission)) return c.json({ error: "Expected a JSON submission object." }, 400);
 
-  const { evidence, costUsdMicros } = submission;
+  const { evidence, costUsdMicros, paperMetadata } = submission;
   // Validate the stored JSON representation, including numbers outside JavaScript's finite range.
   const content = JSON.stringify(submission.deck ?? null);
   const deck = JSON.parse(content);
@@ -54,14 +60,24 @@ ingest.post("/decks", async (c) => {
       !Number.isSafeInteger(costUsdMicros) || costUsdMicros < 0) {
     return c.json({ error: "Provide evidence passages and a cost in whole USD microdollars." }, 422);
   }
+  if (paperMetadata !== undefined && !isPaperMetadata(paperMetadata)) {
+    return c.json({ error: "Paper metadata requires a primary topic and an abstract." }, 422);
+  }
 
   const { arxivId, paperVersion, slides: [cover] } = /** @type {SubmissionDeck} */ (deck);
   const { DB } = c.env;
-  const [, inserted, stored] = await DB.batch([
+  const metadata = paperMetadata ? [DB.prepare(`
+    INSERT INTO paper_metadata (arxiv_id, paper_version, primary_topic, abstract)
+    SELECT ?, ?, ?, ? WHERE NOT EXISTS (
+      SELECT 1 FROM decks WHERE arxiv_id = ? AND paper_version = ?
+    )
+  `).bind(arxivId, paperVersion, paperMetadata.primaryTopic.trim(), paperMetadata.abstract.trim(), arxivId, paperVersion)] : [];
+  const results = await DB.batch([
     DB.prepare(`
       INSERT INTO papers (arxiv_id, title) VALUES (?, ?)
       ON CONFLICT (arxiv_id) DO NOTHING
     `).bind(arxivId, cover.originalTitle),
+    ...metadata,
     DB.prepare(`
       INSERT INTO decks (arxiv_id, paper_version, content, evidence, cost_usd_micros)
       VALUES (?, ?, ?, ?, ?)
@@ -72,6 +88,7 @@ ingest.post("/decks", async (c) => {
       FROM decks WHERE arxiv_id = ? AND paper_version = ?
     `).bind(arxivId, paperVersion),
   ]);
+  const [inserted, stored] = results.slice(-2);
   const receipt = /** @type {DeckReceipt} */ (stored.results[0]);
   return c.json({ arxivId, paperVersion, ...receipt, evidence: JSON.parse(receipt.evidence) },
     inserted.meta.changes === 1 ? 201 : 200);
