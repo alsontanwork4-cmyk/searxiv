@@ -186,7 +186,9 @@ test("a reader chooses collections while saving and removes a paper in the Libra
     await expect(bookmark).toHaveAttribute("aria-pressed", "true");
 
     await page.goto(`${app.origin}/p/${paper}`);
-    await page.getByRole("button", { name: "Save to collection" }).click();
+    // The paper page carries the same post actions as the feed: collections sit under More options.
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("dialog", { name: title }).getByRole("button", { name: "Save to collection" }).click();
     await expect(caching).toBeChecked();
     await expect(systems).toBeChecked();
     await expect(picker.getByRole("checkbox", { name: "Reading List" })).toBeChecked();

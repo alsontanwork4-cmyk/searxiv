@@ -1519,6 +1519,31 @@ when it is available through the Worker assets binding.
   full run covered 47 Python tests and 229 Node tests.
 - Issue 35 is already in `done/`. The orchestrator stages and commits.
 
+## 57 Paper page in the look (decision 9)
+
+- `web/catalogue.js` and `web/paper-page.js` render a dismissible yellow
+  notice for shared slide links, a source and abstract card, and a desktop
+  details panel with one primary PDF action. Figure sources come from the
+  deck, and the review date comes from the published version's approval.
+- The paper page reuses the Feed post controls from `web/feed-card.js`,
+  the board tiles and session data from issue 55, and the shared shell
+  tokens. The related list follows the paper's own session and board
+  order, with the existing published-paper links available for papers
+  outside a multi-board session.
+- `web/public/paper-page.css` owns the layout. The phone deck runs edge
+  to edge and the desktop details use the shell's right rail. The paper's
+  comment count stays in sync with the comments sheet after writes.
+- Compared `PhonePaper` and `DeskPaper` captures in both themes at 390×844
+  and 1440×900, using the dark drawings to check the palette. The captures
+  use the seeded cover and the phone views are scrolled to the abstract
+  and related boards. Issue 53 owns the drawn figure slide. Control
+  targets and small text follow the 44 px and 12 px minimums in
+  `DESIGN.md`.
+- `web/test/paper-page-design.test.js` drives the Worker and local D1 in
+  Chromium. The existing HTTP, carousel and flag checks cover the same
+  behavior through the paper page's new controls. `make lint`,
+  `make typecheck` and `make test` passed, with 47 Python tests and 249
+  Node tests. Issue 57 moved to `done/`.
 ## 56 Explore in the look (decision 9, parent 13)
 
 - `web/explore.js`, `web/public/explore.css` and `web/public/explore.js`

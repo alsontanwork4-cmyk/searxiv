@@ -6,6 +6,7 @@ const section = document.querySelector("#comments-sheet");
 const thread = section?.querySelector("[data-comment-thread]");
 const title = section?.querySelector("h2");
 const trigger = document.querySelector("button[data-show-sheet=comments-sheet]");
+const summary = document.querySelector("[data-comment-summary]");
 
 if (section instanceof globalThis.HTMLDialogElement && thread && title && trigger instanceof globalThis.HTMLElement) {
   const openLinkedComments = () => {
@@ -81,7 +82,10 @@ if (section instanceof globalThis.HTMLDialogElement && thread && title && trigge
       form.reset();
       thread.innerHTML = markup;
       const count = thread.querySelector("[data-comment-count]")?.getAttribute("data-comment-count");
-      if (count != null) title.textContent = `Comments (${count})`;
+      if (count != null) {
+        title.textContent = `Comments (${count})`;
+        if (summary) summary.textContent = `View all ${count} ${count === "1" ? "comment" : "comments"}`;
+      }
     }
     setPending(false);
   });

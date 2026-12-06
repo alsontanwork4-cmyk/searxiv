@@ -6,9 +6,9 @@ import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 /** @param {import("./catalogue.js").PublishedCard} paper
  * @param {import("./deck.js").Slide | undefined} outro
  * @param {ReturnType<typeof html>} actions
- * @param {{ paperHref: string, flowHref?: string }} links
+ * @param {{ paperHref?: string, flowHref?: string }} [links]
  */
-export function renderCardOptions(paper, outro, actions, { paperHref, flowHref }) {
+export function renderCardOptions(paper, outro, actions, { paperHref, flowHref } = {}) {
   const id = `more-${paper.arxivId}`;
   const rows = html`
     ${outro?.type === "outro" ? html`
@@ -23,7 +23,7 @@ export function renderCardOptions(paper, outro, actions, { paperHref, flowHref }
       </div>
       <hr class="sheet-rule">
     ` : ""}
-    <a class="sheet-row" href="${paperHref}">${sheetRow("pdf", "Open paper")}</a>
+    ${paperHref ? html`<a class="sheet-row" href="${paperHref}">${sheetRow("pdf", "Open paper")}</a>` : ""}
     ${flowHref ? html`<a class="sheet-row" data-open-flow href="${flowHref}">${sheetRow("link", "Open in Flow")}</a>` : ""}
     ${outro?.type === "outro" ? html`
       <a class="sheet-row" href="${outro.links.arxiv}">${sheetRow("link", "arXiv page")}</a>

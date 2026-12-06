@@ -62,11 +62,15 @@ function themeToggle(address) {
  *   status?: 200 | 400 | 401 | 404,
  *   head?: ReturnType<typeof html>,
  *   sideColumn?: ReturnType<typeof html>,
+ *   sideColumnLabel?: string,
+ *   currentPath?: string,
  *   publicContent?: boolean,
  *   fullScreen?: boolean,
  * }} [options]
  */
-export function page(c, title, content, { status = 200, head, sideColumn, publicContent = false, fullScreen = false } = {}) {
+export function page(c, title, content, {
+  status = 200, head, sideColumn, sideColumnLabel, currentPath = c.req.path, publicContent = false, fullScreen = false,
+} = {}) {
   c.header("Cache-Control", publicContent ? "public, max-age=0, must-revalidate" : "private, no-store");
   const theme = publicContent ? "system" : readerTheme(c);
   if (!publicContent && c.get("guest")?.account) syncOfflineTheme(c, theme);
@@ -100,7 +104,7 @@ export function page(c, title, content, { status = 200, head, sideColumn, public
             </div>
             <nav class="primary-nav" aria-label="Main">
               ${primaryLinks.map(([href, label, icon]) => html`
-                <a href="${href}" aria-current="${href === c.req.path ? "page" : "false"}">
+                <a href="${href}" aria-current="${href === currentPath ? "page" : "false"}">
                   <span class="nav-icon">${shellIcon(icon)}</span>
                   <span>${label}</span>
                 </a>
@@ -119,7 +123,7 @@ export function page(c, title, content, { status = 200, head, sideColumn, public
           ${content}
         </main>
         ${fullScreen ? "" : html`
-          <aside aria-label="${sideColumn ? `${title} details` : "About searxiv"}">
+          <aside aria-label="${sideColumnLabel ?? (sideColumn ? `${title} details` : "About searxiv")}">
             ${sideColumn ?? html`<p>Short slide decks explaining AI papers from arXiv.</p>`}
           </aside>
         `}
