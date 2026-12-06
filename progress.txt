@@ -311,6 +311,24 @@ liked papers and links to their published decks. This covers stories 39 and 40.
   the published headings after navigation to avoid a timing race in the full suite.
   Run `make lint`, `make typecheck`, and `make test`.
 
+## 20 Search
+
+Explore searches titles and author lines from the latest published decks. The search form
+stores the submitted text in `/explore?q=...`. Back restores the query and its results.
+Topic links and pagination keep the query. Pasted arXiv links and ids, including versioned
+and legacy references, open the paper page for the latest published deck. A missing deck
+or an empty search result shows a message and a suggestion.
+
+- `web/explore.js` shares the published cover lookup between the Explore grid and
+  `GET /api/search?q=...`. The API returns `{items: [{arxivId, html}], nextCursor}`
+  and accepts the same `topic` and `cursor` parameters as Explore. Exact arXiv lookups
+  search across topics. The existing `published_decks` view and cover fields supply the data.
+- `web/public/explore.js` loads subsequent search pages through the search API.
+  `web/public/explore.css` lays out the keyboard-accessible form on narrow screens.
+- `web/test/search.test.js` exercises the running Worker through HTTP and Chromium
+  against temporary local D1. It covers title and author queries, direct lookup, Back,
+  empty results, publication visibility and paging. Run `make lint`, `make typecheck`
+  and `make test`.
 ## 27 Write protection
 
 Like and unlike requests require a valid guest cookie and same-origin browser
@@ -372,3 +390,29 @@ waits.
   the same race in the full suite and now waits for the heading and review
   notice. All existing tests were kept.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 17 is already in `done/`.
+
+## 20 Search merge gate and browser test waits
+
+The arXiv lookup browser test checks the paper title as the main heading and the
+published deck headline as the cover heading. A longer simulated response reproduced
+the old likes test's three-second timeout. The likes and feed tests now hold a real
+request until the count or loading message appears, then let the local Worker respond.
+
+- `web/test/local-app.js` shares a 30-second timeout between Playwright assertions,
+  browser operations and Worker startup. Browser tests in `web/test/` wait for the
+  expected state, including layout and focus. The touch likes test supplies gesture
+  timestamps so scheduling delays between browser commands do not change the gesture.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 20 is already in `done/`.
+
+## 20 Search merge with 27 Write protection
+
+- `web/test/likes.test.js` retains the HTTP and Chromium coverage from both
+  sides of the merge. Successful writes use the visitor headers or browser user
+  agent from `web/test/local-app.js`. Browser checks use the shared timeout and
+  retain the held save request and timestamped touch gestures.
+- `web/test/write-protection.test.js` keeps the HTTP checks for refused scripts,
+  invalid guest cookies, and the per-guest quota. The Chromium test holds the
+  real write until the card shows the pending like, then waits for the refusal
+  alert, unpressed and enabled Like button, and restored count.
+- Run `make lint`, `make typecheck`, and three consecutive runs of `make test`.
+  Issue 20 is already in `done/`.

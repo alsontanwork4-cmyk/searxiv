@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, visitorWriteHeaders, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, observeBeforeResponse, useLocalApp, visitorWriteHeaders, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -29,15 +29,22 @@ test("a script with a guest cookie can read likes but cannot write them", async 
 test("a headless browser sees a refused like and the card restores the previous count", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/p/${arxivId}`);
-    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false, disabled: false });
-    const write = page.waitForResponse(`${baseUrl}${likesPath}/${arxivId}`);
-    await like.click();
+    const like = page.getByRole("button", { name: "Like", exact: true, pressed: false });
+    const liked = page.getByRole("button", { name: "Like", exact: true, pressed: true });
+    const originalCount = page.getByText("0 likes", { exact: true });
+    await expect(like).toBeEnabled();
+    await expect(originalCount).toBeVisible();
 
-    assert.equal((await write).status(), 403);
+    const write = await observeBeforeResponse(page, `${baseUrl}${likesPath}/${arxivId}`, async () => {
+      await like.click();
+      await expect(liked).toBeVisible();
+      await expect(page.getByText("1 like", { exact: true })).toBeVisible();
+    });
+    assert.equal(write.status(), 403);
     const alert = page.getByRole("alert").filter({ hasText: "Open searxiv in a browser to make changes." });
-    await alert.waitFor();
-    await like.waitFor();
-    await page.getByText("0 likes", { exact: true }).waitFor();
+    await expect(alert).toBeVisible();
+    await expect(like).toBeEnabled();
+    await expect(originalCount).toBeVisible();
   });
 });
 
