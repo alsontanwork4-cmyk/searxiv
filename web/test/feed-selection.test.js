@@ -181,13 +181,14 @@ test("the Topics tab groups published papers by topic and Fresh leads with the n
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     await page.getByRole("tab", { name: "Topics" }).click();
-    assert.ok(await page.getByText("Papers grouped by topic.").isVisible());
+    await page.getByText("Papers grouped by topic.").waitFor();
     assert.deepEqual(await visiblePapers(page), ["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4"]);
     await page.getByRole("status").scrollIntoViewIfNeeded();
     await page.getByRole("article", { name: "Paper 7" }).waitFor();
     assert.deepEqual(await visiblePapers(page), ["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4", "Paper 7"]);
 
     await page.getByRole("tab", { name: "Fresh" }).click();
+    await page.getByRole("tabpanel", { name: "Fresh" }).waitFor();
     assert.deepEqual(await visiblePapers(page), ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]);
   });
 });

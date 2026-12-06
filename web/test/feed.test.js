@@ -105,7 +105,7 @@ test("the feed pages through published papers in newest order and refuses forged
 test("scrolling loads more working cards and announces the weekday schedule at the end", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    assert.ok(await page.getByText("Papers ranked by date and likes.").isVisible());
+    assert.ok(await page.getByText("Papers ranked by date, likes and your reading history.").isVisible());
     assert.equal(await page.getByRole("article").count(), 6);
 
     // Delay the real request so the loading feedback can be observed before the response arrives.

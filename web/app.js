@@ -9,6 +9,7 @@ import { protectionHeaders } from "./protection.js";
 import { reactionRoutes } from "./reactions.js";
 import { notFoundPage, readerRoutes } from "./reader-shell.js";
 import { settingsRoutes } from "./settings.js";
+import { telemetryRoutes } from "./telemetry.js";
 
 /** @typedef {import("./identity.js").GuestEnv & import("./ingest.js").IngestEnv} AppEnvironment */
 
@@ -19,6 +20,7 @@ app.use(protectionHeaders);
 // Handle pipeline requests before creating a reader identity.
 app.route("/api/ingest", ingest);
 app.route("/api/feed", publicFeedRoutes);
+app.route("/api/telemetry/reading", telemetryRoutes);
 app.use(identifyGuest);
 app.route("/api/me", profileRoutes);
 app.route("/api/reactions/likes", reactionRoutes);

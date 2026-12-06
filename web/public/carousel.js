@@ -1,5 +1,6 @@
 import { initializeFigureZoom } from "./figure-zoom.js";
 import { initializeLikes } from "./likes.js";
+import { trackReading } from "./reading-progress.js";
 
 /** @type {WeakMap<Element, (offset: number) => void>} */
 const moveDeck = new WeakMap();
@@ -19,6 +20,7 @@ function initializeDeck(deck) {
   const progress = deck.querySelector("progress");
   const counter = deck.querySelector("[data-slide-counter]");
   if (!controls || !previous || !next || !progress || !counter) return;
+  const recordSlide = trackReading(deck, slides[0], slides.length);
 
   let position = 0;
 
@@ -38,6 +40,7 @@ function initializeDeck(deck) {
     progress.value = position + 1;
     counter.textContent = `Slide ${position + 1} of ${slides.length}`;
     if (moveFocus) slides[position].focus({ preventScroll: true });
+    recordSlide(position + 1);
   };
 
   previous.addEventListener("click", () => move(-1));

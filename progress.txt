@@ -291,3 +291,30 @@ liked papers and links to their published decks. This covers stories 39 and 40.
   touch gestures, and the Library. The existing ingest browser test now waits for
   the published headings after navigation to avoid a timing race in the full suite.
   Run `make lint`, `make typecheck`, and `make test`.
+
+## 28 Reading progress and history
+
+Guests can return to papers from Recently read in the Library and use Hide read
+on any Feed tab. Reading past the cover enters the paper in both features. This
+covers stories 13 and 52.
+
+- Apply `web/migrations/0028_reading_progress.sql` before deploying. The migration
+  stores the furthest slide, completion and timestamps per guest and paper.
+  `web/telemetry.js` validates progress against the published deck version and
+  preserves the highest progress and completion across retries. `web/protection.js`
+  checks reading writes before guest creation.
+- The carousel calls `web/public/reading-progress.js` from the shared reader
+  initializer. Reading telemetry starts with trusted input, records visible covers
+  and sends progress with keepalive requests. Reaching the outro or leaving the
+  page flushes pending progress.
+- `web/library.js` serves the 50 most recently read papers and their deck links.
+  `web/feed.js` and `web/public/feed.js` keep Hide read in the address and use
+  `/api/feed/personal` with guest-scoped cursors for personal results.
+  `/api/feed` remains cacheable across guests.
+- Trending adds unique readers and likes per paper over seven days. For you
+  keeps the existing date and likes blend and weights recent reading by topic
+  over 30 days. Its cursors keep the first page's topic scores while scrolling.
+- `web/test/reading-history.test.js` drives the local Worker and temporary D1
+  through HTTP and Chromium on a free port. The existing Explore keyboard and
+  Feed tab tests wait for their destinations to render. Run `make setup`,
+  `make lint`, `make typecheck` and `make test`.

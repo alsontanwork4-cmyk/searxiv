@@ -24,7 +24,7 @@ export const carouselAssets = html`
  * @typedef {import("./rich-slides.js").ResultsTableSlide} ResultsTableSlide
  * @typedef {import("./rich-slides.js").FigureSlide} FigureSlide
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
- * @typedef {{summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
+ * @typedef {{paperVersion: number, summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
  */
 
 /** @param {CoverSlide} slide @param {string} [paperHref] */
@@ -127,7 +127,8 @@ export function renderDeck(paper, paperHref, deck = JSON.parse(paper.content)) {
   const { slides } = deck;
   const total = slides.length;
   return html`
-    <section data-carousel aria-label="${paper.title}" aria-roledescription="carousel">
+    <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
+      aria-label="${paper.title}" aria-roledescription="carousel">
       <progress aria-label="Deck progress" value="1" max="${total}"></progress>
       <div data-slide-controls hidden>
         <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="true">←</button>

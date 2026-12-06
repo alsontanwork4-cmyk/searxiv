@@ -42,6 +42,7 @@ function initializeTabs(tablist) {
  * @param {HTMLButtonElement} retry
  */
 function observeFeed(footer, cards, status, retry) {
+  const endpoint = footer.dataset.feedEndpoint ?? "/api/feed";
   let cursor = footer.dataset.feedCursor;
   const observer = new globalThis.IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) void loadMore();
@@ -57,7 +58,9 @@ function observeFeed(footer, cards, status, retry) {
     try {
       const query = new globalThis.URLSearchParams(globalThis.location.search);
       query.set("cursor", cursor);
-      const response = await globalThis.fetch(`/api/feed?${query}`, { credentials: "omit" });
+      const response = await globalThis.fetch(`${endpoint}?${query}`, {
+        credentials: endpoint === "/api/feed/personal" ? "same-origin" : "omit",
+      });
       if (!response.ok) throw new Error("The feed request failed.");
       const next = /** @type {FeedPage} */ (await response.json());
       const fragment = document.createElement("template");
