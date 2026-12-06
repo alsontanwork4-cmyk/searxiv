@@ -12,3 +12,7 @@ node_modules/
 .wrangler/
 /web/.wrangler-deploy-*.json
 /web/.dev.vars*
+.env
+.env.*
+!.env.example
+.dev.vars
