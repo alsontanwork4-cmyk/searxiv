@@ -2,17 +2,18 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { html } from "hono/html";
 import { carouselAssets, renderDeck } from "./deck.js";
+import { markFlagsReviewed, readDeckFlags, renderReviewFlags } from "./flags.js";
 import { page } from "./reader-shell.js";
 
 /** @typedef {import("./identity.js").GuestEnv & { Bindings: { REVIEWER_EMAIL_ALLOWLIST?: string } }} ReviewEnv */
-/** @typedef {{ arxivId: string, paperVersion: number, title: string, submittedAt: string }} QueueEntry */
+/** @typedef {{ arxivId: string, paperVersion: number, title: string, submittedAt: string, returnedAt: string | null }} QueueEntry */
 /** @typedef {{ path: string, value?: string, status?: "supported" | "suspicious", passage: string | null }} Evidence */
 /** @typedef {import("./deck.js").Deck} Deck */
 /** @typedef {{ arxivId: string, paperVersion: number, title: string, abstract: string | null,
  * sourceUrl: string }} ReviewPaper */
 /** @typedef {{ reviewerId: string, approvedAt: string }} Approval */
 /** @typedef {{ paper: ReviewPaper, deck: Deck, evidence: Evidence[], state: "in_review" | "published",
- * approval: Approval | null }} ReviewDetail */
+ * approval: Approval | null, flags: import("./flags.js").SlideFlag[] }} ReviewDetail */
 
 const detailRoute = "/:arxivId/:paperVersion";
 
@@ -38,10 +39,11 @@ async function readQueue(db) {
   const { results } = await db.prepare(`
     SELECT arxiv_id AS arxivId, paper_version AS paperVersion,
            json_extract(content, '$.slides[0].originalTitle') AS title,
-           strftime('%Y-%m-%dT%H:%M:%SZ', submitted_at) AS submittedAt
+           strftime('%Y-%m-%dT%H:%M:%SZ', submitted_at) AS submittedAt,
+           strftime('%Y-%m-%dT%H:%M:%SZ', flagged_at) AS returnedAt
     FROM decks
-    WHERE state = 'in_review'
-    ORDER BY submitted_at, rowid
+    WHERE state = 'in_review' OR (state = 'published' AND flagged_at IS NOT NULL)
+    ORDER BY coalesce(flagged_at, submitted_at), rowid
   `).all();
   return /** @type {QueueEntry[]} */ (results);
 }
@@ -53,7 +55,9 @@ async function readReviewDeck(db, arxivId, version) {
   /** @type {{ content: string, evidence: string, abstract: string | null, state: ReviewDetail["state"],
    * reviewerId: string | null, approvedAt: string | null } | null} */
   const row = await db.prepare(`
-    SELECT deck.content, deck.evidence, deck.state, metadata.abstract,
+    SELECT deck.content, deck.evidence,
+           CASE WHEN deck.flagged_at IS NOT NULL THEN 'in_review' ELSE deck.state END AS state,
+           metadata.abstract,
            approval.reviewer_id AS reviewerId, approval.acted_at AS approvedAt
     FROM decks AS deck
     LEFT JOIN paper_metadata AS metadata
@@ -63,7 +67,8 @@ async function readReviewDeck(db, arxivId, version) {
       WHERE arxiv_id = deck.arxiv_id AND paper_version = deck.paper_version AND action_type = 'approved'
     )
     WHERE deck.arxiv_id = ? AND deck.paper_version = ?
-      AND (deck.state = 'in_review' OR (deck.state = 'published' AND approval.id IS NOT NULL))
+      AND (deck.state = 'in_review' OR
+           (deck.state = 'published' AND (approval.id IS NOT NULL OR deck.flagged_at IS NOT NULL)))
   `).bind(arxivId, paperVersion).first();
   if (!row) return null;
 
@@ -78,6 +83,7 @@ async function readReviewDeck(db, arxivId, version) {
       sourceUrl: `https://arxiv.org/abs/${sourceId}v${paperVersion}` },
     deck, evidence, state: row.state,
     approval: row.reviewerId && row.approvedAt ? { reviewerId: row.reviewerId, approvedAt: row.approvedAt } : null,
+    flags: await readDeckFlags(db, arxivId, paperVersion),
   };
 }
 
@@ -88,14 +94,16 @@ async function approveDeck(db, arxivId, version, reviewerId) {
   // Record exactly the transition made by the preceding statement in this transaction.
   const [, recorded] = await db.batch([
     db.prepare(`
-      UPDATE decks SET state = 'published'
-      WHERE arxiv_id = ? AND paper_version = ? AND state = 'in_review'
+      UPDATE decks SET state = 'published', flagged_at = NULL
+      WHERE arxiv_id = ? AND paper_version = ?
+        AND (state = 'in_review' OR (state = 'published' AND flagged_at IS NOT NULL))
     `).bind(arxivId, paperVersion),
     db.prepare(`
       INSERT INTO review_actions (arxiv_id, paper_version, reviewer_id, action_type)
       SELECT ?, ?, ?, 'approved' WHERE changes() = 1
       RETURNING reviewer_id AS reviewerId, acted_at AS approvedAt
     `).bind(arxivId, paperVersion, reviewerId),
+    markFlagsReviewed(db, arxivId, paperVersion),
   ]);
   return /** @type {Approval | undefined} */ (recorded.results[0]) ?? null;
 }
@@ -180,11 +188,14 @@ reviewRoutes.get("/review", async (c) => {
   return page(c, "Review queue", html`
     <h1>Review queue</h1>
     ${decks.length ? html`<ol aria-label="Decks awaiting approval">
-      ${decks.map((deck) => html`<li>
-        <a href="${reviewPath(deck)}">${deck.title}</a>
-        <p>${deck.arxivId}v${deck.paperVersion} · Submitted
-          <time datetime="${deck.submittedAt}">${deck.submittedAt.slice(0, 10)}</time></p>
-      </li>`)}
+      ${decks.map((deck) => {
+        const queuedAt = deck.returnedAt ?? deck.submittedAt;
+        return html`<li>
+          <a href="${reviewPath(deck)}">${deck.title}</a>
+          <p>${deck.arxivId}v${deck.paperVersion} · ${deck.returnedAt ? "Flagged" : "Submitted"}
+            <time datetime="${queuedAt}">${queuedAt.slice(0, 10)}</time></p>
+        </li>`;
+      })}
     </ol>` : html`<p>No decks awaiting approval.</p>`}
   `);
 });
@@ -215,6 +226,7 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
           <p>${paper.abstract ?? "Abstract unavailable."}</p>
           <h3 id="review-evidence">Number evidence</h3>
           ${renderEvidence(detail)}
+          ${renderReviewFlags(detail.flags, reviewPath(paper))}
         </section>
       </div>
     </article>

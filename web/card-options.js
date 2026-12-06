@@ -1,4 +1,5 @@
 import { html } from "hono/html";
+import { renderFlagAction } from "./flags.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 
 /** @param {import("./catalogue.js").PublishedCard} paper
@@ -23,6 +24,7 @@ export function renderCardOptions(paper, outro, actions) {
         </div>
         <hr class="sheet-rule">
       ` : ""}
+      ${renderFlagAction(paper.arxivId)}
       ${actions}
     `)}
     <noscript>${actions}</noscript>

@@ -4,6 +4,7 @@ import { catalogueRoutes } from "./catalogue.js";
 import { commentsRoutes } from "./comments.js";
 import { exploreRoutes } from "./explore.js";
 import { feedRoutes, publicFeedRoutes } from "./feed.js";
+import { flagsRoutes } from "./flags.js";
 import { flowRoutes } from "./flow.js";
 import { googleSignInRoutes } from "./google-sign-in.js";
 import { identifyGuest, profileRoutes } from "./identity.js";
@@ -25,7 +26,7 @@ export { PreviewRenderer } from "./sharing.js";
  * @typedef {import("./identity.js").GuestEnv & import("./ingest.js").IngestEnv
  *   & import("./offline.js").OfflineVersionEnv & import("./sharing.js").SharingEnv
  *   & import("./owner-access.js").OwnerAccessEnv & import("./usage-figures.js").UsageVisitEnv
- *   & import("./review.js").ReviewEnv} AppEnvironment
+ *   & import("./review.js").ReviewEnv & import("./flags.js").FlagSettings} AppEnvironment
  */
 
 /** @type {Hono<AppEnvironment>} */
@@ -45,6 +46,7 @@ app.route("/", reviewRoutes);
 app.use(recordUsageVisits);
 app.route("/api/me", profileRoutes);
 app.route("/api/papers", sharingRoutes);
+app.route("/api/papers", flagsRoutes);
 app.route("/api/reactions/likes", reactionRoutes);
 app.route("/api/reactions/hides", hideRoutes);
 app.route("/api/telemetry/reading", telemetryRoutes);

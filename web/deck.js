@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import { renderCover } from "./cover.js";
+import { flagAssets, renderFlagAction, renderFlagSheet } from "./flags.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 
@@ -8,6 +9,7 @@ export const carouselAssets = html`
   <link rel="stylesheet" href="/cover.css">
   <link rel="stylesheet" href="/rich-slides.css">
   <script type="module" src="/carousel.js"></script>
+  ${flagAssets}
 `;
 
 /**
@@ -112,9 +114,9 @@ function renderSlide(slide) {
 /**
  * @param {Pick<StoredDeck, "arxivId" | "title" | "likeCount" | "primaryTopic">} paper
  * @param {Deck} deck
- * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, preview?: boolean }} [options]
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, preview?: boolean, flagInCardMenu?: boolean }} [options]
  */
-export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, preview = false } = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, preview = false, flagInCardMenu = false } = {}) {
   const { slides } = deck;
   const total = slides.length;
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
@@ -144,6 +146,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
       <div data-paper-share>
         <button type="button" class="sheet-icon-button" data-show-sheet="${shareId}" aria-haspopup="dialog"
           aria-label="Share" hidden>${sheetIcon("share")}</button>
+        ${flagInCardMenu ? "" : renderFlagAction(paper.arxivId, true)}
         ${readerSheet(shareId, "Share", html`
           <p class="sheet-note" data-share-slide>Slide ${current} of ${total}. Links open on this slide.</p>
           <button type="button" class="sheet-row" data-copy-slide-link>
@@ -155,6 +158,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
           <p class="sheet-note" role="status"></p>
         `)}
       </div>
+      ${renderFlagSheet(paper.arxivId)}
       <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
       <p role="status" data-offline-deck></p>`}
     </section>

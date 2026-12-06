@@ -73,3 +73,5 @@ Set the `REVIEWER_EMAIL_ALLOWLIST` Worker secret to the Google-verified email ad
 ```
 
 Sign in from Settings, then open `/review`. Accounts that signed in before the app requested verified email need to sign out and sign in again. Open a deck to check it against the abstract and number evidence. **Approve and publish** publishes that version and records the reviewer's account ID and the time in the private audit record.
+
+Three distinct readers flagging slides in the same deck version send it back to the queue. It stays public while it awaits review. Set the optional `FLAG_REVIEW_THRESHOLD` Worker variable to a positive integer to change that count. In local development, set it in `web/.dev.vars`.
