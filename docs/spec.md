@@ -1,8 +1,8 @@
-# Spec: a swipeable-deck feed for AI papers
+# Spec: searxiv, a swipeable-deck feed for AI papers
 
 Status: draft, written 2026-12-06. Not yet published to an issue tracker (none is set up for this project).
 
-The app has no name yet; this document calls it "the app". It is modelled on instaxiv.com, which was reverse-engineered first. That research sits beside this file, with its supporting material in `../instaxiv/`:
+The app is called **searxiv** (the owner's choice, 2026-12-06); this document also calls it "the app". It is modelled on instaxiv.com, which was reverse-engineered first. That research sits beside this file, with its supporting material in `../instaxiv/`:
 
 - `architecture.md` — InstaXiv's backend, API, data model and identity
 - `design.md` — InstaXiv's screens, slide system and design tokens
@@ -417,7 +417,6 @@ Build the pipeline prototype before any of the app: fetch one day's listing, sel
 
 | Item | How it gets settled |
 |---|---|
-| The app's name | Owner's choice; a placeholder until then |
 | Whether AI writes accurate decks | Prototype |
 | Whether LaTeX source, arXiv's HTML version or the PDF gives usable figures | Prototype |
 | How to score papers for selection | Prototype |
