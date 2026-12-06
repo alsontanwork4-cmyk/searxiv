@@ -1098,6 +1098,27 @@ when it is available through the Worker assets binding.
   toggling, private state and all three tabs across two sign-ins. The 49
   related Node tests passed. Run `make lint`, `make typecheck`, and
   `make test`. Issue 32 is in `done/`.
+## 38 Review queue and approval (stories 77–80, 84, 89, 100)
+
+- `web/review.js` serves the private queue, deck preview, evidence and
+  approval routes. The oldest submissions come first, with submission order
+  breaking timestamp ties. The preview reuses `web/deck.js` and `carousel.js`
+  and places the versioned paper source and `review.css` evidence layout
+  beside the slides on desktop. Suspicious numbers appear first. Older
+  passage-only evidence uses the submitted deck field for its value.
+- Google sign-in requests the email claim and `web/account.js` refreshes the
+  verified address at sign-in. `REVIEWER_EMAIL_ALLOWLIST` is an optional
+  Worker secret. When unset, review returns 404. Existing reviewers sign out
+  and sign in once to send the new claim, then open `/review` directly.
+- `0038_review.sql` adds the verified address and audit record. Approval
+  publishes the selected version and records the reviewer account ID and UTC
+  time in the same D1 transaction. The audit sequence versions the anonymous
+  feed cache so prior cached responses cannot delay publication.
+- `web/test/review.test.js` uses real local D1, pipeline ingest, HTTP, and
+  headless Chromium, with Google replaced at the HTTP edge. It covers older
+  evidence, mobile layout, versioned approval, and concurrent attempts.
+  Run `node --test web/test/review.test.js` or the full `make test` suite.
+  Issue 38 moved to `done/`.
 ## 36 Account deletion (story 63)
 
 - Signed-in Settings offers a keyboard-accessible confirmation dialog using
@@ -1160,3 +1181,28 @@ when it is available through the Worker assets binding.
 - `make lint` and `make typecheck` passed. Both `make test` runs passed with
   47 Python tests and 200 Node tests per run. Issue 32 is already in `done/`.
   The orchestrator stages the resolved files and commits the merge.
+## 38 Review queue and approval merge with main
+
+- `web/feed.js` keeps main's Feed markup and sheet actions. The Feed reads
+  from `published_decks` and keys its anonymous cache by the review audit
+  revision so a newly approved deck appears immediately.
+- `web/cover.js` and `web/deck.js` type the fields the shared cover renderer
+  needs. `web/test/review.test.js` waits for the paper title on the designed
+  first slide through the shared browser assertions. Main's design tests
+  remain in the suite.
+- The merged suite covers 47 Python tests and 197 Node tests. Run
+  `make lint`, `make typecheck`, and `make test` for the merge gate.
+  Issue 38 is already in `done/`. The orchestrator stages and commits.
+
+## 32 Save and library merge with review queue and approval (stories 55, 57, 61)
+
+- `web/account.js` keeps the verified Google email refresh and completes the
+  pending Reading List save in the account transaction. The reviewer allowlist
+  continues to use the verified email.
+- `web/google-sign-in.js` returns to the paper path for the published paper
+  recorded on the sign-in attempt, with `/settings` as the fallback.
+- `web/test/save-and-library.test.js` checks that a sign-in can both save the
+  paper and grant reviewer access. It supplies an outside address in the form
+  and callback and verifies the local paper and Settings destinations.
+- Run `make lint`, `make typecheck`, and `make test` twice for the merge gate.
+  Issue 32 is already in `done/`. The orchestrator stages and commits.

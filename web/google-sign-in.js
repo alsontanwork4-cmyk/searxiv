@@ -91,10 +91,10 @@ googleSignInRoutes.get("/google/callback", async (c) => {
     RETURNING verifier, nonce, save_arxiv_id AS savePaper
   `).bind(guest.id, state).first();
   if (!attempt || !code || error) return signInFailed(c);
-  const subject = await exchangeGoogleCode(client, callbackUrl(c), code, attempt);
-  if (!subject) return signInFailed(c);
+  const identity = await exchangeGoogleCode(client, callbackUrl(c), code, attempt);
+  if (!identity) return signInFailed(c);
 
-  if (!await openAccount(c, guest.id, guestToken, subject, attempt.savePaper)) return signInFailed(c);
+  if (!await openAccount(c, guest.id, guestToken, identity, attempt.savePaper)) return signInFailed(c);
   clearGuestCookie(c);
   return c.redirect(attempt.savePaper ? `/p/${encodeURIComponent(attempt.savePaper)}` : "/settings", 303);
 });

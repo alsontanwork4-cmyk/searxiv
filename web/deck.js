@@ -111,18 +111,18 @@ function renderSlide(slide) {
 }
 
 /**
- * @param {StoredDeck} paper
+ * @param {Pick<StoredDeck, "arxivId" | "title" | "likeCount" | "primaryTopic">} paper
  * @param {Deck} deck
- * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string }} [options]
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, preview?: boolean }} [options]
  */
-export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref } = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, preview = false } = {}) {
   const { slides } = deck;
   const total = slides.length;
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
   const shareId = `share-${paper.arxivId}`;
   return html`
     <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
-      data-paper="/p/${encodeURIComponent(paper.arxivId)}"
+      ${preview ? "" : html`data-paper="/p/${encodeURIComponent(paper.arxivId)}"`}
       aria-label="${paper.title}" aria-roledescription="carousel">
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       <div data-slide-controls hidden>
@@ -137,7 +137,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref 
           ${slide.type === "cover" ? renderCover(slide, paper, deck, paperHref) : renderSlide(slide)}
         </div>
       `)}
-      <div data-paper-likes="${paper.arxivId}">
+      ${preview ? "" : html`<div data-paper-likes="${paper.arxivId}">
         <button type="button" disabled>Like</button>
         <span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>
         <span role="alert"></span>
@@ -158,7 +158,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref 
         ${saveControl(paper.arxivId)}
       </div>
       <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
-      <p role="status" data-offline-deck></p>
+      <p role="status" data-offline-deck></p>`}
     </section>
   `;
 }

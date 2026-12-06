@@ -5,10 +5,11 @@ import { expect, visitorUserAgent, withBrowserPage } from "./local-app.js";
 
 const paper = "2612.00001";
 const title = "Selective Caching for Repeated Requests";
+const reviewerEmail = "save-reviewer@example.invalid";
 
 /** @type {Awaited<ReturnType<typeof startGoogleApp>>} */
 let app;
-before(async () => { app = await startGoogleApp(); });
+before(async () => { app = await startGoogleApp({ REVIEWER_EMAIL_ALLOWLIST: reviewerEmail }); });
 after(async () => { await app?.close(); });
 
 test("a guest can save a Feed paper by signing in with Google", async () => {
@@ -47,6 +48,44 @@ test("a guest can save a Feed paper by signing in with Google", async () => {
     const guestWrite = await fetch(`${app.origin}/api/library/saves/${paper}`, { method: "PUT", headers: guestHeaders });
     assert.equal(guestWrite.status, 401);
   }, { userAgent: visitorUserAgent, viewport: { width: 390, height: 844 } });
+});
+
+test("Google sign-in returns to a published paper or Settings when the request supplies an outside address", async () => {
+  const outside = "https://example.invalid/return";
+  const attempts = [
+    { subject: "reviewer-with-save", savePaper: paper, returnPath: "/p/2612.00001", saved: [paper] },
+    { subject: "reviewer-without-save", savePaper: outside, returnPath: "/settings", saved: [] },
+  ];
+  for (const { subject, savePaper, returnPath, saved } of attempts) {
+    const guest = await fetch(`${app.origin}/api/me`);
+    const [guestCookie] = guest.headers.getSetCookie();
+    assert.ok(guestCookie);
+    const headers = {
+      cookie: guestCookie.split(";")[0], origin: app.origin,
+      "sec-fetch-site": "same-origin", "user-agent": visitorUserAgent,
+    };
+    const start = await fetch(`${app.origin}/auth/google`, {
+      method: "POST", redirect: "manual", headers,
+      body: new globalThis.URLSearchParams({ savePaper, returnTo: outside }),
+    });
+    assert.equal(start.status, 303);
+    const location = start.headers.get("location");
+    assert.ok(location);
+    const callback = app.authorize(location, { claims: { sub: subject, email: reviewerEmail, email_verified: true } });
+    callback.searchParams.set("returnTo", outside);
+    const response = await fetch(callback, { redirect: "manual", headers });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), returnPath);
+
+    const session = response.headers.getSetCookie().find((cookie) => cookie.startsWith("__Host-searxiv-session="));
+    assert.ok(session);
+    const accountHeaders = { cookie: session.split(";")[0] };
+    const saves = await fetch(`${app.origin}/api/library/saves?paper=${paper}`, { headers: accountHeaders });
+    assert.equal(saves.status, 200);
+    assert.deepEqual(await saves.json(), { account: true, saved });
+    const queue = await fetch(`${app.origin}/api/review/decks`, { headers: accountHeaders });
+    assert.equal(queue.status, 200);
+  }
 });
 
 test("an account holder saves and unsaves a paper in Flow with one tap each", async () => {
