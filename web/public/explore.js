@@ -1,0 +1,63 @@
+/** @typedef {{ items: { html: string }[], nextCursor: string | null }} ExplorePage */
+
+/**
+ * @param {HTMLElement} footer
+ * @param {Element} grid
+ * @param {HTMLElement} status
+ * @param {HTMLAnchorElement} nextLink
+ */
+function observeExplore(footer, grid, status, nextLink) {
+  let loading = false;
+  const observer = new globalThis.IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) void loadMore();
+  }, { rootMargin: "0px 0px 160px 0px" });
+
+  async function loadMore() {
+    if (loading || nextLink.hidden) return;
+    loading = true;
+    observer.unobserve(footer);
+    status.textContent = "Loading more covers…";
+    const url = new globalThis.URL(nextLink.href);
+    url.pathname = "/api/explore";
+
+    try {
+      const response = await globalThis.fetch(url);
+      if (!response.ok) throw new Error("The Explore request failed.");
+      const page = /** @type {ExplorePage} */ (await response.json());
+      const fragment = document.createElement("template");
+      fragment.innerHTML = page.items.map((item) => item.html).join("");
+      const focusTarget = document.activeElement === nextLink ? fragment.content.querySelector("a") ?? status : null;
+      grid.append(fragment.content);
+
+      status.textContent = page.nextCursor ? "" : "No more covers.";
+      if (page.nextCursor) {
+        url.pathname = "/explore";
+        url.searchParams.set("cursor", page.nextCursor);
+        nextLink.href = url.href;
+        observer.observe(footer);
+      } else {
+        nextLink.hidden = true;
+      }
+      focusTarget?.focus();
+    } catch {
+      status.textContent = "Could not load more covers.";
+    } finally {
+      loading = false;
+    }
+  }
+
+  nextLink.addEventListener("click", (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void loadMore();
+  });
+  observer.observe(footer);
+}
+
+const footer = document.getElementById("explore-pages");
+const grid = document.querySelector(".explore-grid");
+const status = footer?.querySelector("p");
+const nextLink = footer?.querySelector("a");
+if (footer && grid && status && nextLink && typeof globalThis.IntersectionObserver === "function") {
+  observeExplore(footer, grid, status, nextLink);
+}

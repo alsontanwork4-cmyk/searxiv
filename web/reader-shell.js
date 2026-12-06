@@ -67,7 +67,6 @@ export function page(c, title, content, { status = 200, head } = {}) {
 
 export const readerRoutes = new Hono();
 
-readerRoutes.get("/explore", (c) => page(c, "Explore", html`<h1>Explore</h1>`));
 readerRoutes.get("/flow", (c) => page(c, "Flow", html`<h1>Flow</h1>`));
 
 /** @param {ReaderContext} c */
