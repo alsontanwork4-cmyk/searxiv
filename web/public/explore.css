@@ -1,0 +1,52 @@
+.explore-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.explore-topics a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.5rem;
+  color: inherit;
+}
+
+.explore-topics [aria-current="page"] {
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.explore-cover {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  aspect-ratio: 4 / 5;
+  min-block-size: 100%;
+  padding: 0.625rem;
+  border: 1px solid GrayText;
+  color: inherit;
+  text-decoration: none;
+}
+
+.explore-cover h2,
+.explore-cover p {
+  margin: 0;
+}
+
+.explore-cover h2 {
+  font-size: 1rem;
+  text-decoration: underline;
+}
+
+.explore-cover p {
+  font-size: 0.8125rem;
+}
