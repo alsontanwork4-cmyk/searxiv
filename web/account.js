@@ -10,7 +10,7 @@ const sessionLifetime = 30 * 24 * 60 * 60;
 const sessionOptions = /** @type {const} */ ({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
 
 /** @param {import("hono").Context<GuestEnv>} c */
-function readSessionToken(c) {
+export function readSessionToken(c) {
   const token = getCookie(c, sessionCookie);
   return token && /^[\w-]{43}$/.test(token) ? token : null;
 }
@@ -29,12 +29,17 @@ export async function findAccount(c) {
 }
 
 /** @param {import("hono").Context<GuestEnv>} c */
+export function clearAccountSessionCookie(c) {
+  deleteCookie(c, sessionCookie, sessionOptions);
+}
+
+/** @param {import("hono").Context<GuestEnv>} c */
 export async function closeAccountSession(c) {
   const token = readSessionToken(c);
   if (token) {
     await c.env.DB.prepare("DELETE FROM account_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
   }
-  deleteCookie(c, sessionCookie, sessionOptions);
+  clearAccountSessionCookie(c);
 }
 
 /**

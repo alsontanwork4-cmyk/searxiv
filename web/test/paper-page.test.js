@@ -46,7 +46,8 @@ test("a paper address renders the title, summary and authors on the server", asy
     const heading = page.getByRole("heading", { name: title, level: 1 });
     await expect(heading).toBeVisible();
     await expect(heading).toHaveCount(1);
-    await expect(page.getByText(summary, { exact: true })).toBeVisible();
+    const introduction = page.getByRole("article", { name: title }).locator(":scope > p");
+    await expect(page.getByText(summary, { exact: true }).and(introduction)).toBeVisible();
     await expect(page.getByText(authors, { exact: true }).first()).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
@@ -159,8 +160,9 @@ test("unknown or unpublished papers and invalid slide addresses return the not-f
     assert.equal(response.status, 404, path);
     assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/, path);
     const document = await response.text();
-    assert.match(document, /<h1>Page not found<\/h1>/, path);
-    assert.match(document, /<a href="\/">Back to the feed<\/a>/, path);
+    assert.match(document, /<h1[^>]*>There is no deck at this address<\/h1>/, path);
+    assert.match(document, /<a[^>]* href="\/">Go to the feed<\/a>/, path);
+    assert.ok(document.includes(`Nothing is published at ${path}.`), path);
     assert.ok(!document.includes("An unpublished paper"), path);
   }
 });

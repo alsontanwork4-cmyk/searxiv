@@ -5,7 +5,7 @@ const verdict = checkDeck(deck);
 if (!verdict.valid) throw new Error(JSON.stringify(verdict.errors));
 
 const cover = deck.slides[0];
-if (!cover?.originalTitle) throw new Error("The sample deck needs a paper title.");
+if (!cover?.originalTitle || !cover.figure) throw new Error("The sample deck needs a paper title and cover figure.");
 
 /** @param {string} value */
 function sqlText(value) {
@@ -20,7 +20,10 @@ export const sampleDeckSql = `
   INSERT INTO decks (arxiv_id, paper_version, content, state, evidence, cost_usd_micros)
   VALUES (${sqlText(deck.arxivId)}, ${deck.paperVersion},
     ${sqlText(JSON.stringify(deck))}, 'published', '[]', 0)
-  ON CONFLICT (arxiv_id, paper_version) DO NOTHING;
+  ON CONFLICT (arxiv_id, paper_version) DO UPDATE
+    SET content = json_set(decks.content, '$.slides[0].figure', json_extract(excluded.content, '$.slides[0].figure'))
+    WHERE json_extract(decks.content, '$.slides[0].originalTitle') = ${sqlText(cover.originalTitle)}
+      AND json_type(decks.content, '$.slides[0].figure') IS NULL;
 
   INSERT INTO paper_metadata (arxiv_id, paper_version, primary_topic, abstract)
   VALUES (${sqlText(deck.arxivId)}, ${deck.paperVersion}, 'Efficient inference',

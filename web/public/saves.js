@@ -7,15 +7,11 @@ const savesPath = "/api/library/saves";
 function enableAccountSave(control, savedPapers) {
   const arxivId = control.getAttribute("data-paper-save");
   const button = control.querySelector("button");
-  const mark = button?.querySelector("span");
   const feedback = control.querySelector("[role=alert]");
-  if (!arxivId || !button?.disabled || !mark || !feedback) return;
+  if (!arxivId || !button?.disabled || !feedback) return;
 
   let saved = savedPapers.has(arxivId);
-  const render = () => {
-    mark.hidden = !saved;
-    button.setAttribute("aria-pressed", String(saved));
-  };
+  const render = () => button.setAttribute("aria-pressed", String(saved));
   button.addEventListener("click", async () => {
     if (button.hasAttribute("aria-disabled")) return;
     button.setAttribute("aria-disabled", "true");

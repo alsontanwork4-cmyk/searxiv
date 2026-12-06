@@ -1,0 +1,212 @@
+[
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "0",
+    "status": "supported",
+    "passage": "LongMemOS: Zero-LLM-Write Deterministic Long-Term"
+  },
+  {
+    "path": "/slides/0/originalTitle",
+    "value": "Zero",
+    "status": "supported",
+    "passage": "LongMemOS: Zero-LLM-Write Deterministic Long-Term"
+  },
+  {
+    "path": "/slides/1/figureReference",
+    "value": "1",
+    "status": "supported",
+    "passage": "or recall. Figure 1 summarizes the architecture."
+  },
+  {
+    "path": "/slides/2/takeaway",
+    "value": "Zero",
+    "status": "supported",
+    "passage": "zero write-time LLM calls (USD0 in write-time model"
+  },
+  {
+    "path": "/slides/2/takeaway",
+    "value": "zero",
+    "status": "supported",
+    "passage": "ministic memory operating system built around a zero-"
+  },
+  {
+    "path": "/slides/3/steps/0/body",
+    "value": "UTF-8",
+    "status": "supported",
+    "passage": "only local store partitioned at 32KiB UTF-8 character"
+  },
+  {
+    "path": "/slides/3/steps/0/body",
+    "value": "32",
+    "status": "supported",
+    "passage": "3. 32 KiB UTF-8 Character-Boundary Chunking"
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "SHA-256",
+    "status": "supported",
+    "passage": "ingestion into an encrypted append-only store with UTF-8 byte-span anchors and SHA-256 digest checks. Multi-path"
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "500",
+    "status": "supported",
+    "passage": "10,957 dataset–item evaluations(reusing the 500"
+  },
+  {
+    "path": "/slides/4/rows/0/values/1",
+    "value": "95.40%",
+    "status": "supported",
+    "passage": "LongMemEval-S [13] 500 477/500 (95.40%accuracy)"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "500",
+    "status": "supported",
+    "passage": "10,957 dataset–item evaluations(reusing the 500"
+  },
+  {
+    "path": "/slides/4/rows/1/values/1",
+    "value": "92.40%",
+    "status": "supported",
+    "passage": "LongMemEval-M [13] 500 462/500 (92.40%accuracy)"
+  },
+  {
+    "path": "/slides/4/rows/2/values/0",
+    "value": "1,986",
+    "status": "supported",
+    "passage": "LoCoMo266a89e5 deepseek-v4.1-flash-1017 gpt-4o-2024-08-06(×1,986)"
+  },
+  {
+    "path": "/slides/4/rows/2/values/1",
+    "value": "86.61%",
+    "status": "supported",
+    "passage": "LoCoMo (Full) [8] 1,986 Overall 1,720/1,986 (86.61%); Cat 1–4: 1,430/1,540 (92.86%); Cat 5: 290/446"
+  },
+  {
+    "path": "/slides/4/rows/2/values/1",
+    "value": "65.02%",
+    "status": "supported",
+    "passage": "1. LoCoMo Cat 5 Adversarial Items (65.02%,"
+  },
+  {
+    "path": "/slides/4/rows/3/values/0",
+    "value": "900",
+    "status": "supported",
+    "passage": "and 10M subsets (641/900; mean rubric score 65.24%),"
+  },
+  {
+    "path": "/slides/4/rows/3/values/1",
+    "value": "71.22%",
+    "status": "supported",
+    "passage": "71.22%overall pass rate (641/900; mean rubric score"
+  },
+  {
+    "path": "/slides/4/rows/3/values/1",
+    "value": "65.24%",
+    "status": "supported",
+    "passage": "and 10M subsets (641/900; mean rubric score 65.24%),"
+  },
+  {
+    "path": "/slides/4/rows/4/values/0",
+    "value": "5,000",
+    "status": "supported",
+    "passage": "≥ 0.9) on PersonaMem-v2 128k (5,000 open-ended items),"
+  },
+  {
+    "path": "/slides/4/rows/4/values/1",
+    "value": "75.92%",
+    "status": "supported",
+    "passage": "75.92%mean score (80.36%pass rate,65.42%scoring"
+  },
+  {
+    "path": "/slides/4/rows/5/values/0",
+    "value": "2,071",
+    "status": "supported",
+    "passage": "Bench (2,071 items). Historical measurements for frozen"
+  },
+  {
+    "path": "/slides/4/rows/5/values/1",
+    "value": "75.92%",
+    "status": "supported",
+    "passage": "Micro-Avg = 75.92%  |  4-Cap Item-Pooled = 66.96%  |  Paper Grouped (R@10) = 64.75%  |  5-Bucket = 63.67%"
+  },
+  {
+    "path": "/slides/4/rows/5/values/1",
+    "value": "64.75%",
+    "status": "supported",
+    "passage": "item-pooled;64.75%paper subtask-grouped at R@10;"
+  },
+  {
+    "path": "/slides/4/rows/5/values/1",
+    "value": "10",
+    "status": "supported",
+    "passage": "item-pooled;64.75%paper subtask-grouped at R@10;"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "One",
+    "status": "supported",
+    "passage": "1. Shared Frozen Engine Digest:All six evaluation"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "10,957",
+    "status": "supported",
+    "passage": "(10,957 Evaluations):We evaluate a single frozen"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "500",
+    "status": "supported",
+    "passage": "same 500 item IDs. Because benchmark evaluations vary"
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "91",
+    "status": "supported",
+    "passage": "MemoryAgentBench (Full) [3] 2,071 Micro-avg75.9210%; pass 1,579/2,071 (76.24%); CR-SH 91/100 (91.00%);"
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "100",
+    "status": "supported",
+    "passage": "MemoryAgentBench (Full) [3] 2,071 Micro-avg75.9210%; pass 1,579/2,071 (76.24%); CR-SH 91/100 (91.00%);"
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "10",
+    "status": "supported",
+    "passage": "MemoryAgentBench [3], LoCoMo [8], and BEAM [10]—"
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "100",
+    "status": "supported",
+    "passage": "MemoryAgentBench (Full) [3] 2,071 Micro-avg75.9210%; pass 1,579/2,071 (76.24%); CR-SH 91/100 (91.00%);"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "155",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "156",
+    "status": "supported",
+    "passage": "pipeline, we replayed all 156 failed LoCoMo Cat 5 ques-"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "25",
+    "status": "supported",
+    "passage": "in mean score across four 25-item MemoryAgentBench"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "8.16",
+    "status": "suspicious",
+    "passage": null
+  }
+]

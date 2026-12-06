@@ -1,0 +1,143 @@
+{
+  "summary": "DistillCast uses future radar observations during training to correct candidates from an evolving diffusion forecaster, improving heavy-rain overlap scores on three radar benchmarks without using future observations at forecast time.",
+  "readTimeSeconds": 100,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "DistillCast · Radar nowcasting",
+      "headline": "Use future radar to teach the forecast, not to make it",
+      "number": 1,
+      "originalTitle": "DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting",
+      "authors": "Kaiyi Xu, Junchao Gong, Wenxiao Zhao, Haobo Li, Fenghua Ling, Ben Fei",
+      "date": "2026-12-03"
+    },
+    {
+      "type": "figure",
+      "heading": "How DistillCast trains the forecaster",
+      "caption": "A teacher uses future observations during training to construct corrected candidates for the student.",
+      "figureReference": "Figure 2",
+      "image": "figure.png",
+      "aspectRatio": 1.519927536231884,
+      "source": {
+        "type": "paper",
+        "licence": "http://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Kaiyi Xu, Junchao Gong, Wenxiao Zhao, Haobo Li, Fenghua Ling, Ben Fei, DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting, Figure 2. https://arxiv.org/abs/2612.05292v1"
+      },
+      "number": 2
+    },
+    {
+      "type": "contrast",
+      "heading": "Why refresh the preferences?",
+      "before": {
+        "label": "SynCast",
+        "text": "Rank a fixed set of forecasts drawn from the pretrained model. As the model changes, those examples no longer reflect the forecasts it tends to produce."
+      },
+      "after": {
+        "label": "DistillCast",
+        "text": "Sample from the current model and use observed future radar to create corrected alternatives. Rank the original and corrected candidates together at each eligible denoising step."
+      },
+      "number": 3
+    },
+    {
+      "type": "steps",
+      "heading": "One denoising step, four moves",
+      "steps": [
+        {
+          "title": "Sample",
+          "body": "Draw several possible next states from the current forecaster. Only an uncorrected sample advances the denoising trajectory."
+        },
+        {
+          "title": "Correct",
+          "body": "Nudge each candidate in the direction that reduces squared error between its estimated clean forecast and the observed future radar."
+        },
+        {
+          "title": "Rank",
+          "body": "Start by emphasizing whole-field cosine similarity, then shift toward a perceptual comparison masked to observed heavy-rain cores. Give more weight to the diagnostic whose normalized scores vary more across candidates."
+        },
+        {
+          "title": "Distill",
+          "body": "Train the student to favor the top-ranked candidate over the bottom-ranked one relative to a frozen reference. A teacher correction is not automatically preferred."
+        }
+      ],
+      "number": 4
+    },
+    {
+      "type": "results_table",
+      "heading": "Heavy rain on MeteoNet",
+      "columns": [
+        {
+          "label": "CSI-47, pixel level",
+          "direction": "up"
+        },
+        {
+          "label": "CSI-47, 16×16 pooled",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "CasCast",
+          "values": [
+            "0.068",
+            "0.030"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "CasCast + SynCast",
+          "values": [
+            "0.058",
+            "0.038"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "CasCast + DistillCast",
+          "values": [
+            "0.106",
+            "0.085"
+          ],
+          "proposed": true
+        }
+      ],
+      "footnote": "CSI divides hits by hits plus misses and false alarms. The pooled score averages both radar fields before thresholding. The headline 183% gain is relative to the pretrained CasCast's pooled score of 0.030, not its pixel-level score.",
+      "number": 5
+    },
+    {
+      "type": "limitations",
+      "heading": "What the scores don't tell us",
+      "caveats": [
+        {
+          "title": "Overlap isn't calibration",
+          "detail": "The paper reports thresholded radar scores: CSI, probability of detection, and Heidke skill score. These do not establish whether forecast probabilities are calibrated, and pooling makes the comparison more tolerant of location errors."
+        },
+        {
+          "title": "Correction strength matters",
+          "detail": "In the CasCast ablation on MeteoNet, a moderate teacher nudge worked best; a much stronger one brought performance back near the no-correction setting."
+        },
+        {
+          "title": "Gains vary",
+          "detail": "The paper tests four pretrained diffusion models across MeteoNet, SEVIR, and HKO-7. DistillCast improves average CSI over each pretrained base, but it does not beat SynCast on every reported metric."
+        }
+      ],
+      "number": 6
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "The key change is to build new preferences from the forecaster's current denoising states rather than reuse a fixed set.",
+        "Future radar helps generate and judge corrections during training; the deployed forecaster still uses only historical radar.",
+        "The largest relative gain is in pooled heavy-rain overlap, not exact storm placement or probability accuracy."
+      ],
+      "number": 7,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.05292v1",
+        "arxiv": "https://arxiv.org/abs/2612.05292v1"
+      },
+      "bibtex": "@misc{arxiv:2612.05292,\n  title = {DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting},\n  author = {Kaiyi Xu and Junchao Gong and Wenxiao Zhao and Haobo Li and Fenghua Ling and Ben Fei},\n  year = {2026},\n  eprint = {2612.05292v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.05292v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.05292",
+  "paperVersion": 1
+}

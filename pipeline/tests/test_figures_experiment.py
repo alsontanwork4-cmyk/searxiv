@@ -10,13 +10,14 @@ import unittest
 from io import BytesIO
 from pathlib import Path
 from typing import TypedDict, Unpack
-from unittest.mock import patch
 
 import httpx
 from PIL import Image
 
+from pipeline.arxiv import ArxivRequestPacer
 from pipeline.deck_contract import check_deck
 from pipeline.figures_experiment import run
+from pipeline.tests.replay_clock import ReplayClock
 
 PAPER = "2612.00001"
 VERSION = PAPER + "v2"
@@ -79,13 +80,14 @@ class FiguresExperimentTest(unittest.TestCase):
                 return httpx.Response(200, content=replies[path])
             return httpx.Response(404)
 
-        with patch("pipeline.arxiv.sleep"):
-            report = run(
-                [PAPER],
-                output,
-                arxiv_transport=httpx.MockTransport(arxiv),
-                **settings,
-            )
+        clock = ReplayClock()
+        report = run(
+            [PAPER],
+            output,
+            arxiv_transport=httpx.MockTransport(arxiv),
+            arxiv_pacer=ArxivRequestPacer(now=clock.monotonic, pause=clock.sleep),
+            **settings,
+        )
         self.assertCountEqual(
             [
                 path
@@ -239,6 +241,15 @@ class FiguresExperimentTest(unittest.TestCase):
             deck = json.loads(deck_path.read_text())
             figure = deck["slides"][1]
             self.assertEqual(check_deck(deck), {"valid": True, "errors": []})
+            self.assertEqual(
+                deck["slides"][0]["figure"],
+                {
+                    "image": figure["image"],
+                    "aspectRatio": figure["aspectRatio"],
+                    "source": figure["source"],
+                    "alt": REVIEW["caption"],
+                },
+            )
             self.assertEqual(figure["source"]["type"], "paper")
             self.assertEqual(figure["source"]["licence"], CC_BY)
             self.assertIn("The Example Research Group", figure["source"]["attribution"])
@@ -287,11 +298,13 @@ class FiguresExperimentTest(unittest.TestCase):
         def arxiv(request: httpx.Request) -> httpx.Response:
             return httpx.Response(200, content=responses[request.url.path])
 
-        with tempfile.TemporaryDirectory() as temporary, patch("pipeline.arxiv.sleep"):
+        clock = ReplayClock()
+        with tempfile.TemporaryDirectory() as temporary:
             report = run(
                 ["1412.6980"],
                 Path(temporary),
                 arxiv_transport=httpx.MockTransport(arxiv),
+                arxiv_pacer=ArxivRequestPacer(now=clock.monotonic, pause=clock.sleep),
             )
         (paper,) = report["papers"]
         self.assertEqual(paper["licence"], DEFAULT)

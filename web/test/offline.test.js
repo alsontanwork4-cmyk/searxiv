@@ -80,7 +80,12 @@ test("a reader can reopen a recent deck from the offline home page and zoom its 
     await expect(page.getByRole("heading", { name: "Recent decks" })).toBeVisible();
     await page.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
     await expect(page).toHaveURL(`${baseUrl}/p/2612.00001`);
-    await expect(page.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
+    const cover = page.getByRole("group", { name: "1 of 8", exact: true });
+    await expect(cover.getByRole("heading", { name: "Selective Caching for Repeated Requests" })).toBeVisible();
+    const coverImage = cover.getByRole("img", { name: "A request checks the cache before it returns a result" });
+    await expect(coverImage).toBeVisible();
+    await coverImage.evaluate((image) => (/** @type {HTMLImageElement} */ (image)).decode());
+    await expect(cover).toHaveCSS("aspect-ratio", "4 / 5");
     const next = page.getByRole("button", { name: "Next slide" });
     await next.click();
     await next.click();
@@ -100,7 +105,7 @@ test("a reader can reopen a recent deck from the offline home page and zoom its 
 
     const reloaded = await page.reload();
     assert.ok(reloaded?.fromServiceWorker());
-    await expect(page.getByText("Slide 1 of 8")).toBeVisible();
+    await expect(page.getByText("Slide 1 of 8", { exact: true })).toBeVisible();
   });
 });
 
@@ -159,7 +164,7 @@ test("liking from an open paper page explains the connection loss and can be ret
     await expect(like).toBeVisible();
     await page.context().setOffline(true);
     await like.click();
-    await expect(page.getByRole("alert").getByText("You're offline. Reconnect to continue.")).toBeVisible();
+    await expect(page.getByRole("alert").getByText("Could not update your like. Check your connection.")).toBeVisible();
     await expect(like).toBeVisible();
     await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
 
@@ -313,12 +318,12 @@ test("the next release refreshes recent decks and drops a deck that is no longer
 
     await restartLocalApp((directory) => runFixtureSql(directory, `
       UPDATE decks SET state = 'unpublished' WHERE arxiv_id = '2612.00002';
-      UPDATE decks SET content = json_set(content, '$.slides[0].headline', 'Revised cache takeaway')
+      UPDATE decks SET content = json_set(content, '$.summary', 'A revised cache takeaway.')
         WHERE arxiv_id = '2612.00001';
     `));
     const after = await (await fetch(`${baseUrl}/service-worker.js`)).text();
     assert.notEqual(after, before, "the browser should detect a new service worker for the new release");
-    assert.match(await (await fetch(paper)).text(), /Revised cache takeaway/);
+    assert.match(await (await fetch(paper)).text(), /A revised cache takeaway\./);
 
     const context = page.context();
     const updated = await context.newPage();
@@ -346,7 +351,7 @@ test("the next release refreshes recent decks and drops a deck that is no longer
     await context.setOffline(true);
     await updated.goto(baseUrl);
     await updated.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
-    await expect(updated.getByRole("heading", { name: "Revised cache takeaway" })).toBeVisible();
+    await expect(updated.getByRole("group", { name: "1 of 8" }).getByText("A revised cache takeaway.", { exact: true })).toBeVisible();
     await updated.goto(withdrawn);
     await expect(updated.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
     await expect(updated.getByRole("link", { name: "Paper 2612.00002" })).toHaveCount(0);

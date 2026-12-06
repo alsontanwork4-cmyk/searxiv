@@ -1,0 +1,140 @@
+.feed-filter-button {
+  position: relative;
+  flex: none;
+}
+
+.feed-filter-dot {
+  position: absolute;
+  inset-block-start: var(--space-sm);
+  inset-inline-end: var(--space-6);
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  border: var(--space-hair) solid var(--ground);
+  border-radius: 50%;
+  background: var(--like);
+}
+
+.feed-filter-form fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.feed-filter-form legend {
+  margin-block-end: var(--space-6);
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--size-support);
+  font-weight: var(--weight-semibold);
+}
+
+.filter-order legend {
+  margin-inline-start: var(--space-10);
+}
+
+.feed-filter-form .filter-section {
+  margin: var(--space-10) var(--space-10) 0;
+}
+
+.filter-option,
+.filter-switch {
+  position: relative;
+  display: block;
+  min-block-size: var(--touch);
+}
+
+.filter-option input,
+.filter-switch input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filter-option input:focus-visible + span,
+.filter-switch input:focus-visible + span {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.filter-order input:checked + span {
+  background: var(--fill);
+}
+
+.filter-order svg {
+  display: none;
+  inline-size: var(--space-20);
+  block-size: var(--space-20);
+  margin-inline-start: auto;
+}
+
+.filter-order input:checked + span svg {
+  display: block;
+}
+
+.filter-window {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-hair);
+  padding: var(--switch-inset);
+  border-radius: var(--radius-control);
+  background: var(--fill);
+}
+
+.filter-window span {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--touch);
+  padding-inline: var(--space-xs);
+  border-radius: var(--radius-chip);
+  color: var(--ink-2);
+  font-size: var(--size-chip);
+  text-align: center;
+}
+
+.filter-window input:checked + span {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.filter-switch > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  min-block-size: var(--touch);
+  font-size: var(--size-control);
+}
+
+.filter-switch-track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  inline-size: var(--switch-width);
+  block-size: var(--switch-height);
+  padding: var(--switch-inset);
+  border-radius: var(--radius-sheet);
+  background: var(--switch-idle);
+}
+
+.filter-switch-track::after {
+  content: "";
+  inline-size: var(--switch-knob);
+  block-size: var(--switch-knob);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.filter-switch input:checked + span .filter-switch-track {
+  justify-content: flex-end;
+  background: var(--ink);
+}
+
+.filter-section button {
+  inline-size: 100%;
+}

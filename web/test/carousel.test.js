@@ -5,7 +5,7 @@ import { test } from "node:test";
 import illustrationDeck from "../../contract/samples/valid-illustration.json" with { type: "json" };
 import { baseUrl, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
 
-const headline = "Cache less and still reuse work";
+const paperTitle = "Selective Caching for Repeated Requests";
 const paperWithUnknownSlide = "2611.00001";
 
 useLocalApp({ seed: seedUnknownSlideFixture });
@@ -44,16 +44,18 @@ test("the feed and paper show a carousel cover with the paper details and credit
       const deck = sampleCarousel(page);
       await expect(deck, path).toBeVisible();
       await expect(deck).toHaveAttribute("aria-roledescription", "carousel");
-      await expect(deck.getByRole("heading", { name: headline })).toBeVisible();
-      for (const field of [
-        "Efficient inference", "25%", "lower median latency", "Selective Caching for Repeated Requests",
-        "The Example Research Group", "2026-12-01", "Example Lab", "Preprint",
-      ]) {
-        await expect(deck.getByText(field, { exact: true }).first(), field).toBeVisible();
-      }
+      await expect(deck.getByRole("heading", { name: paperTitle })).toBeVisible();
+      await expect(deck.getByText("The Example Research Group, Example Lab · Preprint", { exact: true })).toBeVisible();
+      await expect(deck.getByText("Illustration by searxiv. Not a figure from the paper.", { exact: true })).toBeVisible();
       await expect(deck.getByRole("link", { name: "arXiv:2612.00001" })).toHaveAttribute("href", "https://arxiv.org/abs/2612.00001");
     }
   });
+  const response = await fetch(`${baseUrl}/p/2612.00001/text`);
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  for (const field of ["Efficient inference", "25% lower median latency", "2026-12-01"]) {
+    assert.ok(text.includes(field), field);
+  }
 });
 
 test("named arrow buttons move one slide at a time and update reading progress", async () => {
@@ -71,11 +73,11 @@ test("named arrow buttons move one slide at a time and update reading progress",
 
     await next.click();
     await expect(deck.getByRole("group", { name: "2 of 8" })).toBeVisible();
-    await expect(deck.getByRole("heading", { name: headline })).toHaveCount(0);
+    await expect(deck.getByRole("heading", { name: paperTitle })).toHaveCount(0);
     await expect(deck.getByText("Slide 2 of 8", { exact: true })).toBeVisible();
     await expect(progress).toHaveAttribute("value", "2");
     await previous.click();
-    await expect(deck.getByRole("heading", { name: headline })).toBeVisible();
+    await expect(deck.getByRole("heading", { name: paperTitle })).toBeVisible();
 
     for (let step = 1; step < 8; step++) await next.click();
     await expect(next).toBeDisabled();
@@ -92,7 +94,7 @@ test("a reader can navigate both ways with the left and right arrow keys", async
 
     const next = page.getByRole("button", { name: "Next slide" });
     await next.press("ArrowLeft");
-    await expect(page.getByRole("heading", { name: headline })).toBeVisible();
+    await expect(sampleCarousel(page).getByRole("heading", { name: paperTitle })).toBeVisible();
     await expect(next.and(page.locator('[aria-label="Next slide"]'))).toBeFocused();
   });
 });
@@ -101,7 +103,7 @@ test("a slide keeps its 4:5 frame and text proportions as the viewport narrows",
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/p/2612.00001`);
     const slide = page.getByRole("group", { name: "1 of 8" });
-    const title = slide.getByRole("heading", { name: headline });
+    const title = slide.getByRole("heading", { name: paperTitle });
     await expect(slide).toBeVisible();
     const desktop = await slide.boundingBox();
     assert.ok(desktop);

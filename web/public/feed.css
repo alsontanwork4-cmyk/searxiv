@@ -1,19 +1,30 @@
+.feed-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-hair);
+  padding-block: var(--space-sm);
+  border-block-end: var(--hairline);
+}
+
 .feed-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--space-hair);
+}
+
+.feed-tabs a {
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-chip);
+  color: var(--muted);
+  font: var(--weight-regular) var(--size-tab) / var(--leading-tab) var(--font-body);
+  text-decoration: none;
 }
 
 .feed-tabs [aria-selected="true"] {
-  font-weight: bold;
-}
-
-.feed-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin-block: 1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-semibold);
 }
 
 .feed-cards {

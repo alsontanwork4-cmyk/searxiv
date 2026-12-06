@@ -2,6 +2,7 @@
 
 import json
 import textwrap
+import tomllib
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -9,11 +10,21 @@ from typing import Any
 from pipeline.arxiv import Paper
 from pipeline.deck_contract import check_deck
 
-_ILLUSTRATION_LABEL = "Illustration, not from the paper"
+ILLUSTRATION_LABEL = "Illustration, not from the paper"
+DEFAULT_LICENCES = Path(__file__).with_name("figure_licences.toml")
 _WIDTH = 720
 
 
-def _draw_diagram(
+def licence_key(url: str) -> str:
+    return url.removeprefix("http://").removeprefix("https://").rstrip("/")
+
+
+def reuse_licences(path: Path = DEFAULT_LICENCES) -> set[str]:
+    config = tomllib.loads(path.read_text(encoding="utf-8"))
+    return {licence_key(url) for url in config["reuse_allowed"]}
+
+
+def draw_diagram(
     directory: Path, heading: str, steps: list[list[str]]
 ) -> tuple[str, float]:
     top = 26
@@ -38,7 +49,7 @@ def _draw_diagram(
     image = "illustration.svg"
     (directory / image).write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_WIDTH} {height}" role="img">'
-        f"<title>{escape(heading)}. {_ILLUSTRATION_LABEL}</title>"
+        f"<title>{escape(heading)}. {ILLUSTRATION_LABEL}</title>"
         f'<g font-family="system-ui, sans-serif" fill="#172033">{"".join(cards)}</g></svg>\n',
         encoding="utf-8",
     )
@@ -54,7 +65,7 @@ def write_review(
     """Write a four-slide deck and a standalone preview from the same figure slide."""
     directory.mkdir(parents=True, exist_ok=True)
     if figure_slide is None:
-        image, aspect_ratio = _draw_diagram(
+        image, aspect_ratio = draw_diagram(
             directory, choice["heading"], choice["steps"]
         )
         figure_slide = {
@@ -65,7 +76,7 @@ def write_review(
         }
     caption = choice["caption"]
     if figure_slide["source"]["type"] == "illustration":
-        caption = f"{_ILLUSTRATION_LABEL}. {caption}"
+        caption = f"{ILLUSTRATION_LABEL}. {caption}"
     figure_slide.update(
         type="figure", number=2, heading=choice["heading"], caption=caption
     )
@@ -84,6 +95,12 @@ def write_review(
                 "originalTitle": paper.title,
                 "authors": paper.authors,
                 "date": paper.published_date,
+                "figure": {
+                    "image": figure_slide["image"],
+                    "aspectRatio": figure_slide["aspectRatio"],
+                    "source": figure_slide["source"],
+                    "alt": choice["caption"],
+                },
             },
             figure_slide,
             {

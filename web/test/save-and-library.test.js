@@ -17,8 +17,12 @@ test("a guest can save a Feed paper by signing in with Google", async () => {
     await page.goto(app.origin);
     const card = page.getByRole("article", { name: title });
     const prompt = page.getByRole("dialog", { name: "Save paper" });
+    const save = card.getByRole("button", { name: "Save paper", exact: true });
     await expect(prompt).toBeHidden();
-    await card.getByRole("button", { name: "Save paper", exact: true }).click();
+    await save.click();
+    await expect(prompt).toHaveCSS("width", "390px");
+    await expect(prompt).toHaveCSS("bottom", "0px");
+    await expect(prompt.getByRole("button", { name: "Close" })).toBeFocused();
     await expect(prompt.getByText(title, { exact: true })).toBeVisible();
     await expect(prompt.getByText("Sign in with Google to save this paper.")).toBeVisible();
     await prompt.getByRole("button", { name: "Continue with Google" }).click();

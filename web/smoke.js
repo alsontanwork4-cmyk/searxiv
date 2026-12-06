@@ -25,7 +25,7 @@ async function checkPage(url, status, heading) {
 try {
   if (!process.env.URL) throw new Error("Usage: make smoke URL=https://your-worker.workers.dev");
   const baseUrl = new URL(process.env.URL);
-  await checkPage(new URL("/", baseUrl), 200, "Cache less and still reuse work");
+  await checkPage(new URL("/", baseUrl), 200, "Selective Caching for Repeated Requests");
   await checkPage(new URL("/missing-address", baseUrl), 404, "Page not found");
   process.stdout.write(`Smoke test passed for ${baseUrl.origin}\n`);
 } catch (error) {

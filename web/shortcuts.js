@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import { googleSignInControl } from "./google-sign-in.js";
+import { readerSheet } from "./reader-sheets.js";
 
 /** @param {import("hono").Context} c @param {boolean} publicContent */
 export const shortcutDialogs = (c, publicContent) => html`
@@ -18,13 +19,11 @@ export const shortcutDialogs = (c, publicContent) => html`
     </dl>
     <form method="dialog"><button autofocus>Close</button></form>
   </dialog>
-  ${publicContent || c.get("guest")?.account ? "" : html`
-    <dialog id="save-paper" aria-labelledby="save-paper-title" aria-describedby="save-paper-message">
-      <h2 id="save-paper-title">Save paper</h2>
-      <p data-save-paper-name></p>
-      <p id="save-paper-message">Sign in with Google to save this paper.</p>
+  ${publicContent || c.get("guest")?.account ? "" : readerSheet("save-paper", "Save paper", html`
+    <p class="sheet-note" data-save-paper-name></p>
+    <p class="sheet-note" id="save-paper-message">Sign in with Google to save this paper.</p>
+    <div class="sheet-note">
       ${googleSignInControl(c, "button-primary", true)}
-      <form method="dialog"><button autofocus>Close</button></form>
-    </dialog>
-  `}
+    </div>
+  `, "save-paper-message")}
 `;

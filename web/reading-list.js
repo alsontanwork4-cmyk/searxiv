@@ -1,4 +1,5 @@
 import { html } from "hono/html";
+import { sheetIcon } from "./reader-sheets.js";
 
 /** @typedef {import("./identity.js").GuestEnv["Bindings"]["DB"]} Database */
 
@@ -6,7 +7,7 @@ import { html } from "hono/html";
 export function saveControl(arxivId) {
   return html`
     <span data-paper-save="${arxivId}">
-      <button type="button" aria-label="Save paper" disabled>Save<span aria-hidden="true" hidden> ✓</span></button>
+      <button type="button" class="sheet-icon-button" aria-label="Save paper" disabled>${sheetIcon("bookmark")}</button>
       <span role="alert"></span>
     </span>
   `;

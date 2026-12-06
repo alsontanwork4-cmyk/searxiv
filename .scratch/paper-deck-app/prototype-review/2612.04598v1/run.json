@@ -1,0 +1,24 @@
+{
+  "arxivId": "2612.04598",
+  "paperVersion": 1,
+  "seconds": {
+    "fetchPaper": 6.83,
+    "writeDeck": 31.031,
+    "attachFigure": 0.001,
+    "checkContract": 0.002,
+    "checkNumbers": 0.01,
+    "writeReviewFiles": 0.002
+  },
+  "status": "ready",
+  "inputTokens": 16084,
+  "outputTokens": 1359,
+  "costUsd": null,
+  "costNote": "Unknown: no price is configured for the writing model.",
+  "title": "AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks",
+  "figureSource": "Illustration",
+  "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+  "numberCheck": {
+    "checked": 39,
+    "unsupported": 12
+  }
+}

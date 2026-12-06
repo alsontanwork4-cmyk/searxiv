@@ -3,13 +3,23 @@ export function initializeShare(deck, progress) {
   const arxivId = deck.getAttribute("data-carousel");
   const paper = deck.getAttribute("data-paper");
   const controls = deck.querySelector("[data-paper-share]");
-  const button = controls?.querySelector("button");
+  const button = controls?.querySelector("button[data-show-sheet]");
+  const copy = controls?.querySelector("button[data-copy-slide-link]");
+  const share = controls?.querySelector("button[data-native-share]");
+  const slide = controls?.querySelector("[data-share-slide]");
   const status = controls?.querySelector("[role=status]");
-  if (!arxivId || !paper || !button || !status) return;
+  if (!arxivId || !paper || !copy || !slide || !status
+      || !(button instanceof globalThis.HTMLButtonElement)
+      || !(share instanceof globalThis.HTMLButtonElement)) return;
 
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", () => {
+    slide.textContent = `Slide ${progress.value} of ${progress.max}. Links open on this slide.`;
+    status.textContent = "";
+  });
+
+  /** @param {boolean} native */
+  const shareSlide = async (native) => {
     const url = new globalThis.URL(`${paper}/${progress.value}`, globalThis.location.origin).href;
-    const native = typeof navigator.share === "function";
     status.textContent = "";
     try {
       if (native) {
@@ -33,6 +43,10 @@ export function initializeShare(deck, progress) {
         keepalive: true,
       }).catch(() => {});
     }
-  });
+  };
+
+  copy.addEventListener("click", () => { void shareSlide(false); });
+  share.addEventListener("click", () => { void shareSlide(true); });
+  share.disabled = typeof navigator.share !== "function";
   button.hidden = false;
 }

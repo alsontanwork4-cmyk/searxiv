@@ -67,3 +67,12 @@ const cards = document.querySelector("[data-feed-cards]");
 const status = footer?.querySelector("p");
 const retry = footer?.querySelector("button");
 if (footer?.dataset.feedCursor && cards && status && retry) setFeedPageLoader(observeFeed(footer, cards, status, retry));
+
+const filter = document.getElementById("feed-filter");
+const filterForm = filter?.querySelector("form.feed-filter-form");
+if (filter instanceof globalThis.HTMLDialogElement && filterForm instanceof globalThis.HTMLFormElement) {
+  filter.addEventListener("close", () => filterForm.reset());
+  globalThis.addEventListener("pageshow", (event) => {
+    if (event.persisted && filter.open) filter.close();
+  });
+}
