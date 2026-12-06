@@ -90,6 +90,19 @@ test("make deploy stops before provisioning when the Worker secret is missing", 
   assert.deepEqual(cf.calls().map(({ command }) => command), ["secret list --format json"]);
 });
 
+test("make deploy lists the setup command for each missing Google secret", (t) => {
+  const cf = cloudflare({ SEARXIV_TEST_WORKER: "ingest-only" });
+  t.after(cf.close);
+
+  const result = cf.deploy();
+  assert.notEqual(result.status, 0);
+  for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]) {
+    assert.ok(result.stderr.includes(`Missing Worker secret ${name}`));
+    assert.ok(result.stderr.includes(`wrangler secret put ${name} --config web/wrangler.jsonc`));
+  }
+  assert.deepEqual(cf.calls().map(({ command }) => command), ["secret list --format json"]);
+});
+
 test("make deploy gives the secret setup command before the Worker exists", (t) => {
   const cf = cloudflare({ SEARXIV_TEST_WORKER: "absent" });
   t.after(cf.close);

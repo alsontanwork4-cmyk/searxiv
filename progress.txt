@@ -787,3 +787,32 @@ when it is available through the Worker assets binding.
   deck and published https://searxiv.searxiv.workers.dev. A second run changed
   nothing. `make smoke` passed against the live address. A newly registered
   workers.dev name takes a few minutes before its certificate is issued.
+
+## 31 Google sign-in (stories 54, 56, 62)
+
+- Settings and the guest Save paper prompt offer Continue with Google. The
+  Worker uses the authorization-code flow with S256 PKCE, single-use
+  browser-bound state, and an OpenID Connect nonce. It verifies Google's RSA
+  signature, issuer, audience and expiry before opening an account by subject.
+- `web/migrations/0031_google_sign_in.sql`, `web/identity.js`, and
+  `web/account.js` keep the original reader ID on first sign-in. Later devices
+  merge guest activity in one D1 transaction with distinct likes, preserved
+  comment ownership and furthest reading progress. The account keeps its
+  existing Settings and topic choices where they conflict. `web/theme.js`
+  carries the first guest's theme into the account and syncs account changes.
+- Each session uses a 30-day Secure, HttpOnly, host-only cookie and a token
+  hash in D1. Sign-out revokes that browser's session and starts a fresh guest.
+  Future account-only routes can check `c.get("guest").account`.
+- `web/google-sign-in.js` owns the controls and routes.
+  `web/google-oauth.js` implements the Google protocol. `web/deploy.js`
+  checks for both Google Worker secrets before provisioning or deploying.
+  The README covers `web/.dev.vars` and the redirect URI on each origin.
+- `web/test/google-sign-in.test.js` drives HTTP and Chromium against local D1.
+  The fixture intercepts Google authorization through Chrome DevTools and
+  token and key requests through Wrangler's outbound fetch hook. Deploy tests
+  check that each missing secret gets a setup command. `make lint`,
+  `make typecheck`, and `make test` passed.
+- Before the live deploy, register
+  `https://searxiv.searxiv.workers.dev/auth/google/callback` in Google and set
+  `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with Wrangler. Issue 31 is in
+  `done/`.

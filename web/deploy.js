@@ -10,6 +10,7 @@ import { sampleDeckSql } from "./seed.js";
 
 const localConfig = "web/wrangler.jsonc";
 const wrangler = process.env.WRANGLER ?? "./node_modules/.bin/wrangler";
+const requiredSecrets = ["PIPELINE_INGEST_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
 
 /** @typedef {{
  *   name?: string,
@@ -38,7 +39,7 @@ function findDatabase(name) {
 }
 
 /** @param {string | undefined} workerName */
-function requireIngestSecret(workerName) {
+function requireWorkerSecrets(workerName) {
   /** @type {{ name: string, type: string }[]} */
   let secrets;
   try {
@@ -48,9 +49,11 @@ function requireIngestSecret(workerName) {
         !stripVTControlCharacters(error.message).includes(`Worker "${workerName}" not found.`)) throw error;
     secrets = [];
   }
-  if (!secrets.some(({ name, type }) => name === "PIPELINE_INGEST_TOKEN" && type === "secret_text")) {
-    throw new Error(`Missing Worker secret PIPELINE_INGEST_TOKEN. Run:
-  ./node_modules/.bin/wrangler secret put PIPELINE_INGEST_TOKEN --config ${localConfig}`);
+  const configured = new Set(secrets.filter(({ type }) => type === "secret_text").map(({ name }) => name));
+  const missing = requiredSecrets.filter((name) => !configured.has(name));
+  if (missing.length) {
+    throw new Error(missing.map((name) => `Missing Worker secret ${name}. Run:
+  ./node_modules/.bin/wrangler secret put ${name} --config ${localConfig}`).join("\n"));
   }
 }
 
@@ -68,7 +71,7 @@ function deploy() {
     throw new Error("Wrangler must configure the DB and PREVIEW_IMAGES bindings.");
   }
 
-  requireIngestSecret(rawConfig.name);
+  requireWorkerSecrets(rawConfig.name);
   let hostedDatabase = findDatabase(database.database_name);
   if (!hostedDatabase) {
     run(["d1", "create", database.database_name, "--update-config=false"]);

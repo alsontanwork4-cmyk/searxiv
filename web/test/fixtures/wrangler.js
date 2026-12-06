@@ -24,15 +24,19 @@ const alreadyRan = (/** @type {string} */ prefix) =>
   previousCalls.some((call) => call.command.startsWith(prefix));
 
 switch (command) {
-  case "secret list --format json":
+  case "secret list --format json": {
     if (process.env.SEARXIV_TEST_WORKER === "absent") {
       process.stderr.write('Worker "searxiv" not found.\nIf this is a new Worker, run `wrangler deploy` first to create it.\n');
       process.exit(1);
     }
+    const names = process.env.SEARXIV_TEST_WORKER === "ingest-only"
+      ? ["PIPELINE_INGEST_TOKEN"]
+      : ["PIPELINE_INGEST_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
     process.stdout.write(JSON.stringify(process.env.SEARXIV_TEST_WORKER === "empty"
       ? []
-      : [{ name: "PIPELINE_INGEST_TOKEN", type: "secret_text" }]));
+      : names.map((name) => ({ name, type: "secret_text" }))));
     break;
+  }
   case "d1 list --json":
     process.stdout.write(JSON.stringify(alreadyRan("d1 create ") ? [{
       name: "searxiv",
