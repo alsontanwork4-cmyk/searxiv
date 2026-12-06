@@ -5,4 +5,8 @@ requires-python = ">=3.13"
 dependencies = ["jsonschema==4.26.0"]
 
 [dependency-groups]
-dev = ["ruff", "ty"]
+dev = [
+    "ruff",
+    "sqlfluff>=4.6.0",
+    "ty",
+]
