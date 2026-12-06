@@ -1,5 +1,4 @@
 const help = /** @type {HTMLDialogElement | null} */ (document.getElementById("keyboard-shortcuts"));
-const helpButton = document.querySelector("button[data-show-shortcuts]");
 const savePrompt = /** @type {HTMLDialogElement | null} */ (document.getElementById("save-paper"));
 const savePaperName = savePrompt?.querySelector("[data-save-paper-name]");
 const cards = document.querySelector("[data-feed-cards]");
@@ -25,9 +24,12 @@ export function setFeedPageLoader(load) {
   loadFeedPage = load;
 }
 
-if (help && helpButton instanceof globalThis.HTMLButtonElement) {
-  helpButton.addEventListener("click", () => help.showModal());
-  helpButton.hidden = false;
+if (help) {
+  for (const button of document.querySelectorAll("button[data-show-shortcuts]")) {
+    if (!(button instanceof globalThis.HTMLButtonElement)) continue;
+    button.addEventListener("click", () => help.showModal());
+    button.hidden = false;
+  }
 }
 
 /** @param {Element | null} focus */
