@@ -1,6 +1,8 @@
 .DS_Store
 .claude/worktrees/
+.claude/cache/
 ralph/logs/
+.ralph-commit-message
 .venv/
 __pycache__/
 .ruff_cache/

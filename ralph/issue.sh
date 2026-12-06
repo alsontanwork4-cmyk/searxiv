@@ -21,18 +21,28 @@ if [ ! -d "$wt" ]; then
 fi
 
 mkdir -p ralph/logs
-in_wt="$(ls "$wt/$issues/$nn"-*.md "$wt/$issues/done/$nn"-*.md 2>/dev/null | head -1)"
+in_wt="$(ls "$wt/$issues/$nn"-*.md "$wt/$issues/done/$nn"-*.md 2>/dev/null | head -1 || true)"
+[ -n "$in_wt" ] || { echo "no issue file for $nn in the worktree"; exit 1; }
 commits="$(git -C "$wt" log -n 10 --format='%h %ad %s' --date=short)"
 prompt="$(cat ralph/prompt.md)"
+
+# Codex runs sandboxed: it may write only to this issue's worktree, the repository's git
+# directory (needed to commit from a worktree) and a shared download cache.
+cache="$root/.claude/cache"
+mkdir -p "$cache/npm" "$cache/uv" "$cache/playwright" "$cache/bun"
+export npm_config_cache="$cache/npm" UV_CACHE_DIR="$cache/uv" \
+  PLAYWRIGHT_BROWSERS_PATH="$cache/playwright" BUN_INSTALL_CACHE_DIR="$cache/bun"
 
 timeout -k 30 "${RALPH_TIMEOUT:-7200}" codex exec \
   -m "${RALPH_MODEL:-gpt-6.2-sol}" \
   -c 'model_reasoning_effort="high"' \
   -c 'service_tier="fast"' \
-  -c 'approval_policy="never"' \
-  --sandbox danger-full-access \
+  --sandbox workspace-write \
+  -c 'sandbox_workspace_write.network_access=true' \
+  --add-dir "$root/.git" \
+  --add-dir "$cache" \
   -C "$wt" \
-  -o "ralph/logs/$slug.last.md" \
+  -o "$root/ralph/logs/$slug.last.md" \
   "ISSUE FILE: ${in_wt#"$wt"/}
 
 $(cat "$in_wt")
@@ -43,6 +53,19 @@ ${note:+NOTE FROM THE ORCHESTRATOR FOR THIS PASS: $note
 $commits
 
 $prompt" > "ralph/logs/$slug.log" 2>&1 || echo "codex exited with $? for issue $nn" >> "ralph/logs/$slug.log"
+
+# Codex cannot write git's data from inside its sandbox, so the commit is made here.
+msg="$wt/.ralph-commit-message"
+if [ -f "$msg" ]; then
+  body="$(cat "$msg")"; rm -f "$msg"
+  if [ -n "$(git -C "$wt" status --porcelain)" ]; then
+    git -C "$wt" add -A
+    git -C "$wt" commit -q -m "$body"
+    echo "committed $(git -C "$wt" rev-parse --short HEAD) on $branch"
+  fi
+elif [ -n "$(git -C "$wt" status --porcelain)" ]; then
+  echo "WARNING: changes left in the worktree with no commit message; nothing committed"
+fi
 
 echo "=== issue $nn ($slug) pass finished"
 tail -c 1500 "ralph/logs/$slug.last.md" 2>/dev/null || echo "(no final message; see ralph/logs/$slug.log)"
