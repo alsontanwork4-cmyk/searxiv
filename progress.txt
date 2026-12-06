@@ -719,3 +719,32 @@ when it is available through the Worker assets binding.
   keyboard and scroll interaction. The existing tests from both sides remain.
 - Issue 23 is already in `done/`. Verify with `make lint`, `make typecheck`, and
   two runs of `make test`. The orchestrator stages and commits the merge.
+
+## 04 First deploy (stories 73, 102)
+
+- `make deploy` runs `web/deploy.js`. It checks the Worker secret store,
+  finds or creates the named D1 database and bound preview-image R2 bucket,
+  applies pending D1 migrations, seeds the sample deck, and prints Wrangler's
+  public workers.dev address. A temporary config carries the hosted database
+  ID. `web/seed.js` shares the conflict-safe sample SQL with local development.
+- `make smoke URL="$SEARXIV_URL"` runs `web/smoke.js`. It checks the seeded
+  Feed and not-found response, including hardening headers on both.
+  `web/test/first-deploy.test.js` records the Wrangler calls and runs the seed
+  and migrations against temporary local D1 on both deploy attempts.
+  `web/test/smoke.test.js` runs the smoke command against the local Worker.
+- Commands run include `make setup`, `node --test web/test/first-deploy.test.js web/test/smoke.test.js`,
+  `make lint`, `make typecheck`, and `make test`. The first full test run hit
+  a timeout in the existing Feed figure browser test. The full rerun passed
+  all 10 contract tests and 156 Node tests.
+- Live release remains pending. This pass had no authorization to create
+  Cloudflare resources or deploy. The orchestrator should export
+  `CLOUDFLARE_ACCOUNT_ID` and the authenticated `XDG_CONFIG_HOME`, then run
+  `make setup`, `./node_modules/.bin/wrangler secret put PIPELINE_INGEST_TOKEN --config web/wrangler.jsonc`,
+  and `make deploy`. Set `SEARXIV_URL` to the printed public address and run
+  `make smoke URL="$SEARXIV_URL"`. The Cloudflare deployment section in
+  `README.md` records the one-time account setup.
+- Live release done by the orchestrator on 2026-12-06: `make deploy` created the
+  hosted D1 database and R2 bucket, applied 11 migrations, seeded the sample
+  deck and published https://searxiv.searxiv.workers.dev. A second run changed
+  nothing. `make smoke` passed against the live address. A newly registered
+  workers.dev name takes a few minutes before its certificate is issued.

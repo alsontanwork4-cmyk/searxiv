@@ -10,6 +10,7 @@ node_modules/
 .npm-cache/
 .playwright/
 .wrangler/
+/web/.wrangler-deploy-*.json
 /web/.dev.vars*
 .env
 .env.*
