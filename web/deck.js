@@ -127,7 +127,8 @@ export function renderDeck(paper, paperHref, deck = JSON.parse(paper.content)) {
   const { slides } = deck;
   const total = slides.length;
   return html`
-    <section data-carousel aria-label="${paper.title}" aria-roledescription="carousel">
+    <section data-carousel data-paper="/p/${encodeURIComponent(paper.arxivId)}"
+      aria-label="${paper.title}" aria-roledescription="carousel">
       <progress aria-label="Deck progress" value="1" max="${total}"></progress>
       <div data-slide-controls hidden>
         <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="true">←</button>
@@ -141,6 +142,7 @@ export function renderDeck(paper, paperHref, deck = JSON.parse(paper.content)) {
         </div>
       `)}
       <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
+      <p role="status" data-offline-deck></p>
     </section>
   `;
 }

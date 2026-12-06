@@ -4,6 +4,7 @@
   "main": "app.js",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
+  "version_metadata": { "binding": "APP_VERSION" },
   "assets": { "directory": "./public" },
   "d1_databases": [
     {

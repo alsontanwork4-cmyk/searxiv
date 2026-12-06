@@ -19,13 +19,21 @@ let worker;
 export function useLocalApp(options) {
   before(() => startLocalApp(options));
   after(stopLocalApp);
+  return async (/** @type {LocalAppOptions["seed"]} */ seed) => {
+    const port = new globalThis.URL(baseUrl).port;
+    await stopWorker();
+    seed?.(stateDirectory);
+    await startLocalApp(options, port);
+  };
 }
 
 /** @param {LocalAppOptions} [options] */
-async function startLocalApp({ seed, vars } = {}) {
-  stateDirectory = await mkdtemp(join(tmpdir(), "searxiv-test-"));
-  execFileSync(process.execPath, ["web/seed-local.js", stateDirectory]);
-  seed?.(stateDirectory);
+async function startLocalApp({ seed, vars } = {}, port = "0") {
+  if (!stateDirectory) {
+    stateDirectory = await mkdtemp(join(tmpdir(), "searxiv-test-"));
+    execFileSync(process.execPath, ["web/seed-local.js", stateDirectory]);
+    seed?.(stateDirectory);
+  }
   const envArgs = [];
   if (vars) {
     const envFile = join(stateDirectory, "test.env");
@@ -34,7 +42,7 @@ async function startLocalApp({ seed, vars } = {}) {
   }
   const child = fork("node_modules/wrangler/bin/wrangler.js", [
     "dev", "--config", "web/wrangler.jsonc", "--local", ...envArgs,
-    "--ip", "127.0.0.1", "--port", "0", "--inspector-port", "0", "--persist-to", stateDirectory,
+    "--ip", "127.0.0.1", "--port", port, "--inspector-port", "0", "--persist-to", stateDirectory,
   ], {
     env: {
       ...process.env,
@@ -73,12 +81,16 @@ async function startLocalApp({ seed, vars } = {}) {
   });
 }
 
-async function stopLocalApp() {
+async function stopWorker() {
   if (worker?.pid && worker.exitCode === null && worker.signalCode === null) {
     const exited = once(worker, "exit");
     worker.kill();
     await exited;
   }
+}
+
+async function stopLocalApp() {
+  await stopWorker();
   if (stateDirectory) await rm(stateDirectory, { recursive: true, force: true });
 }
 
@@ -91,7 +103,8 @@ export async function withBrowserPage(read, options) {
   const args = process.platform === "darwin" ? ["--single-process", "--in-process-gpu"] : [];
   const browser = await chromium.launch({ args });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    const page = await context.newPage();
     page.setDefaultTimeout(3_000);
     await read(page);
   } finally {

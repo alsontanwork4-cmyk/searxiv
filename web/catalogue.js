@@ -48,11 +48,18 @@ export function renderCard(paper) {
   `;
 }
 
+/**
+ * @param {CatalogueEnv["Bindings"]["DB"]} db
+ * @param {string} arxivId
+ * @returns {Promise<StoredDeck | null>}
+ */
+export function readPublishedDeck(db, arxivId) {
+  return db.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`).bind(arxivId).first();
+}
+
 catalogueRoutes.get("/p/:arxivId", async (c) => {
   /** @type {StoredDeck | null} */
-  const deck = await c.env.DB.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`)
-    .bind(c.req.param("arxivId"))
-    .first();
+  const deck = await readPublishedDeck(c.env.DB, c.req.param("arxivId"));
   if (!deck) return c.notFound();
 
   return page(c, deck.title, renderDeck(deck), { head: carouselAssets });

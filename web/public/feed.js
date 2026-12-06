@@ -31,7 +31,9 @@ function observeFeed(footer, cards, status, retry) {
       cards.append(fragment.content);
       cursor = next.nextCursor ?? undefined;
     } catch {
-      status.textContent = "Could not load more papers.";
+      status.textContent = navigator.onLine
+        ? "Could not load more papers."
+        : "Could not load more papers. You're offline. Reconnect to try again.";
       retry.hidden = false;
       return;
     }

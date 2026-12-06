@@ -1,0 +1,161 @@
+const worker = /** @type {ServiceWorkerGlobalScope & { searxivRelease: string }} */ (/** @type {unknown} */ (globalThis));
+const cachePrefix = "searxiv-offline-";
+const cacheName = cachePrefix + worker.searxivRelease;
+const shell = [
+  "/shell.css", "/carousel.css", "/rich-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
+];
+const paperPath = /^\/p\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?%2f\d{7})$/i;
+const recentDeckLimit = 10;
+let pendingSave = Promise.resolve(false);
+
+/** @param {string} path */
+function publicRequest(path) {
+  return new Request(path, { credentials: "omit", redirect: "error", cache: "no-store" });
+}
+
+async function previousCaches() {
+  return (await caches.keys()).filter((name) => name.startsWith(cachePrefix) && name !== cacheName);
+}
+
+async function installOfflineReader() {
+  const previousName = (await previousCaches()).at(-1);
+  const files = await Promise.all(shell.map((path) => fetch(publicRequest(path))));
+  if (!files.every(allowsOfflineCopy)) throw new Error("The offline reader needs public shell assets.");
+
+  const cache = await caches.open(cacheName);
+  try {
+    await Promise.all(shell.map((path, index) => cache.put(path, files[index])));
+    if (!previousName) return;
+    const previous = await caches.open(previousName);
+    for (const path of (await cachedPaths(previous)).filter((path) => paperPath.test(path))) {
+      await rememberDeck(cache, path);
+    }
+  } catch (error) {
+    await caches.delete(cacheName);
+    throw error;
+  }
+}
+
+async function activateOfflineReader() {
+  await Promise.all((await previousCaches()).map((name) => caches.delete(name)));
+  await worker.clients.claim();
+}
+
+worker.addEventListener("install", (event) => event.waitUntil(installOfflineReader()));
+worker.addEventListener("activate", (event) => event.waitUntil(activateOfflineReader()));
+
+/** @param {Response} response */
+function allowsOfflineCopy(response) {
+  const policy = response.headers.get("Cache-Control") ?? "";
+  return response.status === 200 && /\bpublic\b/i.test(policy) && !/\b(?:private|no-store)\b/i.test(policy);
+}
+
+/** @param {Response} [response] */
+function figurePaths(response) {
+  return /** @type {string[]} */ (JSON.parse(response?.headers.get("X-Searxiv-Deck-Figures") ?? "[]"));
+}
+
+/** @param {Cache} cache */
+async function cachedPaths(cache) {
+  return (await cache.keys()).map(({ url }) => new URL(url).pathname);
+}
+
+/** @param {Cache} cache */
+async function trimRecentDecks(cache) {
+  const paths = await cachedPaths(cache);
+  const papers = paths.filter((path) => paperPath.test(path));
+  const kept = await Promise.all(papers.slice(-recentDeckLimit).map((path) => cache.match(path)));
+  const usedFigures = new Set(kept.flatMap(figurePaths));
+  const removed = [
+    ...papers.slice(0, -recentDeckLimit),
+    ...paths.filter((path) => path.startsWith("/figures/") && !usedFigures.has(path)),
+  ];
+  await Promise.all(removed.map((path) => cache.delete(path)));
+}
+
+/** @param {Cache} cache @param {string} paper */
+async function rememberDeck(cache, paper) {
+  const response = await fetch(publicRequest(`/offline/decks${paper.slice(2)}`));
+  if (!response.headers.has("X-Searxiv-Deck-Title") || !allowsOfflineCopy(response)) return false;
+
+  const figures = figurePaths(response);
+  const images = await Promise.all(figures.map((path) => fetch(publicRequest(path))));
+  if (images.some((image) => !allowsOfflineCopy(image) || !image.headers.get("Content-Type")?.startsWith("image/"))) {
+    return false;
+  }
+  try {
+    for (const [index, path] of figures.entries()) await cache.put(path, images[index]);
+    await cache.put(paper, response);
+  } finally {
+    await trimRecentDecks(cache);
+  }
+  return true;
+}
+
+worker.addEventListener("message", (event) => {
+  const { paper } = event.data ?? {};
+  if (typeof paper !== "string" || !paperPath.test(paper)) return;
+  pendingSave = pendingSave.then(async () => rememberDeck(await caches.open(cacheName), paper)).catch(() => false);
+  event.waitUntil(pendingSave.then((saved) => event.ports[0]?.postMessage(saved)));
+});
+
+/** @param {string} value */
+function escapeHtml(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+/** @param {Cache} cache @param {boolean} home */
+async function offlineHome(cache, home) {
+  const links = [];
+  for (const path of (await cachedPaths(cache)).reverse()) {
+    if (!paperPath.test(path)) continue;
+    const title = (await cache.match(path))?.headers.get("X-Searxiv-Deck-Title");
+    if (title) links.push(`<li><a href="${path}">${escapeHtml(decodeURIComponent(title))}</a></li>`);
+  }
+  return new Response(`<!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Offline · searxiv</title>
+        <link rel="stylesheet" href="/shell.css">
+      </head>
+      <body class="offline-page">
+        <header><a href="/">searxiv</a></header>
+        <main id="main-content">
+          <h1>You're offline</h1>
+          ${home ? "" : "<p>This page needs a connection. Reconnect and try again.</p>"}
+          <h2>Recent decks</h2>
+          ${links.length ? `<ul>${links.join("")}</ul>` : "<p>No decks available offline yet.</p>"}
+        </main>
+      </body>
+    </html>`, {
+    status: home ? 200 : 503,
+    headers: {
+      "Content-Type": "text/html; charset=UTF-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+
+worker.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const { origin, pathname } = new URL(request.url);
+  if (origin !== worker.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(async () => {
+      const cache = await caches.open(cacheName);
+      const reading = request.method === "GET";
+      return (reading && paperPath.test(pathname) && await cache.match(pathname))
+        || offlineHome(cache, reading && pathname === "/");
+    }));
+  } else if (request.method === "GET" &&
+      (shell.includes(pathname) || (request.destination === "image" && pathname.startsWith("/figures/")))) {
+    event.respondWith(fetch(request).catch(async () => {
+      const cache = await caches.open(cacheName);
+      return (await cache.match(request)) ?? Response.error();
+    }));
+  }
+});

@@ -56,6 +56,28 @@ body > aside {
   display: none;
 }
 
+.offline-page > main {
+  grid-column: 1 / -1;
+}
+
+[data-offline-deck]:empty {
+  margin: 0;
+}
+
+[data-offline-feedback] {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  margin: 0;
+  background: Canvas;
+  text-align: center;
+}
+
+[data-offline-feedback]:not(:empty) {
+  padding: 0.5rem;
+  border-block-end: 1px solid GrayText;
+}
+
 .primary-nav {
   position: fixed;
   z-index: 1;

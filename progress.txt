@@ -228,3 +228,26 @@ and wide slide content and open figure dialogs can handle their own input.
   adds a Chromium regression for opening a figure on a later card, closing it
   with Escape, and restoring focus without advancing either card.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.
+
+## 24 Offline and install
+
+The browser can install searxiv with its own home screen icon (story 72). The offline
+home lists the last ten public decks viewed on a paper page or in the Feed. Readers can
+turn slides and zoom figures offline. Feed paging, unavailable pages, Settings writes
+and external paper links explain when they need a connection.
+
+- `web/offline.js` serves cookie-free snapshots from the published catalogue before
+  guest identity. The service worker in `web/public/offline-worker.js` stores public
+  snapshots, their same-origin `/figures/` images and public reader assets. Settings,
+  guest profiles and the reader's theme stay outside the offline cache.
+- `web/public/offline.js` observes visible carousels and gives feedback for offline
+  actions. `web/reader-shell.js` links the manifest and icons, and the Feed reports
+  connection loss through its existing status line.
+- Wrangler's `APP_VERSION` metadata automatically versions the service worker cache.
+  A release refreshes recent snapshots from the published catalogue before activation,
+  then removes the previous cache once old tabs close. Keep any future offline figures
+  on a same-origin public route under `/figures/`.
+- `web/test/offline.test.js` verifies installability, offline reading and zoom, retention,
+  network feedback, guest privacy and a version change through HTTP and Chromium.
+  `web/test/local-app.js` can restart the local Worker on its original dynamic port.
+  The service worker has a separate TypeScript project for browser worker globals.
