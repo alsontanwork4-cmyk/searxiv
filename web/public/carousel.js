@@ -1,3 +1,11 @@
+import "./figure-zoom.js";
+
+/** @param {Element | null} target */
+function canScrollSideways(target) {
+  const region = target?.closest("[data-slide-scroll]");
+  return region && region.scrollWidth > region.clientWidth;
+}
+
 const decks = document.querySelectorAll("[data-carousel]");
 for (const deck of decks) {
   const slides = /** @type {NodeListOf<HTMLDivElement>} */ (deck.querySelectorAll("[data-slide]"));
@@ -35,7 +43,8 @@ for (const deck of decks) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const focus = document.activeElement;
     if (!deck.contains(focus) && !(decks.length === 1 && focus === document.body)) return;
-    if (focus?.closest("input, textarea, select, [contenteditable]")) return;
+    if (focus?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
+    if (canScrollSideways(focus)) return;
 
     event.preventDefault();
     move(event.key === "ArrowLeft" ? -1 : 1);
@@ -45,7 +54,9 @@ for (const deck of decks) {
     /** @type {{id: number, x: number, y: number} | undefined} */
     let swipeStart;
     slide.addEventListener("pointerdown", (event) => {
-      if (!event.isPrimary || event.pointerType === "mouse") return;
+      const target = /** @type {Element | null} */ (event.target);
+      if (!event.isPrimary || event.pointerType === "mouse" || target?.closest("dialog[open]")) return;
+      if (canScrollSideways(target)) return;
       swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
     });
     slide.addEventListener("pointercancel", (event) => {
