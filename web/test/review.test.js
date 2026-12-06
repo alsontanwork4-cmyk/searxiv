@@ -1,0 +1,266 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import sampleDeck from "../../contract/samples/valid-all-slide-types.json" with { type: "json" };
+import { startGoogleApp } from "./fixtures/google.js";
+import { expect, expectBrowserState, withBrowserPage } from "./local-app.js";
+
+const reviewerEmail = "reviewer@example.com";
+const pipelineToken = "review-test-pipeline-token";
+/** @type {Awaited<ReturnType<typeof startGoogleApp>>} */
+let app;
+before(async () => {
+  app = await startGoogleApp({
+    REVIEWER_EMAIL_ALLOWLIST: "  Reviewer@Example.com, second-reviewer@example.com  ",
+    PIPELINE_INGEST_TOKEN: pipelineToken,
+  });
+});
+after(async () => { await app?.close(); });
+
+/** @param {Response} response @param {string} name */
+function responseCookie(response, name) {
+  const cookie = response.headers.getSetCookie().find((value) => value.startsWith(`${name}=`));
+  assert.ok(cookie, `expected a ${name} cookie`);
+  return cookie.split(";")[0];
+}
+
+/** @param {string} path @param {RequestInit} [options] @param {string} [origin] */
+function request(path, options, origin = app.origin) {
+  return fetch(new globalThis.URL(path, origin), { redirect: "manual", ...options });
+}
+
+/** @param {object} claims @param {typeof app} [target] */
+async function signIn(claims, target = app) {
+  const { origin } = target;
+  const cookie = responseCookie(await request("/api/me", {}, origin), "__Host-searxiv-guest");
+  const start = await request("/auth/google", {
+    method: "POST", headers: { cookie, origin, "sec-fetch-site": "same-origin" },
+  }, origin);
+  assert.equal(start.status, 303);
+  const location = start.headers.get("location");
+  assert.ok(location);
+  const callback = target.authorize(location, { claims });
+  const response = await fetch(callback, { redirect: "manual", headers: { cookie } });
+  assert.equal(response.status, 303);
+  return responseCookie(response, "__Host-searxiv-session");
+}
+
+/** @param {string} arxivId @param {string} title @param {{ paperVersion?: number } & Record<string, unknown>} [options] */
+async function submitDeck(arxivId, title, { paperVersion = 2, ...submission } = {}) {
+  const deck = { ...sampleDeck, arxivId, paperVersion,
+    slides: [{ ...sampleDeck.slides[0], originalTitle: title }, ...sampleDeck.slides.slice(1)] };
+  const response = await request("/api/ingest/decks", {
+    method: "POST", headers: { authorization: `Bearer ${pipelineToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ deck, evidence: [], costUsdMicros: 0, ...submission }),
+  });
+  assert.equal(response.status, 201, await response.text());
+}
+
+/** @param {import("playwright").Page} page @param {string} cookie */
+async function useSession(page, cookie) {
+  const [name, value] = cookie.split("=");
+  const url = new globalThis.URL(app.origin);
+  await page.context().addCookies([{ name, value, domain: url.hostname, path: "/", secure: true, httpOnly: true, sameSite: "Lax" }]);
+}
+
+test("review pages and routes are only available to signed-in accounts with an allow-listed, verified email", async () => {
+  const other = await signIn({ sub: "other", email: "other@example.com", email_verified: true });
+  const unverified = await signIn({ sub: "unverified", email: reviewerEmail, email_verified: false });
+  const reviewer = await signIn({ sub: "reviewer", email: reviewerEmail, email_verified: true });
+  for (const cookie of ["", other, unverified]) {
+    for (const path of ["/review", "/review/2612.00001/1", "/api/review/decks", "/api/review/decks/2612.00001/1"]) {
+      const response = await request(path, { headers: { cookie } });
+      assert.equal(response.status, 404, path);
+      assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    }
+  }
+  const queue = await request("/api/review/decks", { headers: { cookie: reviewer } });
+  assert.equal(queue.status, 200);
+  assert.match(queue.headers.get("cache-control") ?? "", /no-store/);
+
+  await withBrowserPage(async (page) => {
+    await page.goto(app.origin);
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(page.locator('a[href^="/review"]')).toHaveCount(0);
+    await page.goto(`${app.origin}/review`);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+
+  await signIn({ sub: "reviewer", email: reviewerEmail });
+  assert.equal((await request("/api/review/decks", { headers: { cookie: reviewer } })).status, 404);
+});
+
+test("the review queue shows only decks awaiting approval, oldest submission first", async () => {
+  await submitDeck("2612.05802", "First deck submitted");
+  await submitDeck("2612.05801", "Second deck submitted");
+  const cookie = await signIn({ sub: "queue-reviewer", email: reviewerEmail, email_verified: true });
+  const response = await request("/api/review/decks", { headers: { cookie } });
+  assert.equal(response.status, 200);
+  const { decks } = await response.json();
+  assert.deepEqual(decks.map((/** @type {{ title: string }} */ deck) => deck.title),
+    ["First deck submitted", "Second deck submitted"]);
+
+  await withBrowserPage(async (page) => {
+    await useSession(page, cookie);
+    await page.goto(`${app.origin}/review`);
+    await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
+    const entries = page.getByRole("list", { name: "Decks awaiting approval" }).getByRole("link");
+    await expect(entries).toHaveText(["First deck submitted", "Second deck submitted"]);
+    await expect(entries.first()).toHaveAttribute("href", "/review/2612.05802/2");
+  });
+});
+
+test("the deck preview sits beside its paper and puts suspicious numbers before supported passages", async () => {
+  const arxivId = "2612.05803";
+  const title = "Review the cache benchmark";
+  const abstract = "We replayed a workload with repeated requests to evaluate cache latency.";
+  const passage = "Median latency was 40 ms before selective caching and 30 ms afterward.";
+  await submitDeck(arxivId, title, {
+    paperMetadata: { abstract, primaryTopic: "Efficient inference" },
+    evidence: [
+      { path: "/slides/0/heroStat/value", value: "25%", status: "supported", passage },
+      { path: "/slides/5/rows/1/delta", value: "−25%", status: "suspicious", passage: null },
+      { path: "/slides/5/rows/0/values/0", passage: "The baseline median latency was 40 ms." },
+    ],
+  });
+  const cookie = await signIn({ sub: "evidence-reviewer", email: reviewerEmail, email_verified: true });
+  const response = await request(`/api/review/decks/${arxivId}/2`, { headers: { cookie } });
+  assert.equal(response.status, 200);
+  const detail = await response.json();
+  assert.equal(detail.paper.abstract, abstract);
+  assert.equal(detail.evidence[0].status, "suspicious");
+  assert.equal(detail.evidence[1].passage, passage);
+
+  await withBrowserPage(async (page) => {
+    await useSession(page, cookie);
+    await page.goto(`${app.origin}/review`);
+    await page.getByRole("link", { name: title }).click();
+    await expect(page).toHaveURL(`${app.origin}/review/${arxivId}/2`);
+    const preview = page.getByRole("region", { name: "Deck preview" });
+    const source = page.getByRole("region", { name: "Paper source" });
+    await expect(preview.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
+    await expect(source.getByText(abstract)).toBeVisible();
+    await expect(source.getByRole("link", { name: "Read on arXiv" })).toHaveAttribute("href", `https://arxiv.org/abs/${arxivId}v2`);
+    await expectBrowserState(async () => {
+      const deckPosition = await preview.boundingBox();
+      const paperPosition = await source.boundingBox();
+      assert.ok(deckPosition && paperPosition && deckPosition.x + deckPosition.width <= paperPosition.x);
+    });
+
+    const evidence = page.getByRole("list", { name: "Number evidence" }).getByRole("listitem");
+    await expect(evidence).toHaveCount(3);
+    await expect(evidence.nth(0)).toContainText("−25%");
+    await expect(evidence.nth(0)).toContainText("Suspicious");
+    await expect(evidence.nth(0)).toContainText("No matching passage found.");
+    await expect(evidence.nth(1)).toContainText(passage);
+    await expect(evidence.nth(2).getByText("40", { exact: true })).toBeVisible();
+    await expect(evidence.nth(2)).toContainText("The baseline median latency was 40 ms.");
+    await evidence.first().getByRole("link", { name: "Slide 6" }).click();
+    await expect(preview.getByRole("heading", { name: "Latency on repeated requests" })).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Like", exact: true })).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectBrowserState(async () => {
+      const deckPosition = await preview.boundingBox();
+      const paperPosition = await source.boundingBox();
+      assert.ok(deckPosition && paperPosition && deckPosition.y + deckPosition.height <= paperPosition.y);
+      assert.ok(paperPosition.x >= 0 && paperPosition.x + paperPosition.width <= 390);
+    });
+  });
+});
+
+test("only an explicit reviewer approval publishes the deck and records who approved it and when", async () => {
+  const arxivId = "2612.05804";
+  const title = "A deck ready for readers";
+  const passage = "This passage belongs in the review record only.";
+  const detailPath = `/review/${arxivId}/2`;
+  const apiPath = `/api/review/decks/${arxivId}/2`;
+  await submitDeck(arxivId, title, { evidence: [{ path: "/slides/0/heroStat/value", passage }] });
+  assert.equal((await request(`/p/${arxivId}`)).status, 404);
+  const feedBefore = await request("/api/feed?sort=newest");
+  assert.ok(!(await feedBefore.text()).includes(title));
+
+  const reviewer = await signIn({ sub: "approving-reviewer", email: reviewerEmail, email_verified: true });
+  const other = await signIn({ sub: "non-approving-reader", email: "other@example.com", email_verified: true });
+  const profile = await (await request("/api/me", { headers: { cookie: reviewer } })).json();
+  const sameOrigin = { origin: app.origin, "sec-fetch-site": "same-origin" };
+  const unauthorized = await request(`${apiPath}/approve`, { method: "POST", headers: { ...sameOrigin, cookie: other } });
+  assert.equal(unauthorized.status, 404);
+  const crossOrigin = await request(`${apiPath}/approve`, {
+    method: "POST", headers: { origin: "https://example.com", "sec-fetch-site": "cross-site", cookie: reviewer },
+  });
+  assert.equal(crossOrigin.status, 403);
+  assert.equal((await request(`${detailPath}/approve`, { headers: { cookie: reviewer } })).status, 404);
+  assert.equal((await request(`/p/${arxivId}`)).status, 404);
+
+  const before = Date.now();
+  await withBrowserPage(async (page) => {
+    await useSession(page, reviewer);
+    await page.goto(`${app.origin}${detailPath}`);
+    await page.getByRole("button", { name: "Approve and publish" }).click();
+    await expect(page.getByRole("status").getByText("Deck published.")).toBeVisible();
+    await page.getByRole("link", { name: "Back to the review queue" }).click();
+    await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
+    await expect(page.getByRole("link", { name: title })).toHaveCount(0);
+    await page.goto(`${app.origin}/?sort=newest`);
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
+  });
+  const after = Date.now();
+
+  const { state, approval } = await (await request(apiPath, { headers: { cookie: reviewer } })).json();
+  assert.equal(state, "published");
+  assert.equal(approval.reviewerId, profile.id);
+  assert.ok(Date.parse(approval.approvedAt) >= before && Date.parse(approval.approvedAt) <= after);
+  const retry = await request(`${apiPath}/approve`, { method: "POST", headers: { ...sameOrigin, cookie: reviewer } });
+  assert.equal(retry.status, 409);
+  assert.deepEqual((await (await request(apiPath, { headers: { cookie: reviewer } })).json()).approval, approval);
+
+  const feedAfter = await (await request("/api/feed?sort=newest")).text();
+  assert.ok(feedAfter.includes(title));
+  assert.ok(!feedAfter.includes(passage));
+  const paper = await request(`/p/${arxivId}`);
+  assert.equal(paper.status, 200);
+  assert.ok(!(await paper.text()).includes(passage));
+});
+
+test("concurrent reviewers approve a paper version once while its next version stays in the queue", async () => {
+  const arxivId = "cs/0601001";
+  const id = "cs%2F0601001";
+  await submitDeck(arxivId, "First review of a legacy paper", { paperVersion: 1 });
+  await submitDeck(arxivId, "New draft of a legacy paper");
+  const reviewers = await Promise.all([
+    signIn({ sub: "version-reviewer-one", email: reviewerEmail, email_verified: true }),
+    signIn({ sub: "version-reviewer-two", email: "second-reviewer@example.com", email_verified: true }),
+  ]);
+  const apiPath = `/api/review/decks/${id}/1`;
+  const attempts = await Promise.all(reviewers.map((cookie) => request(`${apiPath}/approve`, {
+    method: "POST", headers: { cookie, origin: app.origin, "sec-fetch-site": "same-origin" },
+  })));
+  assert.deepEqual(attempts.map((response) => response.status).sort(), [200, 409]);
+  const winner = attempts.findIndex((response) => response.status === 200);
+  const headers = { cookie: reviewers[winner] };
+  const profile = await (await request("/api/me", { headers })).json();
+  const { approval } = await attempts[winner].json();
+  assert.equal(approval.reviewerId, profile.id);
+  const published = await (await request(apiPath, { headers })).json();
+  assert.deepEqual(published.approval, approval);
+  assert.equal(published.paper.sourceUrl, "https://arxiv.org/abs/cs/0601001v1");
+  const pending = await (await request(`/api/review/decks/${id}/2`, { headers })).json();
+  assert.equal(pending.state, "in_review");
+  assert.equal(pending.approval, null);
+  const paper = await (await request(`/p/${id}`)).text();
+  assert.ok(paper.includes("First review of a legacy paper"));
+  assert.ok(!paper.includes("New draft of a legacy paper"));
+});
+
+test("the review queue remains closed when the allow-list is unset", async () => {
+  const closedApp = await startGoogleApp();
+  try {
+    const cookie = await signIn({ sub: "no-allowlist", email: reviewerEmail, email_verified: true }, closedApp);
+    const headers = { cookie };
+    const profile = await (await request("/api/me", { headers }, closedApp.origin)).json();
+    assert.equal(profile.account, true);
+    assert.equal((await request("/review", { headers }, closedApp.origin)).status, 404);
+    assert.equal((await request("/api/review/decks", { headers }, closedApp.origin)).status, 404);
+  } finally {
+    await closedApp.close();
+  }
+});

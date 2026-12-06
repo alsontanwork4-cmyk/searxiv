@@ -7,6 +7,7 @@ import { findGuest, sortOptions, tabOptions } from "./identity.js";
 import { protectGuestWrite } from "./protection.js";
 import { hiddenPaper, protectHideWrite, setPaperHidden, setTopicChoice, topicChoices } from "./reactions.js";
 import { page } from "./reader-shell.js";
+import { publicationRevision } from "./review.js";
 
 /** @typedef {import("./identity.js").GuestEnv} FeedEnv */
 /** @typedef {FeedEnv["Bindings"]["DB"]} Database */
@@ -282,10 +283,11 @@ const cacheAnonymousFeed = cache({
   cacheName: "searxiv-feed-v4",
   cacheControl: "public, max-age=0, s-maxage=30",
   vary: "Cookie",
-  keyGenerator: (c) => {
+  keyGenerator: async (c) => {
     const query = feedQuery({ ...feedSelection(c.req.query()), hideRead: false });
     const cursor = c.req.query("cursor");
     if (cursor !== undefined) query.set("cursor", cursor);
+    query.set("publication", await publicationRevision(c.env.DB));
     return `/api/feed?${query}`;
   },
 });

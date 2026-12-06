@@ -12,6 +12,7 @@ import { offlineRoutes } from "./offline.js";
 import { protectionHeaders } from "./protection.js";
 import { hideRoutes, reactionRoutes } from "./reactions.js";
 import { notFoundPage } from "./reader-shell.js";
+import { reviewRoutes } from "./review.js";
 import { settingsRoutes } from "./settings.js";
 import { previewRoutes, sharingRoutes } from "./sharing.js";
 import { telemetryRoutes } from "./telemetry.js";
@@ -22,7 +23,8 @@ export { PreviewRenderer } from "./sharing.js";
 /**
  * @typedef {import("./identity.js").GuestEnv & import("./ingest.js").IngestEnv
  *   & import("./offline.js").OfflineVersionEnv & import("./sharing.js").SharingEnv
- *   & import("./owner-access.js").OwnerAccessEnv & import("./usage-figures.js").UsageVisitEnv} AppEnvironment
+ *   & import("./owner-access.js").OwnerAccessEnv & import("./usage-figures.js").UsageVisitEnv
+ *   & import("./review.js").ReviewEnv} AppEnvironment
  */
 
 /** @type {Hono<AppEnvironment>} */
@@ -37,6 +39,7 @@ app.route("/api/og", previewRoutes);
 app.route("/", offlineRoutes);
 app.route("/auth", googleSignInRoutes);
 app.use(identifyGuest);
+app.route("/", reviewRoutes);
 app.use(recordUsageVisits);
 app.route("/api/me", profileRoutes);
 app.route("/api/papers", sharingRoutes);

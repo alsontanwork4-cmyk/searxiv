@@ -52,9 +52,11 @@ function initializeDeck(deck) {
   // The offline copy starts on the cover and serves every slide link for this paper.
   const paper = deck.getAttribute("data-paper");
   const path = globalThis.location.pathname;
-  if (paper && path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
-  recordSlide = trackReading(deck, slides, position);
-  initializeShare(deck, progress);
+  if (paper) {
+    if (path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
+    recordSlide = trackReading(deck, slides, position);
+    initializeShare(deck, progress);
+  }
 
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
