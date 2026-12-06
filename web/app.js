@@ -10,11 +10,14 @@ import { protectionHeaders } from "./protection.js";
 import { reactionRoutes } from "./reactions.js";
 import { notFoundPage, readerRoutes } from "./reader-shell.js";
 import { settingsRoutes } from "./settings.js";
+import { sharingRoutes } from "./sharing.js";
 import { telemetryRoutes } from "./telemetry.js";
+
+export { PreviewRenderer } from "./sharing.js";
 
 /**
  * @typedef {import("./identity.js").GuestEnv & import("./ingest.js").IngestEnv
- *   & import("./offline.js").OfflineVersionEnv} AppEnvironment
+ *   & import("./offline.js").OfflineVersionEnv & import("./sharing.js").SharingEnv} AppEnvironment
  */
 
 /** @type {Hono<AppEnvironment>} */
@@ -24,6 +27,7 @@ app.use(protectionHeaders);
 // Handle pipeline requests before creating a reader identity.
 app.route("/api/ingest", ingest);
 app.route("/api/feed", publicFeedRoutes);
+app.route("/api/og", sharingRoutes);
 app.route("/", offlineRoutes);
 app.use(identifyGuest);
 app.route("/api/me", profileRoutes);
