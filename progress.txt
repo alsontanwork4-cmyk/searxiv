@@ -942,3 +942,24 @@ when it is available through the Worker assets binding.
   tests share an injected clock where appropriate and exercise the three-second
   interval without waiting. Run `make lint`, `make typecheck`, and `make test`.
   Issue 07 is in `done/`.
+
+## 51 Figure-first cover merge gate (decision 9)
+
+- The extra evidence entry was `zero` at `/slides/0/figure/alt`. The same
+  wording appeared in the rendered Adam cover illustration. The recorded
+  paper describes correcting bias from zero initialization.
+- `pipeline/fixtures/adam-recorded-completion.json` now labels the cover
+  step “Correct the initial bias”. `pipeline/test_prototype.py` verifies the
+  new text alternative. The replay reports 13 checked and 8 unsupported,
+  with every other evidence entry unchanged.
+- The full test run also exposed a missing cover figure in the figure
+  experiment. `pipeline/figure_review.py` reuses the existing figure's
+  image, aspect ratio and source, with the caption as the text alternative.
+  `pipeline/tests/test_figures_experiment.py` verifies that an approved
+  paper figure keeps its licence and attribution on the cover.
+- Refreshed the four screenshots in `.ralph-shots/` at 390×844 and 1440×900
+  and compared the sheets against Main, PhoneDark, DeskFeed and DeskDark.
+  The app uses the seeded cache cover and 12 px phone navigation labels as
+  specified by `DESIGN.md`. Issue 51 is already in `done/`.
+- `make lint`, `make typecheck`, and `make test` passed. The full gate
+  covered 11 contract tests, 27 pipeline tests and 175 Node tests.

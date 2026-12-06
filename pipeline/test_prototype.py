@@ -125,7 +125,7 @@ class PrototypeTest(unittest.TestCase):
         self.assertEqual(figure["aspectRatio"], 320 / 190)
         self.assertEqual(
             figure["alt"],
-            "Sample a gradient → Track direction and scale → Correct the zero start",
+            "Sample a gradient → Track direction and scale → Correct the initial bias",
         )
         self.assertIn("limitations", [slide["type"] for slide in deck["slides"]])
         self.assertNotIn("figure", [slide["type"] for slide in deck["slides"]])

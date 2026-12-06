@@ -239,6 +239,15 @@ class FiguresExperimentTest(unittest.TestCase):
             deck = json.loads(deck_path.read_text())
             figure = deck["slides"][1]
             self.assertEqual(check_deck(deck), {"valid": True, "errors": []})
+            self.assertEqual(
+                deck["slides"][0]["figure"],
+                {
+                    "image": figure["image"],
+                    "aspectRatio": figure["aspectRatio"],
+                    "source": figure["source"],
+                    "alt": REVIEW["caption"],
+                },
+            )
             self.assertEqual(figure["source"]["type"], "paper")
             self.assertEqual(figure["source"]["licence"], CC_BY)
             self.assertIn("The Example Research Group", figure["source"]["attribution"])
