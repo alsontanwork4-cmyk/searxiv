@@ -62,6 +62,7 @@ export function renderFeedFilter(selection) {
         <legend>Show</legend>
         ${filterSwitch("codeOnly", "Only papers with code", selection.codeOnly)}
         ${filterSwitch("hideRead", "Hide papers I've read", selection.hideRead)}
+        ${selection.hideReadByDefault ? html`<input type="hidden" name="hideRead" value="false">` : ""}
       </fieldset>
       <div class="filter-section">
         <button class="button-primary" type="submit">Done</button>

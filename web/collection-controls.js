@@ -1,9 +1,12 @@
 import { html } from "hono/html";
+import { paperPath } from "./catalogue.js";
 import { readCollection, readCollectionTiles } from "./collections.js";
 import { coverFigure, coverFigureCredit, thumbnailSource } from "./cover.js";
+import { libraryLink } from "./library-row.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 
 const pickerId = "save-to-collection";
+const collectionIcon = html`<span class="sheet-row-icon">${sheetIcon("bookmark")}</span>`;
 
 /** @param {boolean} [row] */
 export function collectionPickerButton(row = false) {
@@ -41,9 +44,9 @@ export async function collectionLibrary(c) {
       <p><a href="/library?tab=collections">All collections</a></p>
       <h2>${collection.name}</h2>
       ${collection.items.length ? html`
-        <ul role="list">${collection.items.map(({ arxivId, title }) => html`
-          <li class="sheet-row">
-            <a href="/p/${encodeURIComponent(arxivId)}">${title}</a>
+        <ul class="library-list" role="list">${collection.items.map(({ arxivId, title }) => html`
+          <li class="library-row-with-action">
+            ${libraryLink(paperPath(arxivId), title, { leading: collectionIcon })}
             <form data-remove-collection-paper data-collection-id="${id}" data-paper-id="${arxivId}">
               <button type="submit" aria-label="Remove ${title}" disabled>Remove</button>
               <p class="sheet-note" role="alert"></p>

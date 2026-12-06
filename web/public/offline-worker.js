@@ -1,12 +1,14 @@
 const worker = /** @type {ServiceWorkerGlobalScope & { searxivRelease: string }} */ (/** @type {unknown} */ (globalThis));
 const cachePrefix = "searxiv-offline-";
 const cacheName = cachePrefix + worker.searxivRelease;
+const preferenceCache = "searxiv-device-preferences";
+const offlineDisabled = "/offline-decks-disabled";
 const shell = [
   "/shell.css", "/carousel.css", "/cover.css", "/rich-slides.css", "/text-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
   "/likes.js", "/saves.js", "/collections.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js", "/offline-theme.js",
   "/downloads.js", "/share-sheet.css", "/sign-in-sheet.css",
   "/fonts/besley.woff2", "/fonts/besley-italic.woff2", "/fonts/archivo.woff2", "/fonts/jetbrains-mono.woff2",
-  "/icons/searxiv.svg", "/reader-sheets.css", "/reader-sheets.js", "/quiet-states.css",
+  "/icons/searxiv.svg", "/reader-sheets.css", "/reader-sheets.js", "/quiet-states.css", "/shortcuts.css",
   "/flags.css", "/flags.js",
 ];
 const paperPath = /^\/p\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?%2f\d{7})$/i;
@@ -65,14 +67,15 @@ async function cachedPaths(cache) {
   return (await cache.keys()).map(({ url }) => new URL(url).pathname);
 }
 
-/** @param {Cache} cache */
-async function trimRecentDecks(cache) {
+/** @param {Cache} cache @param {number} [limit] */
+async function trimRecentDecks(cache, limit = recentDeckLimit) {
   const paths = await cachedPaths(cache);
   const papers = paths.filter((path) => paperPath.test(path));
-  const kept = await Promise.all(papers.slice(-recentDeckLimit).map((path) => cache.match(path)));
+  const cutoff = Math.max(0, papers.length - limit);
+  const kept = await Promise.all(papers.slice(cutoff).map((path) => cache.match(path)));
   const usedFigures = new Set(kept.flatMap(figurePaths));
   const removed = [
-    ...papers.slice(0, -recentDeckLimit),
+    ...papers.slice(0, cutoff),
     ...paths.filter((path) => path.startsWith("/figures/") && !usedFigures.has(path)),
   ];
   await Promise.all(removed.map((path) => cache.delete(path)));
@@ -80,6 +83,7 @@ async function trimRecentDecks(cache) {
 
 /** @param {Cache} cache @param {string} paper */
 async function rememberDeck(cache, paper) {
+  if (!await keepsRecentDecks()) return false;
   const response = await fetch(publicRequest(`/offline/decks${paper.slice(2)}`));
   if (response.status === 404 && await cache.delete(paper)) await trimRecentDecks(cache);
   if (!response.headers.has("X-Searxiv-Deck-Title") || !allowsOfflineCopy(response)) return false;
@@ -98,11 +102,36 @@ async function rememberDeck(cache, paper) {
   return true;
 }
 
+async function keepsRecentDecks() {
+  return !(await caches.match(offlineDisabled, { cacheName: preferenceCache }));
+}
+
+/** @param {boolean | "get"} choice */
+async function offlineDeckPreference(choice) {
+  if (choice === "get") return keepsRecentDecks();
+  const preferences = await caches.open(preferenceCache);
+  if (choice) {
+    await preferences.delete(offlineDisabled);
+  } else {
+    await preferences.put(offlineDisabled, new Response());
+    await trimRecentDecks(await caches.open(cacheName), 0);
+  }
+  return choice;
+}
+
 worker.addEventListener("message", (event) => {
-  const { paper } = event.data ?? {};
-  if (typeof paper !== "string" || !paperPath.test(paper)) return;
-  pendingSave = pendingSave.then(async () => rememberDeck(await caches.open(cacheName), paper)).catch(() => false);
-  event.waitUntil(pendingSave.then((saved) => event.ports[0]?.postMessage(saved)));
+  const { paper, offlineDecks } = event.data ?? {};
+  const task = offlineDecks === "get" || typeof offlineDecks === "boolean"
+    ? pendingSave.then(() => offlineDeckPreference(offlineDecks))
+    : typeof paper === "string" && paperPath.test(paper)
+      ? pendingSave.then(async () => rememberDeck(await caches.open(cacheName), paper))
+      : null;
+  if (!task) return;
+  pendingSave = task.catch(() => false);
+  event.waitUntil(task.then(
+    (value) => event.ports[0]?.postMessage(value),
+    () => event.ports[0]?.postMessage(null),
+  ));
 });
 
 /** @param {string} value */
@@ -182,7 +211,7 @@ worker.addEventListener("fetch", (event) => {
       return response;
     }).catch(async () => {
       const cache = await caches.open(cacheName);
-      const reading = request.method === "GET";
+      const reading = request.method === "GET" && await keepsRecentDecks();
       return (reading && await readCachedDeck(cache, pathname))
         || offlineHome(cache, reading && pathname === "/");
     }));

@@ -1,0 +1,47 @@
+#keyboard-shortcuts .sheet-head {
+  padding: var(--space-20) var(--space-md) var(--space-xs) var(--space-22);
+}
+
+#keyboard-shortcuts .sheet-body {
+  padding: var(--space-sm) var(--space-22) calc(var(--space-lg) + env(safe-area-inset-bottom));
+}
+
+.shortcut-list {
+  margin: 0;
+}
+
+.shortcut-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-block-size: var(--sheet-row-height);
+  padding-block: var(--space-sm);
+  border-block-start: var(--hairline);
+  font-size: var(--size-tab);
+}
+
+.shortcut-list dd {
+  display: flex;
+  flex: none;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.shortcut-list kbd {
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--keycap-width);
+  min-block-size: var(--keycap-height);
+  padding-inline: var(--space-7);
+  border: var(--hairline);
+  border-radius: var(--radius-keycap);
+  background: var(--fill);
+  font-size: var(--size-small);
+}
+
+@media (min-width: 820px) {
+  #keyboard-shortcuts {
+    --sheet-width: var(--shortcuts-width);
+  }
+}

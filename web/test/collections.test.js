@@ -152,6 +152,24 @@ test("a phone reader creates and opens a named collection in the Library", async
   }, { userAgent: visitorUserAgent, viewport: { width: 390, height: 844 } });
 });
 
+test("a signed-in phone reader sees each of the four Library tabs on one line", async () => {
+  await withBrowserPage(async (page) => {
+    await signInInBrowser(page, "collection-tabs");
+    await page.goto(`${app.origin}/library`);
+    const tabs = page.getByRole("tablist", { name: "Library" }).getByRole("tab");
+    await expect(tabs).toHaveText(["Reading List", "Collections", "Liked", "Recently read"]);
+    const lines = await tabs.evaluateAll((all) => all.map((tab) => {
+      const label = tab.querySelector("span") ?? tab;
+      const style = getComputedStyle(label);
+      const text = label.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
+      return Math.round(text / Number.parseFloat(style.lineHeight));
+    }));
+    assert.deepEqual(lines, [1, 1, 1, 1]);
+    const [first, last] = await Promise.all([tabs.first().boundingBox(), tabs.last().boundingBox()]);
+    assert.ok(first && last && first.x >= 0 && last.x + last.width <= 390, "The tab row fits the phone.");
+  }, { userAgent: visitorUserAgent, viewport: { width: 390, height: 844 } });
+});
+
 test("a reader chooses collections while saving and removes a paper in the Library", async () => {
   await withBrowserPage(async (page) => {
     await signInInBrowser(page, "collection-picker");
@@ -200,13 +218,17 @@ test("a reader chooses collections while saving and removes a paper in the Libra
 
     const collections = page.getByRole("tabpanel", { name: "Collections" });
     await collections.getByRole("link", { name: "Caching" }).click();
-    await expect(collections.getByRole("link", { name: title })).toBeVisible();
+    const collectionPaper = collections.getByRole("link", { name: title });
+    await expect(collectionPaper).toBeVisible();
+    await expect(collectionPaper).toHaveCSS("min-block-size", "56px");
     await collections.getByRole("button", { name: `Remove ${title}` }).click();
     await expect(collections.getByText("No papers in this collection yet.")).toBeVisible();
     await collections.getByRole("link", { name: "All collections" }).click();
     await collections.getByRole("link", { name: "Systems" }).click();
     await expect(collections.getByRole("link", { name: title })).toBeVisible();
     await page.getByRole("tab", { name: "Reading List" }).click();
-    await expect(page.getByRole("tabpanel", { name: "Reading List" }).getByRole("link", { name: title })).toBeVisible();
+    const readingListPaper = page.getByRole("tabpanel", { name: "Reading List" }).getByRole("link", { name: title });
+    await expect(readingListPaper).toBeVisible();
+    await expect(readingListPaper).toHaveCSS("min-block-size", "56px");
   }, { userAgent: visitorUserAgent });
 });

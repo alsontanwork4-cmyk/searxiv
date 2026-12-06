@@ -100,25 +100,29 @@ test("a guest can see and change their display name and preferences in Settings"
     await page.getByRole("link", { name: "Settings" }).click();
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     const displayName = page.getByRole("textbox", { name: "Display name" });
-    const defaultTab = page.getByRole("combobox", { name: "Default tab" });
-    const defaultSort = page.getByRole("combobox", { name: "Default order" });
+    const defaultTab = page.getByRole("group", { name: "Open the app on" });
+    const defaultSort = page.getByRole("group", { name: "Default order" });
     const profileUrl = `${baseUrl}/api/me`;
     const initial = await (await page.request.get(profileUrl)).json();
     await expect(displayName).toHaveValue(/^Guest [0-9a-f]{8}$/);
     await expect(displayName).toHaveValue(initial.displayName);
-    await expect(defaultTab).toHaveValue("for-you");
-    await expect(defaultSort).toHaveValue("default");
+    await expect(defaultTab.getByRole("radio", { name: "For you" })).toBeChecked();
+    await expect(defaultSort.getByRole("radio", { name: "Default", exact: true })).toBeChecked();
 
     await displayName.fill("Paper & Pencil");
-    await defaultTab.selectOption({ label: "Topics" });
-    await defaultSort.selectOption({ label: "Longest" });
-    await page.getByRole("button", { name: "Save settings" }).click();
-    await page.getByText("Settings saved.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Settings saved.", { exact: true })).toBeVisible();
+    const topics = defaultTab.getByRole("radio", { name: "Topics", exact: true });
+    const longest = defaultSort.getByRole("radio", { name: "Longest" });
+    await topics.click();
+    await expect(page).toHaveURL(/#settings-defaultTab-topics$/);
+    await longest.click();
+    await expect(page).toHaveURL(/#settings-defaultSort-longest$/);
     await page.reload();
 
     await expect(displayName).toHaveValue("Paper & Pencil");
-    await expect(defaultTab).toHaveValue("topics");
-    await expect(defaultSort).toHaveValue("longest");
+    await expect(topics).toBeChecked();
+    await expect(longest).toBeChecked();
     assert.deepEqual(await (await page.request.get(profileUrl)).json(), {
       id: initial.id,
       displayName: "Paper & Pencil",

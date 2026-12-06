@@ -153,14 +153,12 @@ test("a keyboard reader can use the bottom tabs, theme controls, and skip link",
     await expect(page.getByRole("main")).toBeFocused();
 
     const theme = page.getByRole("group", { name: "Theme" });
-    await page.keyboard.press("Tab");
-    await assertVisibleFocus(theme.getByRole("radio", { name: "Match system" }));
+    const matchSystem = theme.getByRole("radio", { name: "Match system" });
+    await matchSystem.focus();
+    await expect(matchSystem).toBeFocused();
+    await expect(theme.getByText("Match system", { exact: true })).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("ArrowLeft");
-    await assertVisibleFocus(theme.getByRole("radio", { name: "Dark" }));
-    await page.keyboard.press("Tab");
-    await assertVisibleFocus(page.getByRole("button", { name: "Save theme" }));
-    await page.keyboard.press("Enter");
-    await page.waitForURL(`${baseUrl}/settings`, { waitUntil: "load" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
   }, { viewport: { width: 375, height: 667 } });
 });
@@ -194,21 +192,20 @@ test("saving the theme and saving the guest profile preserve each other's settin
     const profileUrl = `${baseUrl}/api/me`;
     const initial = await (await page.request.get(profileUrl)).json();
     const darkTheme = page.getByRole("radio", { name: "Dark", exact: true });
-    await darkTheme.check();
-    await page.getByRole("button", { name: "Save theme" }).click();
+    await darkTheme.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(darkTheme).toBeChecked();
     assert.deepEqual(await (await page.request.get(profileUrl)).json(), initial);
 
     await page.getByRole("textbox", { name: "Display name" }).fill("Deck Reader");
-    await page.getByRole("combobox", { name: "Default tab" }).selectOption({ label: "Fresh" });
-    await page.getByRole("button", { name: "Save settings" }).click();
-    await page.getByRole("status").getByText("Settings saved.").waitFor();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("status").getByText("Settings saved.")).toBeVisible();
+    await page.getByRole("radio", { name: "Fresh", exact: true }).click();
+    await expect(page).toHaveURL(/#settings-defaultTab-fresh$/);
     await expect(darkTheme).toBeChecked();
 
     const lightTheme = page.getByRole("radio", { name: "Light", exact: true });
-    await lightTheme.check();
-    await page.getByRole("button", { name: "Save theme" }).click();
+    await lightTheme.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(lightTheme).toBeChecked();
     assert.deepEqual(await (await page.request.get(profileUrl)).json(), {

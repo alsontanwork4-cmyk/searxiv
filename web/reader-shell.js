@@ -89,6 +89,7 @@ export function page(c, title, content, {
         <link rel="stylesheet" href="/shell.css">
         ${sheetAssets}
         ${signInSheetAssets}
+        <link rel="stylesheet" href="/shortcuts.css">
         ${!publicContent && c.get("guest")?.account ? html`<link rel="stylesheet" href="/collections.css">` : ""}
         ${quietStateStyles}
         <script type="module" src="/offline.js"></script>

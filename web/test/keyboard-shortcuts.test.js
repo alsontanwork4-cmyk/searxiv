@@ -43,7 +43,7 @@ test("a reader opens the shortcut list from the keyboard and returns to the same
     await nextSlide.press("?");
     const shortcuts = page.getByRole("dialog", { name: "Keyboard shortcuts" });
     await expect(shortcuts).toBeVisible();
-    await expect(shortcuts.getByText("Next slide", { exact: true })).toBeVisible();
+    await expect(shortcuts.getByText("Next or previous slide", { exact: true })).toBeVisible();
     await expect(shortcuts.getByRole("button", { name: "Close" })).toBeFocused();
 
     await page.keyboard.press("ArrowRight");
@@ -92,11 +92,11 @@ test("Settings opens the same shortcut list and typing a question mark keeps it 
     const open = page.getByRole("button", { name: "Keyboard shortcuts" });
     await open.click();
     await expect(shortcuts).toBeVisible();
-    await expect(shortcuts.getByText("Next slide", { exact: true })).toBeVisible();
+    await expect(shortcuts.getByText("Next or previous slide", { exact: true })).toBeVisible();
     await shortcuts.getByRole("button", { name: "Close" }).press("Enter");
     await expect(shortcuts).toBeHidden();
     await expect(open).toBeFocused();
-  });
+  }, { viewport: { width: 390, height: 844 } });
 });
 
 test("typing in a comment leaves the shortcut dialogs closed", async () => {

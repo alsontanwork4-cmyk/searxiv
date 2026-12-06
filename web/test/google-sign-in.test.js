@@ -70,8 +70,8 @@ describe("Google sign-in", () => {
       await page.goto(`${app.origin}/settings`);
       const continueButton = page.getByRole("button", { name: "Continue with Google" });
       await expect(continueButton).toBeVisible();
-      await expect(continueButton).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(page.getByRole("button", { name: "Save settings" })).toHaveCSS("background-color", "rgb(20, 22, 26)");
+      await expect(continueButton).toHaveCSS("background-color", "rgb(20, 22, 26)");
+      await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCSS("background-color", "rgb(225, 228, 234)");
       const guest = await (await page.request.get(`${app.origin}/api/me`)).json();
       const [start, callback] = await Promise.all([
         page.waitForResponse(`${app.origin}/auth/google`),
@@ -120,8 +120,7 @@ describe("Google sign-in", () => {
       assert.equal(session.secure, true);
       assert.equal(session.sameSite, "Lax");
       assert.equal(session.path, "/");
-      await page.getByRole("radio", { name: "Dark" }).check();
-      await page.getByRole("button", { name: "Save theme" }).click();
+      await page.getByRole("radio", { name: "Dark" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
       const signOut = page.getByRole("button", { name: "Sign out", exact: true });
@@ -155,8 +154,7 @@ describe("Google sign-in", () => {
       const address = `${app.origin}/p/2612.00001`;
       const root = page.locator("html");
       await page.goto(settings);
-      await page.getByRole("radio", { name: "Light", exact: true }).check();
-      await page.getByRole("button", { name: "Save theme" }).click();
+      await page.getByRole("radio", { name: "Light", exact: true }).click();
       await expect(root).toHaveAttribute("data-theme", "light");
       const signInButton = page.getByRole("button", { name: "Continue with Google" });
       await signInButton.click();
