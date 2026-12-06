@@ -212,7 +212,7 @@ test("saving the theme and saving the guest profile preserve each other's settin
     assert.deepEqual(await (await page.request.get(profileUrl)).json(), {
       id: initial.id,
       displayName: "Deck Reader",
-      preferences: { defaultTab: "fresh", defaultSort: "newest" },
+      preferences: { defaultTab: "fresh", defaultSort: "default" },
     });
   });
 });

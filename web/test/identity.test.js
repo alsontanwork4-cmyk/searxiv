@@ -31,7 +31,7 @@ test("profile updates persist across visits and apply only to the guest with tha
   const [cookie] = guest.headers.getSetCookie();
   const headers = { cookie: cookie.split(";")[0], "content-type": "application/json" };
   const initial = await guest.json();
-  assert.deepEqual(initial.preferences, { defaultTab: "for-you", defaultSort: "newest" });
+  assert.deepEqual(initial.preferences, { defaultTab: "for-you", defaultSort: "default" });
 
   const updated = await fetch(`${baseUrl}/api/me`, {
     method: "PATCH",
@@ -60,7 +60,7 @@ test("profile updates persist across visits and apply only to the guest with tha
   const otherGuest = await fetch(`${baseUrl}/api/me`);
   const otherProfile = await otherGuest.json();
   assert.notEqual(otherProfile.id, initial.id);
-  assert.deepEqual(otherProfile.preferences, { defaultTab: "for-you", defaultSort: "newest" });
+  assert.deepEqual(otherProfile.preferences, { defaultTab: "for-you", defaultSort: "default" });
 });
 
 test("a guest can update their display name through the profile API and invalid updates leave it intact", async () => {
@@ -107,7 +107,7 @@ test("a guest can see and change their display name and preferences in Settings"
     await expect(displayName).toHaveValue(/^Guest [0-9a-f]{8}$/);
     await expect(displayName).toHaveValue(initial.displayName);
     await expect(defaultTab).toHaveValue("for-you");
-    await expect(defaultSort).toHaveValue("newest");
+    await expect(defaultSort).toHaveValue("default");
 
     await displayName.fill("Paper & Pencil");
     await defaultTab.selectOption({ label: "Topics" });
