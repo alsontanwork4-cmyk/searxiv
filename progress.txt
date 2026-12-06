@@ -333,6 +333,32 @@ liked papers and links to their published decks. This covers stories 39 and 40.
   the published headings after navigation to avoid a timing race in the full suite.
   Run `make lint`, `make typecheck`, and `make test`.
 
+## 28 Reading progress and history
+
+Guests can return to papers from Recently read in the Library and use Hide read
+on any Feed tab. Reading past the cover enters the paper in both features. This
+covers stories 13 and 52.
+
+- Apply `web/migrations/0028_reading_progress.sql` before deploying. The migration
+  stores the furthest slide, completion and timestamps per guest and paper.
+  `web/telemetry.js` validates progress against the published deck version and
+  preserves the highest progress and completion across retries. `web/protection.js`
+  checks reading writes before guest creation.
+- The carousel calls `web/public/reading-progress.js` from the shared reader
+  initializer. Reading telemetry starts with trusted input, records visible covers
+  and sends progress with keepalive requests. Reaching the outro or leaving the
+  page flushes pending progress.
+- `web/library.js` serves the 50 most recently read papers and their deck links.
+  `web/feed.js` and `web/public/feed.js` keep Hide read in the address and use
+  `/api/feed/personal` with guest-scoped cursors for personal results.
+  `/api/feed` remains cacheable across guests.
+- Trending adds unique readers and likes per paper over seven days. For you
+  keeps the existing date and likes blend and weights recent reading by topic
+  over 30 days. Its cursors keep the first page's topic scores while scrolling.
+- `web/test/reading-history.test.js` drives the local Worker and temporary D1
+  through HTTP and Chromium on a free port. The existing Explore keyboard and
+  Feed tab tests wait for their destinations to render. Run `make setup`,
+  `make lint`, `make typecheck` and `make test`.
 ## 20 Search
 
 Explore searches titles and author lines from the latest published decks. The search form
@@ -475,3 +501,21 @@ request until the count or loading message appears, then let the local Worker re
   for reader state and for activation of the new service-worker version. Verify
   with `make lint`, `make typecheck`, and two runs of `make test`. Issue 24 is
   already in `done/`.
+
+## 28 Reading progress and history merge with main
+
+- `web/app.js`, `web/telemetry.js`, and `web/protection.js` use the shared
+  guest write protection for reading events. Reading has its own quota of 120
+  requests per minute and uses the same browser, origin, and guest-cookie
+  checks as Likes.
+- `web/deck.js` and `web/public/carousel.js` preserve the initial slide for
+  paper links and cached decks. `web/public/reading-progress.js` records the
+  visible slide after trusted input. The service worker caches the reader
+  script. The client discards pending reading events when going offline and
+  resumes reporting new progress after reconnection.
+- The Explore and Feed tests retain main's waiting assertions. The Feed
+  loading test holds the personal paging request, and
+  `web/test/reading-history.test.js` uses the shared 30-second waits and covers
+  protected writes, direct slide links, and offline reading without replay.
+- Issue 28 is already in `done/`. Verify with `make lint`, `make typecheck`,
+  and two runs of `make test`. The orchestrator stages and commits the merge.

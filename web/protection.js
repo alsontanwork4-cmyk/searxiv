@@ -13,6 +13,8 @@ export const protectionHeaders = secureHeaders({
   xFrameOptions: "DENY",
 });
 
+const automatedAgent = /bot\b|crawler|spider|headless|playwright|puppeteer|selenium|phantomjs|curl|wget/i;
+
 /**
  * Protect a reader mutation after guest identification. Use the same action for routes sharing a quota.
  * @param {string} action
@@ -23,7 +25,7 @@ export function protectGuestWrite(action, limit) {
   return createMiddleware(async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     const userAgent = c.req.header("User-Agent");
-    if (!userAgent || /headless|bot\b|crawler|spider/i.test(userAgent) ||
+    if (!userAgent || automatedAgent.test(userAgent) ||
         c.req.header("Sec-Fetch-Site") !== "same-origin" ||
         c.req.header("Origin") !== new globalThis.URL(c.req.url).origin) {
       return c.json({ error: "Open searxiv in a browser to make changes." }, 403);

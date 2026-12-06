@@ -3,7 +3,7 @@ const cachePrefix = "searxiv-offline-";
 const cacheName = cachePrefix + worker.searxivRelease;
 const shell = [
   "/shell.css", "/carousel.css", "/rich-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
-  "/likes.js", "/write-feedback.js",
+  "/likes.js", "/write-feedback.js", "/reading-progress.js",
 ];
 const paperPath = /^\/p\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?%2f\d{7})$/i;
 const recentDeckLimit = 10;

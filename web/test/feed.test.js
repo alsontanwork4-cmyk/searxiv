@@ -105,10 +105,10 @@ test("the feed pages through published papers in newest order and refuses forged
 test("scrolling loads more working cards and announces the weekday schedule at the end", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    await expect(page.getByText("Papers ranked by date and likes.")).toBeVisible();
+    await expect(page.getByText("Papers ranked by date, likes and your reading history.")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(6);
 
-    const response = await observeBeforeResponse(page, /\/api\/feed\?/, async () => {
+    const response = await observeBeforeResponse(page, /\/api\/feed\/personal\?/, async () => {
       await page.keyboard.press("End");
       await expect(page.getByRole("status").getByText("Loading more papers…")).toBeVisible();
     });
