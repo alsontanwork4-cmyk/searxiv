@@ -1,3 +1,26 @@
 # Progress
 
 One entry per finished Ralph pass, newest at the bottom.
+
+## 01 Deck contract
+
+Implemented the deck contract in `contract/deck.schema.json` using JSON Schema 2020-12. The
+`x-slideSequence` keyword stores the cover, outro, numbering and required limitations rules
+(story 20). Both checkers read those values from the schema. A deck uses a separate `arxivId`
+and positive integer `paperVersion`, with `readTimeSeconds` for display. Figure provenance
+is `source.type` (`paper` with licence and attribution, or `illustration`). Figure reuse
+eligibility belongs to the pipeline's figure handler and reviewer workflow.
+
+- The pipeline imports `pipeline.deck_contract.check_deck`. The web app imports
+  `checkDeck` from `web/deck_contract.js`, which uses a Cloudflare Workers-compatible
+  validator. Pass a decoded JSON deck. Both return `{valid, errors}` with JSON Pointer
+  paths and messages. Keep the schema beside these modules when packaging them.
+- The walking skeleton can seed `contract/samples/valid-all-slide-types.json`. The other
+  valid sample uses an illustration. Sample figures use placeholder asset paths.
+  The tests assert the expected verdict and matching error paths in both languages
+  for all 12 sample decks.
+- Run `make setup` for the locked Python and Node dependencies, then `make lint`,
+  `make typecheck`, and `make test`. Tests run offline.
+- Delivery at the end of the pass used a temporary index because the sandbox denied access
+  to the linked worktree's Git metadata. The implementation and acceptance checks passed.
+  The orchestrator needs to attach the prepared commit to the issue branch and refresh its index.
