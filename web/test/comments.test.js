@@ -15,7 +15,7 @@ test("a Feed card links to the published paper's comments", async () => {
 
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    await page.getByRole("link", { name: "0 comments", exact: true }).click();
+    await page.getByRole("link", { name: "View all 0 comments", exact: true }).click();
     await expect(page).toHaveURL(`${baseUrl}${paper}#comments`);
     await expect(page.getByRole("heading", { name: "Comments", exact: true })).toBeVisible();
     await expect(page.getByText("No comments yet.")).toBeVisible();
@@ -66,7 +66,7 @@ test("guests post plain text under their display name within the 1,000 character
     await page.reload();
     await expect(thread.getByText(body, { exact: true })).toBeVisible();
     await page.goto(baseUrl);
-    await expect(page.getByRole("link", { name: "2 comments", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View all 2 comments", exact: true })).toBeVisible();
   }, { userAgent: visitorUserAgent });
 });
 

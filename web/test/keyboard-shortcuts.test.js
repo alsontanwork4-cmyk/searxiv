@@ -170,6 +170,7 @@ test("Feed shortcuts reach newly loaded cards after a keyboard hide and work aft
     const slide = (/** @type {string} */ name, /** @type {number} */ number) =>
       card(name).getByRole("group", { name: `${number} of 8` });
     const hidden = card("Paper 6");
+    await hidden.getByLabel("More options", { exact: true }).press("Enter");
     await hidden.getByRole("button", { name: "See fewer like this" }).press("Space");
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();
@@ -216,6 +217,7 @@ test("the Like shortcut updates the selected Feed paper and can toggle it back i
     assert.equal(saved.status(), 200);
     assert.deepEqual(await saved.json(), { items: [{ arxivId: "2612.00006", title: "Paper 6" }] });
 
+    await deck.getByLabel("More options", { exact: true }).click();
     await deck.getByRole("link", { name: "Open in Flow" }).click();
     await expect(liked).toBeEnabled();
     await page.keyboard.press("f");

@@ -16,8 +16,8 @@ export default defineConfig([
     extends: ["css/recommended"],
   },
   {
-    files: ["web/public/cover.css"],
-    // Resolve the shell's custom properties when linting the separate cover stylesheet.
+    files: ["web/public/{cover,feed}.css"],
+    // Resolve shared custom properties when linting separate reader stylesheets.
     processor: {
       preprocess(text) {
         return [shellStyles + text];

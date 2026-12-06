@@ -59,10 +59,11 @@ function listenForDoubleTap(deck, toggle) {
 
 /** @param {Element} controls @param {LikeState} initialState */
 function enableLikes(controls, initialState) {
+  const deck = /** @type {HTMLElement | null} */ (controls.closest("[data-carousel]"));
   const button = controls.querySelector("button");
-  const count = controls.querySelector("[data-like-count]");
+  const count = deck?.querySelector("[data-like-count]");
   const feedback = controls.querySelector("[role=alert]");
-  if (!button?.disabled || !count || !feedback) return;
+  if (!deck || !button?.disabled || !count || !feedback) return;
 
   let state = initialState;
   let pending = false;
@@ -96,8 +97,7 @@ function enableLikes(controls, initialState) {
   render(state);
   feedback.textContent = "";
   button.disabled = false;
-  const deck = /** @type {HTMLElement | null} */ (controls.closest("[data-carousel]"));
-  if (deck) listenForDoubleTap(deck, () => button.click());
+  listenForDoubleTap(deck, () => button.click());
 }
 
 /** @param {ParentNode} root */

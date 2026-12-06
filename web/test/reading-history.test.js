@@ -256,10 +256,14 @@ test("Hide read keeps cover views, excludes read papers on every page and stays 
     assert.equal((await recordReading(guest, 3, readPaper)).status, 204);
     assert.equal((await recordReading(guest, 1, seenPaper)).status, 204);
     const hideRead = page.getByRole("checkbox", { name: "Hide read papers" });
+    const filter = page.getByLabel("Sort and filter", { exact: true });
+    await filter.click();
     await hideRead.check();
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("hideRead") === "true");
+    await filter.click();
     await expect(hideRead).toBeChecked();
+    await filter.click();
     await expect(page.getByRole("article", { name: `Paper ${seenPaper}` })).toBeVisible();
     await expect(page.getByRole("article", { name: `Paper ${readPaper}` })).toHaveCount(0);
     await page.getByRole("status").getByText("Scroll for more papers.", { exact: true }).scrollIntoViewIfNeeded();
@@ -280,6 +284,7 @@ test("Hide read keeps cover views, excludes read papers on every page and stays 
     await page.getByRole("tab", { name: "Trending" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("hideRead") === "true"
       && url.searchParams.get("tab") === "trending");
+    await filter.click();
     await expect(hideRead).toBeChecked();
   }, { viewport: { width: 375, height: 667 } });
 });
@@ -330,6 +335,7 @@ test("For you promotes a topic the guest has read while other guests keep the de
     assert.equal((await feedPaperIds(await fetch(feed)))[0], newest);
     assert.equal((await feedPaperIds(await fetch(feed, { headers: guest })))[0], related);
 
+    await page.getByLabel("Sort and filter", { exact: true }).click();
     await page.getByRole("combobox", { name: "Sort by" }).selectOption("newest");
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(firstCard).toHaveAccessibleName(`Paper ${newest}`);

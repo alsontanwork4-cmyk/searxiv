@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { html, raw } from "hono/html";
 import { commentAssets, commentCount, readDiscussion, renderComments } from "./comments.js";
 import { renderDeckText } from "./deck-text.js";
-import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
+import { carouselAssets, renderDeck } from "./deck.js";
 import { page } from "./reader-shell.js";
 import { previewMetadata } from "./sharing.js";
 
@@ -35,7 +35,7 @@ export const selectPublishedTopics = `
 `;
 
 /** @param {string} arxivId */
-function paperPath(arxivId) {
+export function paperPath(arxivId) {
   return `/p/${encodeURIComponent(arxivId)}`;
 }
 
@@ -46,34 +46,6 @@ function paperPath(arxivId) {
  */
 export function readPublishedPaper(db, arxivId) {
   return db.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`).bind(arxivId).first();
-}
-
-/** @param {PublishedCard} paper @param {string | undefined} flowHref @param {ReturnType<typeof html>} actions */
-export function renderCard(paper, flowHref, actions) {
-  const deck = /** @type {Deck} */ (JSON.parse(paper.content));
-  const cover = deck.slides[0];
-  const outro = deck.slides.at(-1);
-  const readTime = deck.readTimeSeconds < 60
-    ? `${deck.readTimeSeconds} sec read` : `${Math.ceil(deck.readTimeSeconds / 60)} min read`;
-  const href = paperPath(paper.arxivId);
-  return html`
-    <article aria-label="${paper.title}">
-      <h2><a href="${href}">${paper.title}</a></h2>
-      ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
-      <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
-      ${actions}
-      ${renderDeck(paper, deck, { flowHref })}
-      <p><a href="${href}#comments">${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a></p>
-      <details>
-        <summary>Summary and abstract</summary>
-        <h3>Summary</h3>
-        <p>${deck.summary}</p>
-        <h3>Abstract</h3>
-        <p>${paper.abstract ?? "Abstract unavailable."}</p>
-      </details>
-      ${outro?.type === "outro" ? renderPaperLinks({ pdf: outro.links.pdf, arxiv: outro.links.arxiv, code: outro.links.code }) : ""}
-    </article>
-  `;
 }
 
 catalogueRoutes.get("/p/:arxivId/text", async (c) => {

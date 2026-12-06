@@ -89,6 +89,7 @@ test("a card opens Flow at its selected slide and left and right stay within tha
     await page.goto(`${baseUrl}/?sort=shortest`);
     const card = page.getByRole("article", { name: "Paper 2" });
     await card.getByRole("button", { name: "Next slide" }).click();
+    await card.getByLabel("More options", { exact: true }).click();
     await card.getByRole("link", { name: "Open in Flow" }).click();
 
     const deck = page.getByRole("region", { name: "Paper 2" });
@@ -115,7 +116,9 @@ test("ArrowDown and the next paper link continue in the filtered feed order acro
       await page.getByRole("button", { name: `Follow ${topic}`, exact: true }).click();
       await expect(page.getByRole("button", { name: `Unfollow ${topic}`, exact: true })).toBeVisible();
     }
-    await page.getByRole("article", { name: "Paper 10" }).getByRole("link", { name: "Open in Flow" }).click();
+    const card = page.getByRole("article", { name: "Paper 10" });
+    await card.getByLabel("More options", { exact: true }).click();
+    await card.getByRole("link", { name: "Open in Flow" }).click();
     const first = page.getByRole("region", { name: "Paper 10" });
     await expect(first.getByRole("group", { name: "1 of 8" })).toBeVisible();
     const nextPaper = page.getByRole("link", { name: "Next paper" });
@@ -134,6 +137,7 @@ test("ArrowDown and the next paper link continue in the filtered feed order acro
     await page.getByRole("link", { name: "Back to the feed" }).click();
     await expect(page).toHaveURL(feed);
     await expect(page.getByRole("tab", { selected: true })).toHaveText("Topics");
+    await page.getByLabel("Sort and filter", { exact: true }).click();
     await expect(page.getByRole("checkbox", { name: "Papers with code only" })).toBeChecked();
   }, { userAgent: visitorUserAgent });
 });
@@ -215,7 +219,9 @@ test("Flow hides read papers and keeps moving after the guest reads and reloads 
     await recordReading(page, "2612.00002");
     await page.reload();
     await expect(page.getByRole("article", { name: "Paper 2", exact: true })).toHaveCount(0);
-    await page.getByRole("article", { name: "Paper 7", exact: true }).getByRole("link", { name: "Open in Flow" }).click();
+    const card = page.getByRole("article", { name: "Paper 7", exact: true });
+    await card.getByLabel("More options", { exact: true }).click();
+    await card.getByRole("link", { name: "Open in Flow" }).click();
     const deck = page.getByRole("region", { name: "Paper 7", exact: true });
     await expect(deck.getByRole("group", { name: "1 of 8" })).toBeVisible();
     const next = page.getByRole("link", { name: "Next paper" });
@@ -236,6 +242,7 @@ test("Flow hides read papers and keeps moving after the guest reads and reloads 
     await next.click();
     await expect(page.getByRole("region", { name: "Paper 9", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Back to the feed" }).click();
+    await page.getByLabel("Sort and filter", { exact: true }).click();
     await expect(page.getByRole("checkbox", { name: "Hide read papers" })).toBeChecked();
     await expect(page.getByRole("article", { name: "Paper 7", exact: true })).toHaveCount(0);
   }, { userAgent: visitorUserAgent });
@@ -248,8 +255,11 @@ test("Flow keeps the For you topic scores of the feed the guest opened it from",
     await page.reload();
     await expect(page.getByRole("article").nth(3)).toHaveAccessibleName("Paper 2");
 
-    const openFlow = (/** @type {string} */ name) =>
-      page.getByRole("article", { name, exact: true }).getByRole("link", { name: "Open in Flow" }).click();
+    const openFlow = async (/** @type {string} */ name) => {
+      const card = page.getByRole("article", { name, exact: true });
+      await card.getByLabel("More options", { exact: true }).click();
+      await card.getByRole("link", { name: "Open in Flow" }).click();
+    };
     await openFlow("Paper 4");
     const next = page.getByRole("link", { name: "Next paper" });
     await expect(next).toHaveAttribute("href", /id=2612\.00002/);
@@ -287,6 +297,7 @@ test("a like from Flow carries over to the paper's slide link and the Trending o
     await page.goto(`${baseUrl}/?tab=trending&window=today&codeOnly=true`);
     const first = page.getByRole("article").first();
     await expect(first).toHaveAccessibleName("Paper 7");
+    await first.getByLabel("More options", { exact: true }).click();
     await first.getByRole("link", { name: "Open in Flow" }).click();
     await expect(deck.getByRole("group", { name: "1 of 8" })).toBeVisible();
     await page.getByRole("link", { name: "Next paper" }).click();

@@ -1021,3 +1021,29 @@ when it is available through the Worker assets binding.
   `web/test/fixtures/wrangler.js` reports all four secrets on the success path.
 - Issue 31 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
+
+## 54 Feed post in the look (decision 9, parent 13)
+
+- `web/feed-card.js` renders the affiliation, linked Code tag, topic byline,
+  More options, the icon actions and the two-line caption. The caption opens
+  to show the full summary and abstract. Save opens the existing guest
+  sign-in dialog with the paper's title.
+- `web/feed.js` puts the filter disclosure beside the tabs and keeps the
+  addressable sort and filter form. `web/public/feed.css` uses shared tokens
+  for both themes, a full-width phone deck, and the shell's 520 px desktop
+  reading column. The Code tag follows the 12 px floor in `DESIGN.md` and
+  controls use 44 px targets.
+- `web/deck.js` and the carousel, likes and shortcut scripts keep the same
+  slide and reaction state on initial and paged cards. Arrow controls stay
+  visible on touch and appear on hover or focus with a pointer. More options
+  keeps the paper links, hide action and current-slide Flow link available.
+- `web/test/feed-design.test.js` exercises the running Worker and local D1
+  in Chromium. Existing browser tests open the filter and More options to
+  exercise the same sort, hide, link, paging and Flow behavior. The focused
+  design and regression tests passed.
+- Compared the four captures in `.ralph-shots/` with Main, PhoneDark,
+  DeskFeed and DeskDark. They use the seeded cache deck at 390×844 and
+  1440×900. Issue 55 covers the session strip, panel and board numbers.
+  Issue 59 covers the sheets.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The full test run covered 38 Python tests and 189 Node tests.

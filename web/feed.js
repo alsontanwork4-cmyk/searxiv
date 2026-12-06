@@ -1,12 +1,13 @@
 import { Hono } from "hono";
 import { cache } from "hono/cache";
 import { html, raw } from "hono/html";
-import { renderCard, selectDeck } from "./catalogue.js";
+import { selectDeck } from "./catalogue.js";
 import { carouselAssets } from "./deck.js";
+import { renderCard } from "./feed-card.js";
 import { findGuest, sortOptions, tabOptions } from "./identity.js";
 import { protectGuestWrite } from "./protection.js";
 import { hiddenPaper, protectHideWrite, setPaperHidden, setTopicChoice, topicChoices } from "./reactions.js";
-import { page } from "./reader-shell.js";
+import { page, shellIcon } from "./reader-shell.js";
 
 /** @typedef {import("./identity.js").GuestEnv} FeedEnv */
 /** @typedef {FeedEnv["Bindings"]["DB"]} Database */
@@ -27,6 +28,10 @@ const tabs = /** @type {[FeedSelection["tab"], string][]} */ (Object.entries(tab
 const windowOptions = { today: "Today", "7d": "7 days", "30d": "30 days", all: "All time" };
 const daysBeforeToday = { today: 0, "7d": 6, "30d": 29 };
 const feedOrderBy = "sortKey, paperDate DESC, arxivId DESC";
+const filterIcon = shellIcon(html`
+  <path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/>
+  <circle cx="15" cy="8" r="2.3"/><circle cx="9" cy="16" r="2.3"/>
+`);
 
 /**
  * @param {Record<string, string>} query
@@ -400,6 +405,31 @@ function feedSelect(name, label, options, selected) {
   `;
 }
 
+/** @param {FeedSelection} selection */
+function feedFilter(selection) {
+  const active = selection.sort !== "default" || selection.window !== "all" || selection.codeOnly || selection.hideRead;
+  return html`
+    <details class="feed-disclosure feed-filter">
+      <summary class="feed-icon-button" aria-label="Sort and filter"
+        ${active ? raw('aria-description="Filters active"') : ""}>${filterIcon}</summary>
+      <form class="feed-controls feed-disclosure-panel" action="/" method="get" autocomplete="off">
+        <input type="hidden" name="tab" value="${selection.tab}">
+        ${feedSelect("sort", "Sort by", sortOptions, selection.sort)}
+        ${feedSelect("window", "Time window", windowOptions, selection.window)}
+        <label>
+          <input type="checkbox" name="codeOnly" value="true" ${selection.codeOnly ? "checked" : ""}>
+          Papers with code only
+        </label>
+        <label>
+          <input type="checkbox" name="hideRead" value="true" ${selection.hideRead ? "checked" : ""}>
+          Hide read papers
+        </label>
+        <button class="button-primary" type="submit">Apply</button>
+      </form>
+    </details>
+  `;
+}
+
 feedRoutes.get("/", async (c) => {
   const guest = c.get("guest");
   const selection = feedSelection(c.req.query(), guest);
@@ -422,21 +452,7 @@ feedRoutes.get("/", async (c) => {
       </div>
     ` : ""}
     ${selection.tab === "topics" ? topicControls(choices, selection) : ""}
-    <form class="feed-controls" action="/" method="get" autocomplete="off">
-      <input type="hidden" name="tab" value="${selection.tab}">
-      ${feedSelect("sort", "Sort by", sortOptions, selection.sort)}
-      ${feedSelect("window", "Time window", windowOptions, selection.window)}
-      <label>
-        <input type="checkbox" name="codeOnly" value="true" ${selection.codeOnly ? "checked" : ""}>
-        Papers with code only
-      </label>
-      <label>
-        <input type="checkbox" name="hideRead" value="true" ${selection.hideRead ? "checked" : ""}>
-        Hide read papers
-      </label>
-      <button class="button-primary" type="submit">Apply</button>
-    </form>
-    <p>${items.length ? feedOrder(selection).description : emptyMessage}</p>
+    <p class="feed-description">${items.length ? feedOrder(selection).description : emptyMessage}</p>
     <div class="feed-cards" data-feed-cards>${items.map((item) => raw(item.html))}</div>
     <footer id="feed-end" data-feed-cursor="${nextCursor ?? ""}" data-feed-end="${weekdaySchedule}"
       data-feed-endpoint="/api/feed/personal" data-feed-query="${feedQuery(selection)}">
@@ -446,13 +462,16 @@ feedRoutes.get("/", async (c) => {
   `;
   // Keep the Origin header on same-origin form submissions for guest write protection.
   return page(c, "Feed", html`
-    <h1>Feed</h1>
-    <div class="feed-tabs" role="tablist" aria-label="Feed">
-      ${tabs.map(([tab, label]) => html`
-        <a id="feed-tab-${tab}" role="tab" href="/?${feedQuery({ ...selection, tab })}#feed-tab-${tab}"
-          aria-controls="feed-panel-${tab}" aria-selected="${tab === selection.tab ? "true" : "false"}"
-          tabindex="${tab === selection.tab ? 0 : -1}">${label}</a>
-      `)}
+    <h1 class="feed-heading">Feed</h1>
+    <div class="feed-toolbar">
+      <div class="feed-tabs" role="tablist" aria-label="Feed">
+        ${tabs.map(([tab, label]) => html`
+          <a id="feed-tab-${tab}" role="tab" href="/?${feedQuery({ ...selection, tab })}#feed-tab-${tab}"
+            aria-controls="feed-panel-${tab}" aria-selected="${tab === selection.tab ? "true" : "false"}"
+            tabindex="${tab === selection.tab ? 0 : -1}"><span>${label}</span></a>
+        `)}
+      </div>
+      ${feedFilter(selection)}
     </div>
     ${tabs.map(([tab]) => html`
       <section id="feed-panel-${tab}" role="tabpanel" aria-labelledby="feed-tab-${tab}"

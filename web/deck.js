@@ -28,6 +28,14 @@ export const carouselAssets = html`
  * @typedef {import("./rich-slides.js").FigureSlide} FigureSlide
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
  * @typedef {{paperVersion: number, summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
+ * @typedef {ReturnType<typeof html>} Markup
+ * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup }} DeckActions
+ * @typedef {{
+ *   header: (flowLink: Markup, arxivLink: Markup) => Markup,
+ *   footer: (actions: DeckActions) => Markup,
+ *   likeIcon: Markup,
+ *   shareIcon: Markup,
+ * }} PostChrome
  */
 
 /** @param {ContrastSlide} slide */
@@ -111,39 +119,52 @@ function renderSlide(slide) {
 /**
  * @param {StoredDeck} paper
  * @param {Deck} deck
- * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string }} [options]
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string, post?: PostChrome }} [options]
  */
-export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref } = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref, post } = {}) {
   const { slides } = deck;
   const total = slides.length;
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
+  const flowLink = html`${flowHref ? html`<a data-open-flow href="${flowHref}">Open in Flow</a>` : ""}`;
+  const arxivLink = html`<a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a>`;
+  const navigation = html`
+    <div data-slide-controls hidden>
+      <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
+      <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">→</button>
+    </div>
+  `;
+  const counter = html`<p data-slide-counter aria-live="polite" aria-atomic="true">${post ? html`
+    <span data-counter-announcement>Slide ${current} of ${total}</span>
+    <span data-counter-display aria-hidden="true">${current}/${total}</span>
+  ` : `Slide ${current} of ${total}`}</p>`;
+  const likeCount = html`<span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>`;
+  const like = html`
+    <div data-paper-likes="${paper.arxivId}">
+      <button type="button" aria-label="Like" disabled>${post?.likeIcon ?? "Like"}</button>
+      ${post ? "" : likeCount}
+      <span role="alert"></span>
+    </div>
+  `;
+  const share = html`
+    <div data-paper-share>
+      <button type="button" aria-label="Share" hidden>${post?.shareIcon ?? "Share"}</button>
+      <span role="status"></span>
+    </div>
+  `;
   return html`
     <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
       data-paper="/p/${encodeURIComponent(paper.arxivId)}"
       aria-label="${paper.title}" aria-roledescription="carousel">
+      ${post ? post.header(flowLink, arxivLink) : ""}
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
-      <div data-slide-controls hidden>
-        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
-        <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">→</button>
-      </div>
-      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide ${current} of ${total}</p>
-      ${flowHref ? html`<p><a data-open-flow href="${flowHref}">Open in Flow</a></p>` : ""}
+      ${post ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
       ${slides.map((slide, index) => html`
         <div data-slide class="${slide.type === "cover" ? "cover-slide" : ""}" tabindex="0" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}"
           ${index + 1 === current ? "" : "hidden"}>
           ${slide.type === "cover" ? renderCover(slide, paper, deck, paperHref) : renderSlide(slide)}
         </div>
       `)}
-      <div data-paper-likes="${paper.arxivId}">
-        <button type="button" disabled>Like</button>
-        <span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>
-        <span role="alert"></span>
-      </div>
-      <div data-paper-share>
-        <button type="button" hidden>Share</button>
-        <span role="status"></span>
-      </div>
-      <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
+      ${post ? post.footer({ navigation, counter, like, likeCount, share }) : html`${like}${share}<p>${arxivLink}</p>`}
       <p role="status" data-offline-deck></p>
     </section>
   `;
