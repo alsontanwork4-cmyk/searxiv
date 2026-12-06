@@ -66,7 +66,7 @@ class FiguresExperimentTest(unittest.TestCase):
         requests: list[str] = []
 
         def arxiv(request: httpx.Request) -> httpx.Response:
-            self.assertEqual(request.headers["User-Agent"], "searxiv-pipeline/1.0")
+            self.assertEqual(request.headers["User-Agent"], "paper-deck-pipeline/1.0")
             self.assertNotIn("Authorization", request.headers)
             path = request.url.path
             requests.append(path)
