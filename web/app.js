@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { catalogueRoutes } from "./catalogue.js";
+import { exploreRoutes } from "./explore.js";
 import { feedRoutes, publicFeedRoutes } from "./feed.js";
 import { identifyGuest, profileRoutes } from "./identity.js";
 import { ingest } from "./ingest.js";
@@ -20,6 +21,7 @@ app.use(identifyGuest);
 app.route("/api/me", profileRoutes);
 app.route("/", settingsRoutes);
 app.route("/", feedRoutes);
+app.route("/", exploreRoutes);
 app.route("/", catalogueRoutes);
 app.route("/", readerRoutes);
 app.notFound(notFoundPage);
