@@ -3,8 +3,7 @@ import { Buffer } from "node:buffer";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
-import { URL } from "node:url";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp({ seed: seedExplore });
 
@@ -72,13 +71,15 @@ test("Explore lays out deck covers side by side on a phone", async () => {
     await page.getByRole("heading", { name: "Explore", exact: true }).waitFor();
     const covers = page.getByRole("list", { name: "Deck covers" });
     await covers.waitFor();
-    const first = await covers.getByRole("heading", { name: "Check the answer again" }).boundingBox();
-    const second = await covers.getByRole("heading", { name: "Cache less and still reuse work" }).boundingBox();
-    assert.ok(first && second);
-    assert.equal(first.y, second.y);
-    assert.ok(first.x + first.width < second.x);
-    assert.ok(await covers.getByText("25%").first().isVisible());
-    assert.equal(await covers.getByRole("heading", { name: "What gets kept?" }).count(), 0);
+    await expectBrowserState(async () => {
+      const first = await covers.getByRole("heading", { name: "Check the answer again" }).boundingBox();
+      const second = await covers.getByRole("heading", { name: "Cache less and still reuse work" }).boundingBox();
+      assert.ok(first && second);
+      assert.equal(first.y, second.y);
+      assert.ok(first.x + first.width < second.x);
+    });
+    await expect(covers.getByText("25%").first()).toBeVisible();
+    await expect(covers.getByRole("heading", { name: "What gets kept?" })).toHaveCount(0);
   }, { viewport: { width: 320, height: 640 }, javaScriptEnabled: false });
 });
 
@@ -88,20 +89,20 @@ test("a topic filters Explore and persists in the address across reloads", async
     const topics = page.getByRole("navigation", { name: "Explore topics" });
     const topic = topics.getByRole("link", { name: "Reasoning & planning" });
     await topic.click();
-    assert.equal(new URL(page.url()).searchParams.get("topic"), "Reasoning & planning");
+    await expect(page).toHaveURL((url) => url.searchParams.get("topic") === "Reasoning & planning");
 
     await page.reload();
-    assert.equal(await topic.getAttribute("aria-current"), "page");
+    await expect(topic).toHaveAttribute("aria-current", "page");
     const covers = page.getByRole("list", { name: "Deck covers" });
-    assert.ok(await covers.getByRole("heading", { name: "Check the answer again" }).isVisible());
-    assert.equal(await covers.getByRole("heading", { name: "Cache less and still reuse work" }).count(), 0);
+    await expect(covers.getByRole("heading", { name: "Check the answer again" })).toBeVisible();
+    await expect(covers.getByRole("heading", { name: "Cache less and still reuse work" })).toHaveCount(0);
 
     await topics.getByRole("link", { name: "All topics" }).click();
-    assert.equal(new URL(page.url()).search, "");
-    assert.ok(await covers.getByRole("heading", { name: "Cache less and still reuse work" }).isVisible());
+    await expect(page).toHaveURL((url) => url.search === "");
+    await expect(covers.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
 
     await page.goto(`${baseUrl}/explore?topic=Unknown`);
-    assert.ok(await page.getByText("No published papers in this topic.").isVisible());
+    await expect(page.getByText("No published papers in this topic.")).toBeVisible();
   }, { javaScriptEnabled: false });
 });
 
@@ -110,10 +111,10 @@ test("opening a cover with the keyboard takes the guest to its paper", async () 
     await page.goto(`${baseUrl}/explore`);
     const cover = page.getByRole("link", { name: "Cache less and still reuse work", exact: true });
     await cover.press("Enter");
-    await page.getByRole("heading", { name: "Cache less and still reuse work", level: 1 }).waitFor();
-    assert.equal(new URL(page.url()).pathname, "/p/2612.00001");
+    await expect(page).toHaveURL((url) => url.pathname === "/p/2612.00001");
+    await expect(page.getByRole("heading", { name: "Cache less and still reuse work", level: 2 })).toBeVisible();
     await page.getByRole("button", { name: "Next slide" }).click();
-    assert.ok(await page.getByRole("heading", { name: "What gets kept?" }).isVisible());
+    await expect(page.getByRole("heading", { name: "What gets kept?" })).toBeVisible();
   });
 });
 
@@ -152,11 +153,11 @@ test("Explore's next page can be opened with JavaScript disabled", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/explore?topic=Reasoning%20%26%20planning`);
     await page.getByRole("link", { name: "Load more covers" }).click();
-    assert.equal(new URL(page.url()).searchParams.get("topic"), "Reasoning & planning");
+    await expect(page).toHaveURL((url) => url.searchParams.get("topic") === "Reasoning & planning");
     const covers = page.getByRole("list", { name: "Deck covers" });
-    assert.ok(await covers.getByRole("link", { name: "Cover 2612.00004" }).isVisible());
-    assert.equal(await covers.getByRole("link").count(), 1);
-    assert.ok(await page.getByRole("status").getByText("No more covers.").isVisible());
+    await expect(covers.getByRole("link", { name: "Cover 2612.00004" })).toBeVisible();
+    await expect(covers.getByRole("link")).toHaveCount(1);
+    await expect(page.getByRole("status").getByText("No more covers.")).toBeVisible();
   }, { javaScriptEnabled: false });
 });
 
@@ -164,15 +165,15 @@ test("scrolling appends covers from the selected topic and announces the end", a
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/explore?topic=Reasoning%20%26%20planning`);
     const covers = page.getByRole("list", { name: "Deck covers" });
-    assert.equal(await covers.getByRole("link").count(), 24);
+    await expect(covers.getByRole("link")).toHaveCount(24);
 
     await page.keyboard.press("End");
     await covers.getByRole("link", { name: "Cover 2612.00004" }).waitFor();
-    assert.equal(await covers.getByRole("link").count(), 25);
-    assert.equal(await covers.getByRole("link", { name: "Cover 2612.00003" }).count(), 0);
-    assert.ok(await page.getByRole("status").getByText("No more covers.").isVisible());
-    assert.equal(await page.getByRole("link", { name: "Load more covers" }).count(), 0);
-    assert.equal(new URL(page.url()).searchParams.get("topic"), "Reasoning & planning");
+    await expect(covers.getByRole("link")).toHaveCount(25);
+    await expect(covers.getByRole("link", { name: "Cover 2612.00003" })).toHaveCount(0);
+    await expect(page.getByRole("status").getByText("No more covers.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Load more covers" })).toHaveCount(0);
+    await expect(page).toHaveURL((url) => url.searchParams.get("topic") === "Reasoning & planning");
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -182,14 +183,16 @@ test("the guest can retry loading covers without losing the current grid", async
     const covers = page.getByRole("list", { name: "Deck covers" });
     await page.context().setOffline(true);
     await page.keyboard.press("End");
-    await page.getByRole("status").getByText("Could not load more covers.").waitFor();
-    assert.equal(await covers.getByRole("link").count(), 24);
+    await expect(page.getByRole("status").getByText(
+      "Could not load more covers. You're offline. Reconnect to try again.", { exact: true },
+    )).toBeVisible();
+    await expect(covers.getByRole("link")).toHaveCount(24);
 
     await page.context().setOffline(false);
     await page.getByRole("link", { name: "Load more covers" }).press("Enter");
     const firstAdded = covers.getByRole("link", { name: "Cover 2612.00005" });
     await firstAdded.and(page.locator(":focus")).waitFor();
-    assert.equal(await covers.getByRole("link").count(), 27);
-    assert.equal(page.url(), `${baseUrl}/explore`);
+    await expect(covers.getByRole("link")).toHaveCount(27);
+    await expect(page).toHaveURL(`${baseUrl}/explore`);
   }, { viewport: { width: 375, height: 667 } });
 });

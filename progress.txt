@@ -229,6 +229,47 @@ and wide slide content and open figure dialogs can handle their own input.
   with Escape, and restoring focus without advancing either card.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.
 
+## 24 Offline and install
+
+The browser can install searxiv with its own home screen icon (story 72). The offline
+home lists the last ten public decks viewed on a paper page or in the Feed. Readers can
+turn slides and zoom figures offline. Feed paging, unavailable pages, Settings writes
+and external paper links explain when they need a connection.
+
+- `web/offline.js` serves cookie-free snapshots from the published catalogue before
+  guest identity. The service worker in `web/public/offline-worker.js` stores public
+  snapshots, their same-origin `/figures/` images and public reader assets. Settings,
+  guest profiles and the reader's theme stay outside the offline cache.
+- `web/public/offline.js` observes visible carousels and gives feedback for offline
+  actions. `web/reader-shell.js` links the manifest and icons, and the Feed reports
+  connection loss through its existing status line.
+- Wrangler's `APP_VERSION` metadata automatically versions the service worker cache.
+  A release refreshes recent snapshots from the published catalogue before activation,
+  then removes the previous cache once old tabs close. Keep any future offline figures
+  on a same-origin public route under `/figures/`.
+- `web/test/offline.test.js` verifies installability, offline reading and zoom, retention,
+  network feedback, guest privacy and a version change through HTTP and Chromium.
+  `web/test/local-app.js` can restart the local Worker on its original dynamic port.
+  The service worker has a separate TypeScript project for browser worker globals.
+## 17 Paper page and slide links
+
+`/p/:arxivId` renders the title, authors, summary and deck server-side. The page labels
+the shared paper and links to up to six other published papers, newest first. A link
+to `/p/:arxivId/:slide` opens on the specified one-based slide. Use the URL-encoded
+arXiv id as a single path segment, including for legacy ids.
+
+- `web/catalogue.js` reads the latest published deck for both HTML and
+  `/p/:arxivId/text`. The paper and slide pages share a canonical URL and
+  `ScholarlyArticle` JSON-LD, and advertise the plain text version as an alternate.
+  Unknown papers, unpublished decks and invalid slide numbers return the HTML 404.
+- `web/deck-text.js` renders all slide types as text, using the same results direction
+  labels as `web/rich-slides.js`. `web/deck.js` renders the initial slide and progress.
+  `web/public/carousel.js` uses that progress as the starting position.
+- `web/test/paper-page.test.js` checks HTTP and Chromium through the local Worker
+  and temporary D1 database. The app and ingest browser tests expect the paper
+  title as the main heading. The mobile swipe test scrolls the slide into view
+  before dispatching the touch gesture. Run `make lint`, `make typecheck`, and
+  `make test`.
 ## 16 Feed tabs, sort and filter
 
 The feed has keyboard-accessible For you, Trending, Fresh and Topics tabs. Readers
@@ -318,3 +359,163 @@ covers stories 13 and 52.
   through HTTP and Chromium on a free port. The existing Explore keyboard and
   Feed tab tests wait for their destinations to render. Run `make setup`,
   `make lint`, `make typecheck` and `make test`.
+## 20 Search
+
+Explore searches titles and author lines from the latest published decks. The search form
+stores the submitted text in `/explore?q=...`. Back restores the query and its results.
+Topic links and pagination keep the query. Pasted arXiv links and ids, including versioned
+and legacy references, open the paper page for the latest published deck. A missing deck
+or an empty search result shows a message and a suggestion.
+
+- `web/explore.js` shares the published cover lookup between the Explore grid and
+  `GET /api/search?q=...`. The API returns `{items: [{arxivId, html}], nextCursor}`
+  and accepts the same `topic` and `cursor` parameters as Explore. Exact arXiv lookups
+  search across topics. The existing `published_decks` view and cover fields supply the data.
+- `web/public/explore.js` loads subsequent search pages through the search API.
+  `web/public/explore.css` lays out the keyboard-accessible form on narrow screens.
+- `web/test/search.test.js` exercises the running Worker through HTTP and Chromium
+  against temporary local D1. It covers title and author queries, direct lookup, Back,
+  empty results, publication visibility and paging. Run `make lint`, `make typecheck`
+  and `make test`.
+## 27 Write protection
+
+Like and unlike requests require a valid guest cookie and same-origin browser
+headers. The Worker refuses requests with crawler or headless user agents.
+Each guest can send 20 like or unlike requests per minute across all papers.
+Excess requests receive a 429 response with `Retry-After`. When a write fails,
+the card shows the reason and restores the last confirmed count and pressed state.
+This covers stories 53, 98 and 99.
+
+- `web/protection.js` exports `protectGuestWrite(action, limit)` for use after
+  guest identification on mutation routes. Give comments, flags and reports
+  their own action and rate limit. `web/identity.js` records whether the request
+  presented an existing guest cookie. `web/reactions.js` shares a quota across
+  PUT and DELETE. Apply `web/migrations/0027_guest_write_limits.sql` before
+  deploying the Worker. The quota reserves each attempt atomically in D1.
+- `web/public/write-feedback.js` displays the API error or a caller-supplied
+  fallback in an alert. `web/public/likes.js` keeps confirmed state for rollback.
+- `web/test/write-protection.test.js` exercises the gate, quota and rollback
+  over HTTP and Chromium against local D1. The existing likes tests use the
+  same gate with visitor request headers and a desktop browser user agent from
+  `web/test/local-app.js`. There is no protection bypass or credential to configure.
+  Bot detection uses request signals that a client can imitate.
+- `make setup`, `make lint`, `make typecheck`, and `make test` passed. Issue 27
+  is in `done/`.
+
+## 27 Write protection merge-gate follow-up
+
+The Library test could check visibility before Chromium reached the empty-state
+paragraph. A local HTTP proxy held that part of the real Library response and
+reproduced the failure after a successful unlike and an empty Library API result.
+The waiting assertion passed with the same delayed response.
+
+- `web/test/likes.test.js` and `web/test/write-protection.test.js` now wait for
+  the expected page, messages, controls, counts, and paper-link removal. Wait
+  for the Like button to be enabled before using keyboard or touch input.
+- Verification uses `make lint`, `make typecheck`, and two runs of `make test`.
+## 17 Paper page and slide links merge with 26 Likes
+
+`web/test/ingest.test.js` waits for the deck headline on the Feed and the paper
+title as the main heading on the paper page. Both waits work without JavaScript.
+The existing Chromium likes tests cover liking from the Feed, unliking on the
+paper page, double-tapping a slide there, and finding liked papers in the Library.
+Run `make lint`, `make typecheck`, and `make test`. Both issues are already in `done/`.
+
+## 17 Paper page and slide links merge with 19 Explore grid
+
+Chromium can reach the destination address before its headings are visible.
+Delaying the main HTML from the local Worker reproduced all three reported
+failures at the expected addresses. The same browser tests passed with the
+delayed responses after switching the heading checks to Playwright's visibility
+waits.
+
+- `web/test/app.test.js` waits for the Feed headline and the paper title after
+  following links from the not-found page. `web/test/explore.test.js` waits for
+  the deck cover on the paper page after pressing Enter. The test still advances
+  to the second slide.
+- `web/test/reader-shell.test.js` waits for each destination's main heading
+  before checking the active navigation link. The Privacy and Terms test hit
+  the same race in the full suite and now waits for the heading and review
+  notice. All existing tests were kept.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 17 is already in `done/`.
+
+## 24 Offline and install merge with main
+
+The manifest and service worker work with the Feed tabs, Explore, paper and slide
+links, and the protected Like controls. The offline route and carousel share the
+published-paper query and renderer with the online app.
+
+- `web/app.js` registers offline snapshots before guest identification. The public
+  snapshot in `web/offline.js` carries the aggregate like count. The service worker
+  caches the public reader scripts, decks and figures. Guest like state, the
+  Library and Settings still require a connection.
+- `web/public/offline-worker.js` and `web/public/carousel.js` reopen valid slide
+  links from the paper's one cached snapshot. `web/public/likes.js` and
+  `web/public/write-feedback.js` show reconnect feedback and recover on return online.
+- `web/public/explore.js` shows reconnect feedback when cover paging fails offline.
+  `web/test/explore.test.js` verifies the current covers remain visible and retry works.
+- `web/test/offline.test.js` covers offline slide links, like retries and guest
+  privacy through Chromium. Offline, Feed selection and paper-page browser
+  checks wait for visible content after navigation and actions. The Topics test
+  waits for the tab navigation to finish before scrolling to the paging status.
+  It selects that status by text because decks also announce offline availability.
+- Run `make lint`, `make typecheck`, and two passes of `make test`.
+## 20 Search merge gate and browser test waits
+
+The arXiv lookup browser test checks the paper title as the main heading and the
+published deck headline as the cover heading. A longer simulated response reproduced
+the old likes test's three-second timeout. The likes and feed tests now hold a real
+request until the count or loading message appears, then let the local Worker respond.
+
+- `web/test/local-app.js` shares a 30-second timeout between Playwright assertions,
+  browser operations and Worker startup. Browser tests in `web/test/` wait for the
+  expected state, including layout and focus. The touch likes test supplies gesture
+  timestamps so scheduling delays between browser commands do not change the gesture.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 20 is already in `done/`.
+
+## 20 Search merge with 27 Write protection
+
+- `web/test/likes.test.js` retains the HTTP and Chromium coverage from both
+  sides of the merge. Successful writes use the visitor headers or browser user
+  agent from `web/test/local-app.js`. Browser checks use the shared timeout and
+  retain the held save request and timestamped touch gestures.
+- `web/test/write-protection.test.js` keeps the HTTP checks for refused scripts,
+  invalid guest cookies, and the per-guest quota. The Chromium test holds the
+  real write until the card shows the pending like, then waits for the refusal
+  alert, unpressed and enabled Like button, and restored count.
+- Run `make lint`, `make typecheck`, and three consecutive runs of `make test`.
+  Issue 20 is already in `done/`.
+
+## 24 Offline and install merge with 20 Search
+
+- `web/test/local-app.js` uses the shared 30-second timeout for assertions,
+  Chromium operations and Worker startup. The offline release test still
+  restarts the Worker on the original port with the same local database. Pages
+  opened in the same browser context inherit the timeout.
+- `web/test/explore.test.js` checks the full offline message and retries cover
+  paging. `web/test/feed-selection.test.js` waits for the Topics tab before
+  scrolling to the paging status, identified by its text because cards also
+  announce offline availability. `web/test/paper-page.test.js` keeps the heading
+  and layout checks with waiting assertions.
+- `web/test/offline.test.js` keeps all existing checks and uses the shared waits
+  for reader state and for activation of the new service-worker version. Verify
+  with `make lint`, `make typecheck`, and two runs of `make test`. Issue 24 is
+  already in `done/`.
+
+## 28 Reading progress and history merge with main
+
+- `web/app.js`, `web/telemetry.js`, and `web/protection.js` use the shared
+  guest write protection for reading events. Reading has its own quota of 120
+  requests per minute and uses the same browser, origin, and guest-cookie
+  checks as Likes.
+- `web/deck.js` and `web/public/carousel.js` preserve the initial slide for
+  paper links and cached decks. `web/public/reading-progress.js` records the
+  visible slide after trusted input. The service worker caches the reader
+  script. The client discards pending reading events when going offline and
+  resumes reporting new progress after reconnection.
+- The Explore and Feed tests retain main's waiting assertions. The Feed
+  loading test holds the personal paging request, and
+  `web/test/reading-history.test.js` uses the shared 30-second waits and covers
+  protected writes, direct slide links, and offline reading without replay.
+- Issue 28 is already in `done/`. Verify with `make lint`, `make typecheck`,
+  and two runs of `make test`. The orchestrator stages and commits the merge.

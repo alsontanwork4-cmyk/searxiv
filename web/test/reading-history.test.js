@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import {
+  baseUrl, expect, observeBeforeResponse, useLocalApp, visitorUserAgent, visitorWriteHeaders, withBrowserPage,
+} from "./local-app.js";
 
 useLocalApp({ seed: seedPapers });
 
 const arxivId = "2612.00001";
 const title = "Selective Caching for Repeated Requests";
-const browserAgent = "Mozilla/5.0 Chrome/145.0.0.0 Safari/537.36";
 
 /** @param {string} directory */
 function seedPapers(directory) {
@@ -66,14 +67,12 @@ async function guestHeaders() {
   return { cookie: cookie.split(";")[0] };
 }
 
-/** @param {HeadersInit} headers @param {number} slide @param {string} [paper] @param {number} [paperVersion] */
-function recordReading(headers, slide, paper = arxivId, paperVersion = paper === arxivId ? 2 : 1) {
-  const requestHeaders = new globalThis.Headers(headers);
-  requestHeaders.set("Content-Type", "application/json");
-  requestHeaders.set("Sec-Fetch-Site", "same-origin");
-  requestHeaders.set("User-Agent", browserAgent);
+/** @param {{ cookie: string }} guest @param {number} slide @param {string} [paper] @param {number} [paperVersion] */
+function recordReading(guest, slide, paper = arxivId, paperVersion = paper === arxivId ? 2 : 1) {
   return fetch(`${baseUrl}/api/telemetry/reading/${paper}`, {
-    method: "POST", headers: requestHeaders, body: JSON.stringify({ slide, paperVersion }),
+    method: "POST",
+    headers: { ...visitorWriteHeaders(guest.cookie), "Content-Type": "application/json" },
+    body: JSON.stringify({ slide, paperVersion }),
   });
 }
 
@@ -113,17 +112,22 @@ test("completion uses the published deck version that was actually read", async 
 
 test("reading writes refuse automated and cross-site requests and require a published slide", async () => {
   const guest = await guestHeaders();
-  const headers = { ...guest, "Content-Type": "application/json" };
+  const visitor = visitorWriteHeaders(guest.cookie);
+  const headers = { cookie: guest.cookie, "Content-Type": "application/json" };
   const url = `${baseUrl}/api/telemetry/reading/${arxivId}`;
   for (const signals of /** @type {Record<string, string>[]} */ ([
     {},
-    { "Sec-Fetch-Site": "same-origin", "User-Agent": "Mozilla/5.0 HeadlessChrome/145.0.0.0" },
-    { "Sec-Fetch-Site": "cross-site", "User-Agent": browserAgent },
+    { ...visitor, "user-agent": "Mozilla/5.0 HeadlessChrome/145.0.0.0" },
+    { ...visitor, "user-agent": "Playwright" },
+    { ...visitor, "sec-fetch-site": "cross-site" },
+    { ...visitor, origin: "https://example.test" },
+    { ...visitor, cookie: `${guest.cookie.split("=")[0]}=expired` },
   ])) {
     const response = await fetch(url, {
-      method: "POST", headers: { ...headers, ...signals }, body: '{"slide":8}',
+      method: "POST", headers: { ...headers, ...signals }, body: '{"paperVersion":2,"slide":8}',
     });
     assert.equal(response.status, 403);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
   }
   assert.equal((await recordReading(guest, 2.5)).status, 400);
   assert.equal((await recordReading(guest, 9)).status, 404);
@@ -131,10 +135,17 @@ test("reading writes refuse automated and cross-site requests and require a publ
   assert.deepEqual(await recentlyRead(guest), []);
 });
 
-test("a visible deck records seen, progress and finish while slide controls stay responsive", async () => {
-  await withBrowserPage(async (page) => {
+/** @param {(page: import("playwright").Page) => Promise<void>} read */
+function withReaderPage(read) {
+  return withBrowserPage(async (page) => {
     // Exercise the reader path with real browser input while leaving the Worker unmodified.
     await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { value: false }));
+    await read(page);
+  }, { userAgent: visitorUserAgent });
+}
+
+test("a visible deck records seen, progress and finish while slide controls stay responsive", async () => {
+  await withReaderPage(async (page) => {
     const readingUrl = `${baseUrl}/api/telemetry/reading/${arxivId}`;
     const readingAt = (/** @type {number} */ slide) => page.waitForResponse((response) =>
       response.url() === readingUrl && response.request().postDataJSON()?.slide === slide);
@@ -150,26 +161,65 @@ test("a visible deck records seen, progress and finish while slide controls stay
     await page.keyboard.press("Shift");
     assert.equal((await seen).status(), 204);
 
-    const network = await page.context().newCDPSession(page);
-    await network.send("Network.emulateNetworkConditions", {
-      offline: false, latency: 1000, downloadThroughput: -1, uploadThroughput: -1,
-    });
     const next = page.getByRole("button", { name: "Next slide" });
-    const advanced = readingAt(2);
-    await next.press("Enter");
-    await Promise.race([
-      page.getByText("Slide 2 of 8", { exact: true }).waitFor(),
-      advanced.then(() => { throw new Error("The slide waited for the reading response."); }),
-    ]);
-    assert.equal((await advanced).status(), 204);
-    await network.detach();
+    const advanced = await observeBeforeResponse(page, readingUrl, async () => {
+      await next.press("Enter");
+      await expect(page.getByText("Slide 2 of 8", { exact: true })).toBeVisible();
+    });
+    assert.equal(advanced.status(), 204);
+    assert.equal(advanced.request().postDataJSON().slide, 2);
 
     const finished = readingAt(8);
     for (let step = 0; step < 6; step++) await next.press("Enter");
     assert.equal((await finished).status(), 204);
     assert.deepEqual((await (await page.request.get(`${baseUrl}/api/library/recently-read`)).json()).items,
       [{ arxivId, title, furthestSlide: 8, finished: true }]);
-  }, { userAgent: browserAgent });
+  });
+});
+
+test("a shared link to the outro records completion when the guest views that slide", async () => {
+  await withReaderPage(async (page) => {
+    await page.goto(`${baseUrl}/p/${arxivId}/8`);
+    await page.getByRole("group", { name: "8 of 8" }).scrollIntoViewIfNeeded();
+    const [recorded] = await Promise.all([
+      page.waitForResponse(`${baseUrl}/api/telemetry/reading/${arxivId}`),
+      page.keyboard.press("Shift"),
+    ]);
+    assert.equal(recorded.status(), 204);
+    const history = await page.request.get(`${baseUrl}/api/library/recently-read`);
+    assert.deepEqual((await history.json()).items, [{ arxivId, title, furthestSlide: 8, finished: true }]);
+  });
+});
+
+test("cached slide links work offline without replaying offline reading progress", async () => {
+  await withReaderPage(async (page) => {
+    const paper = `${baseUrl}/p/${arxivId}`;
+    const readingUrl = `${baseUrl}/api/telemetry/reading/${arxivId}`;
+    await page.goto(paper);
+    await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
+
+    /** @type {number[]} */
+    const sentSlides = [];
+    page.on("request", (request) => {
+      if (request.url() === readingUrl) sentSlides.push(request.postDataJSON().slide);
+    });
+    const context = page.context();
+    await context.setOffline(true);
+    await page.goto(`${paper}/7`);
+    await expect(page.getByText("Slide 7 of 8", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Next slide" }).press("Enter");
+    await expect(page.getByText("Slide 8 of 8", { exact: true })).toBeVisible();
+
+    await context.setOffline(false);
+    await page.waitForFunction(() => navigator.onLine);
+    const recorded = page.waitForResponse((response) => response.url() === readingUrl);
+    await page.getByRole("button", { name: "Previous slide" }).press("Enter");
+    await expect(page.getByText("Slide 7 of 8", { exact: true })).toBeVisible();
+    assert.equal((await recorded).status(), 204);
+    assert.deepEqual(sentSlides, [7]);
+    const history = await page.request.get(`${baseUrl}/api/library/recently-read`);
+    assert.deepEqual((await history.json()).items, [{ arxivId, title, furthestSlide: 7, finished: false }]);
+  });
 });
 
 test("the Library links to the guest's recently read papers and automated browsing sends no events", async () => {
@@ -180,10 +230,10 @@ test("the Library links to the guest's recently read papers and automated browsi
     });
     await page.goto(`${baseUrl}/p/${arxivId}`);
     await page.getByRole("button", { name: "Next slide" }).press("Enter");
-    await page.getByText("Slide 2 of 8", { exact: true }).waitFor();
+    await expect(page.getByText("Slide 2 of 8", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Library" }).click();
     const recent = page.getByRole("region", { name: "Recently read" });
-    await recent.getByText("You haven't read any papers yet.").waitFor();
+    await expect(recent.getByText("You haven't read any papers yet.")).toBeVisible();
     assert.equal(sentEvents, 0);
 
     const [cookie] = await page.context().cookies();
@@ -191,8 +241,9 @@ test("the Library links to the guest's recently read papers and automated browsi
     await page.reload();
     const paper = recent.getByRole("link", { name: title });
     await paper.click();
-    assert.equal(page.url(), `${baseUrl}/p/${arxivId}`);
-  }, { userAgent: browserAgent });
+    await expect(page).toHaveURL(`${baseUrl}/p/${arxivId}`);
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+  }, { userAgent: visitorUserAgent });
 });
 
 test("Hide read keeps cover views, excludes read papers on every page and stays private", async () => {
@@ -207,13 +258,13 @@ test("Hide read keeps cover views, excludes read papers on every page and stays 
     const hideRead = page.getByRole("checkbox", { name: "Hide read papers" });
     await hideRead.check();
     await page.getByRole("button", { name: "Apply" }).click();
-    assert.equal(new globalThis.URL(page.url()).searchParams.get("hideRead"), "true");
-    assert.ok(await hideRead.isChecked());
-    await page.getByRole("article", { name: `Paper ${seenPaper}` }).waitFor();
-    assert.equal(await page.getByRole("article", { name: `Paper ${readPaper}` }).count(), 0);
-    await page.getByRole("status").scrollIntoViewIfNeeded();
-    await page.getByRole("article", { name: "Paper 2612.00008" }).waitFor();
-    assert.equal(await page.getByRole("article", { name: `Paper ${readPaper}` }).count(), 0);
+    await expect(page).toHaveURL((url) => url.searchParams.get("hideRead") === "true");
+    await expect(hideRead).toBeChecked();
+    await expect(page.getByRole("article", { name: `Paper ${seenPaper}` })).toBeVisible();
+    await expect(page.getByRole("article", { name: `Paper ${readPaper}` })).toHaveCount(0);
+    await page.getByRole("status").getByText("Scroll for more papers.", { exact: true }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole("article", { name: "Paper 2612.00008" })).toBeVisible();
+    await expect(page.getByRole("article", { name: `Paper ${readPaper}` })).toHaveCount(0);
 
     const api = `${baseUrl}/api/feed/personal?tab=fresh&hideRead=true`;
     const response = await fetch(api, { headers: guest });
@@ -227,8 +278,9 @@ test("Hide read keeps cover views, excludes read papers on every page and stays 
     assert.equal((await fetch(`${api}&cursor=${nextCursor}`, { headers: otherGuest })).status, 400);
 
     await page.getByRole("tab", { name: "Trending" }).click();
-    assert.equal(new globalThis.URL(page.url()).searchParams.get("hideRead"), "true");
-    assert.ok(await hideRead.isChecked());
+    await expect(page).toHaveURL((url) => url.searchParams.get("hideRead") === "true"
+      && url.searchParams.get("tab") === "trending");
+    await expect(hideRead).toBeChecked();
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -245,7 +297,7 @@ test("Trending counts recent readers and likes and ignores activity older than s
   const oldActivity = "2612.00008";
   const reader = await guestHeaders();
   assert.equal((await fetch(`${baseUrl}/api/reactions/likes/${liked}`, {
-    method: "PUT", headers: await guestHeaders(),
+    method: "PUT", headers: visitorWriteHeaders((await guestHeaders()).cookie),
   })).status, 200);
   assert.equal((await recordReading(reader, 4, read)).status, 204);
   assert.equal((await recordReading(reader, 8, read)).status, 204);
@@ -264,12 +316,12 @@ test("For you promotes a topic the guest has read while other guests keep the de
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     const firstCard = page.getByRole("article").first();
-    assert.equal(await firstCard.getAttribute("aria-label"), `Paper ${newest}`);
+    await expect(firstCard).toHaveAccessibleName(`Paper ${newest}`);
     const [cookie] = await page.context().cookies();
     const guest = { cookie: `${cookie.name}=${cookie.value}` };
     assert.equal((await recordReading(guest, 3)).status, 204);
     await page.reload();
-    assert.equal(await firstCard.getAttribute("aria-label"), `Paper ${related}`);
+    await expect(firstCard).toHaveAccessibleName(`Paper ${related}`);
 
     const personal = `${baseUrl}/api/feed/personal?tab=for-you`;
     assert.equal((await feedPaperIds(await fetch(personal, { headers: guest })))[0], related);
@@ -278,7 +330,7 @@ test("For you promotes a topic the guest has read while other guests keep the de
 
     await page.getByRole("combobox", { name: "Sort by" }).selectOption("newest");
     await page.getByRole("button", { name: "Apply" }).click();
-    assert.equal(await firstCard.getAttribute("aria-label"), `Paper ${newest}`);
+    await expect(firstCard).toHaveAccessibleName(`Paper ${newest}`);
   });
 });
 

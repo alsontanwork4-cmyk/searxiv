@@ -18,7 +18,7 @@ function observeExplore(footer, grid, status, nextLink) {
     observer.unobserve(footer);
     status.textContent = "Loading more covers…";
     const url = new globalThis.URL(nextLink.href);
-    url.pathname = "/api/explore";
+    url.pathname = url.searchParams.has("q") ? "/api/search" : "/api/explore";
 
     try {
       const response = await globalThis.fetch(url);
@@ -40,7 +40,9 @@ function observeExplore(footer, grid, status, nextLink) {
       }
       focusTarget?.focus();
     } catch {
-      status.textContent = "Could not load more covers.";
+      status.textContent = navigator.onLine
+        ? "Could not load more covers."
+        : "Could not load more covers. You're offline. Reconnect to try again.";
     } finally {
       loading = false;
     }

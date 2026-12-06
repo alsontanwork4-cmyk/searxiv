@@ -1,13 +1,12 @@
 import { Hono } from "hono";
-import { identifyGuest } from "./identity.js";
-import { requireReaderRequest } from "./protection.js";
+import { protectGuestWrite } from "./protection.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 
 /** @type {Hono<GuestEnv>} */
 export const telemetryRoutes = new Hono();
 
-telemetryRoutes.post("/:arxivId", requireReaderRequest, identifyGuest, async (c) => {
+telemetryRoutes.post("/:arxivId", protectGuestWrite("reading", 120), async (c) => {
   const contentType = c.req.header("Content-Type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return c.json({ error: "Expected JSON." }, 415);
   const { paperVersion, slide } = (await c.req.json().catch(() => null)) ?? {};

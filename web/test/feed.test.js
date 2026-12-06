@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
 import sampleDeck from "../../contract/samples/valid-all-slide-types.json" with { type: "json" };
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, observeBeforeResponse, useLocalApp, withBrowserPage } from "./local-app.js";
 
 const pipelineToken = "local-feed-test-token";
 useLocalApp({ seed: seedPublishedFeed, vars: { PIPELINE_INGEST_TOKEN: pipelineToken } });
@@ -47,18 +47,18 @@ test("a feed card gives readers the deck, its caption and the paper links", asyn
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
-    assert.ok(await card.isVisible());
-    assert.ok(await card.getByRole("heading", { name: "Cache less and still reuse work" }).isVisible());
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
     for (const text of ["The Example Research Group", "Efficient inference", "8 slides", "2 min read"]) {
-      assert.ok(await card.getByText(text, { exact: true }).first().isVisible(), text);
+      await expect(card.getByText(text, { exact: true }).first(), text).toBeVisible();
     }
 
     const summary = card.getByText("A selective cache reduces repeated work in a small offline benchmark.");
     const abstract = card.getByText("We compare selective retention with a cache that retains every result.");
-    assert.ok(!(await summary.isVisible()));
+    await expect(summary).toBeHidden();
     await card.getByText("Summary and abstract", { exact: true }).press("Enter");
-    assert.ok(await summary.isVisible());
-    assert.ok(await abstract.isVisible());
+    await expect(summary).toBeVisible();
+    await expect(abstract).toBeVisible();
 
     for (const [name, href] of [
       ["Read the PDF", "https://arxiv.org/pdf/2612.00001v2"],
@@ -66,8 +66,8 @@ test("a feed card gives readers the deck, its caption and the paper links", asyn
       ["Code", "https://example.org/cache/code"],
     ]) {
       const link = card.getByRole("link", { name, exact: true });
-      assert.ok(await link.isVisible(), name);
-      assert.equal(await link.getAttribute("href"), href);
+      await expect(link, name).toBeVisible();
+      await expect(link).toHaveAttribute("href", href);
     }
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
@@ -105,25 +105,23 @@ test("the feed pages through published papers in newest order and refuses forged
 test("scrolling loads more working cards and announces the weekday schedule at the end", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    assert.ok(await page.getByText("Papers ranked by date, likes and your reading history.").isVisible());
-    assert.equal(await page.getByRole("article").count(), 6);
+    await expect(page.getByText("Papers ranked by date, likes and your reading history.")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(6);
 
-    // Delay the real request so the loading feedback can be observed before the response arrives.
-    const network = await page.context().newCDPSession(page);
-    await network.send("Network.emulateNetworkConditions", {
-      offline: false, latency: 750, downloadThroughput: -1, uploadThroughput: -1,
+    const response = await observeBeforeResponse(page, /\/api\/feed\/personal\?/, async () => {
+      await page.keyboard.press("End");
+      await expect(page.getByRole("status").getByText("Loading more papers…")).toBeVisible();
     });
-    await page.keyboard.press("End");
-    await page.getByRole("status").getByText("Loading more papers…").waitFor();
+    assert.equal(response.status(), 200);
     const last = page.getByRole("article", { name: "Paper 2612.00008" });
     await last.waitFor();
-    assert.equal(await page.getByRole("article").count(), 8);
-    assert.ok(await page.getByRole("status").getByText("New papers are added on weekdays after review.").isVisible());
+    await expect(page.getByRole("article")).toHaveCount(8);
+    await expect(page.getByRole("status").getByText("New papers are added on weekdays after review.")).toBeVisible();
 
     await last.getByRole("button", { name: "Next slide" }).click();
-    assert.ok(await last.getByText("Slide 2 of 8", { exact: true }).isVisible());
-    assert.ok(await page.getByRole("article", { name: "Paper 2612.00006" })
-      .getByText("Slide 1 of 8", { exact: true }).isVisible());
+    await expect(last.getByText("Slide 2 of 8", { exact: true })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Paper 2612.00006" })
+      .getByText("Slide 1 of 8", { exact: true })).toBeVisible();
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -140,15 +138,15 @@ test("a figure on a card loaded by scrolling opens and closes with the keyboard"
     const zoom = figure.getByRole("button", { name: "Zoom figure" });
     await zoom.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Figure 1 enlarged" });
-    assert.ok(await dialog.getByRole("img", { name: "Figure 1" }).isVisible());
+    await expect(dialog.getByRole("img", { name: "Figure 1" })).toBeVisible();
     await page.keyboard.press("ArrowRight");
-    assert.ok(await dialog.isVisible());
+    await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     await zoom.and(page.locator(":focus")).waitFor();
-    assert.ok(await card.getByText("Slide 3 of 8", { exact: true }).isVisible());
-    assert.ok(await page.getByRole("article", { name: "Paper 2612.00006" })
-      .getByText("Slide 1 of 8", { exact: true }).isVisible());
+    await expect(card.getByText("Slide 3 of 8", { exact: true })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Paper 2612.00006" })
+      .getByText("Slide 1 of 8", { exact: true })).toBeVisible();
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -158,13 +156,13 @@ test("the feed preserves loaded cards after a network failure and lets the reade
     await page.context().setOffline(true);
     await page.keyboard.press("End");
     await page.getByRole("status").getByText("Could not load more papers.").waitFor();
-    assert.equal(await page.getByRole("article").count(), 6);
+    await expect(page.getByRole("article")).toHaveCount(6);
 
     await page.context().setOffline(false);
     await page.getByRole("button", { name: "Retry" }).press("Enter");
     await page.getByRole("article", { name: "Paper 2612.00008" }).waitFor();
-    assert.equal(await page.getByRole("article").count(), 8);
-    assert.equal(await page.getByRole("button", { name: "Retry" }).count(), 0);
+    await expect(page.getByRole("article")).toHaveCount(8);
+    await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
   }, { viewport: { width: 375, height: 667 } });
 });
 

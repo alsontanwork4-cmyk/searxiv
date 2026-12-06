@@ -32,17 +32,20 @@ function readerTheme(c) {
  * @param {ReaderContext} c
  * @param {string} title
  * @param {ReturnType<typeof html>} content
- * @param {{ status?: 200 | 400 | 404, head?: ReturnType<typeof html> }} [options]
+ * @param {{ status?: 200 | 400 | 404, head?: ReturnType<typeof html>, publicContent?: boolean }} [options]
  */
-export function page(c, title, content, { status = 200, head } = {}) {
-  c.header("Cache-Control", "private, no-store");
+export function page(c, title, content, { status = 200, head, publicContent = false } = {}) {
+  c.header("Cache-Control", publicContent ? "public, max-age=0, must-revalidate" : "private, no-store");
   return c.html(html`<!doctype html>
-    <html lang="en" data-theme="${readerTheme(c)}">
+    <html lang="en" data-theme="${publicContent ? "system" : readerTheme(c)}">
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>${title} · searxiv</title>
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="apple-touch-icon" href="/icons/searxiv-192.png">
         <link rel="stylesheet" href="/shell.css">
+        <script type="module" src="/offline.js"></script>
         ${head}
       </head>
       <body>
@@ -57,7 +60,10 @@ export function page(c, title, content, { status = 200, head } = {}) {
             </a>
           `)}
         </nav>
-        <main id="main-content" tabindex="-1">${content}</main>
+        <main id="main-content" tabindex="-1">
+          <p role="status" data-offline-feedback></p>
+          ${content}
+        </main>
         <aside aria-label="About searxiv">
           <p>Short slide decks explaining AI papers from arXiv.</p>
         </aside>

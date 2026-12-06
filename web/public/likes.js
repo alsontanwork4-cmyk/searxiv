@@ -1,3 +1,6 @@
+import { offlineMessage } from "./offline.js";
+import { submitGuestWrite } from "./write-feedback.js";
+
 /** @typedef {{ arxivId: string, liked: boolean, count: number }} LikeState */
 
 const likesPath = "/api/reactions/likes";
@@ -59,7 +62,7 @@ function enableLikes(controls, initialState) {
   const button = controls.querySelector("button");
   const count = controls.querySelector("[data-like-count]");
   const feedback = controls.querySelector("[role=alert]");
-  if (!button || !count || !feedback) return;
+  if (!button?.disabled || !count || !feedback) return;
 
   let state = initialState;
   let pending = false;
@@ -74,26 +77,24 @@ function enableLikes(controls, initialState) {
     if (pending) return;
     pending = true;
     button.setAttribute("aria-disabled", "true");
-    feedback.textContent = "";
     const liked = !state.liked;
     render({ ...state, liked, count: state.count + (liked ? 1 : -1) });
 
-    try {
-      const response = await globalThis.fetch(`${likesPath}/${encodeURIComponent(state.arxivId)}`, {
-        method: liked ? "PUT" : "DELETE",
-      });
-      if (!response.ok) throw new Error("The like request failed.");
-      state = await response.json();
-    } catch {
-      feedback.textContent = "Could not update your like. Try again.";
-    } finally {
-      render(state);
-      pending = false;
-      button.removeAttribute("aria-disabled");
-    }
+    const confirmed = await submitGuestWrite(
+      `${likesPath}/${encodeURIComponent(state.arxivId)}`,
+      { method: liked ? "PUT" : "DELETE" },
+      feedback,
+      "Could not update your like. Try again.",
+      /** @returns {Promise<LikeState>} */ (response) => response.json(),
+    );
+    state = confirmed ?? state;
+    render(state);
+    pending = false;
+    button.removeAttribute("aria-disabled");
   });
 
   render(state);
+  feedback.textContent = "";
   button.disabled = false;
   const deck = /** @type {HTMLElement | null} */ (controls.closest("[data-carousel]"));
   if (deck) listenForDoubleTap(deck, () => button.click());
@@ -101,19 +102,20 @@ function enableLikes(controls, initialState) {
 
 /** @param {ParentNode} root */
 export async function initializeLikes(root) {
-  const controls = [...root.querySelectorAll("[data-paper-likes]")];
+  const controls = [...root.querySelectorAll("[data-paper-likes]:has(button:disabled)")];
   if (!controls.length) return;
   const query = new globalThis.URLSearchParams();
   for (const control of controls) query.append("paper", control.getAttribute("data-paper-likes") ?? "");
 
   /** @type {LikeState[]} */
   let items = [];
-  try {
-    const response = await globalThis.fetch(`${likesPath}?${query}`);
-    if (!response.ok) throw new Error("Could not load likes.");
-    ({ items } = await response.json());
-  } catch {
-    // Leave the controls disabled when the guest's state is unknown.
+  if (navigator.onLine) {
+    try {
+      const response = await globalThis.fetch(`${likesPath}?${query}`);
+      if (response.ok) ({ items } = await response.json());
+    } catch {
+      // Leave the controls disabled when the guest's state is unknown.
+    }
   }
 
   for (const control of controls) {
@@ -121,7 +123,9 @@ export async function initializeLikes(root) {
     if (state) enableLikes(control, state);
     else {
       const feedback = control.querySelector("[role=alert]");
-      if (feedback) feedback.textContent = "Could not load likes.";
+      if (feedback) feedback.textContent = navigator.onLine ? "Could not load likes." : offlineMessage;
     }
   }
 }
+
+globalThis.addEventListener("online", () => { void initializeLikes(document); });

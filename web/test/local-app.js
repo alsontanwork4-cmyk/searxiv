@@ -1,15 +1,31 @@
 import { execFileSync, fork } from "node:child_process";
-import { once } from "node:events";
+import { EventEmitter, once } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before } from "node:test";
 import { chromium } from "playwright";
+import { expect as playwrightExpect } from "playwright/test";
+
+const testTimeout = 30_000;
+export const expect = playwrightExpect.configure({ timeout: testTimeout });
+
+/** @param {() => Promise<void>} check */
+export function expectBrowserState(check) {
+  return expect(check).toPass({ timeout: testTimeout });
+}
 
 /** @typedef {{ seed?: (directory: string) => void, vars?: Record<string, string> }} LocalAppOptions */
 
 /** @type {string} */
 export let baseUrl;
+export const visitorUserAgent = "Mozilla/5.0 Chrome/159.0.0.0 Safari/537.36";
+
+/** @param {string} cookie */
+export function visitorWriteHeaders(cookie) {
+  return { cookie, origin: baseUrl, "sec-fetch-site": "same-origin", "user-agent": visitorUserAgent };
+}
+
 /** @type {string} */
 let stateDirectory;
 /** @type {import("node:child_process").ChildProcess | undefined} */
@@ -19,13 +35,21 @@ let worker;
 export function useLocalApp(options) {
   before(() => startLocalApp(options));
   after(stopLocalApp);
+  return async (/** @type {LocalAppOptions["seed"]} */ seed) => {
+    const port = new globalThis.URL(baseUrl).port;
+    await stopWorker();
+    seed?.(stateDirectory);
+    await startLocalApp(options, port);
+  };
 }
 
 /** @param {LocalAppOptions} [options] */
-async function startLocalApp({ seed, vars } = {}) {
-  stateDirectory = await mkdtemp(join(tmpdir(), "searxiv-test-"));
-  execFileSync(process.execPath, ["web/seed-local.js", stateDirectory]);
-  seed?.(stateDirectory);
+async function startLocalApp({ seed, vars } = {}, port = "0") {
+  if (!stateDirectory) {
+    stateDirectory = await mkdtemp(join(tmpdir(), "searxiv-test-"));
+    execFileSync(process.execPath, ["web/seed-local.js", stateDirectory]);
+    seed?.(stateDirectory);
+  }
   const envArgs = [];
   if (vars) {
     const envFile = join(stateDirectory, "test.env");
@@ -34,7 +58,7 @@ async function startLocalApp({ seed, vars } = {}) {
   }
   const child = fork("node_modules/wrangler/bin/wrangler.js", [
     "dev", "--config", "web/wrangler.jsonc", "--local", ...envArgs,
-    "--ip", "127.0.0.1", "--port", "0", "--inspector-port", "0", "--persist-to", stateDirectory,
+    "--ip", "127.0.0.1", "--port", port, "--inspector-port", "0", "--persist-to", stateDirectory,
   ], {
     env: {
       ...process.env,
@@ -51,7 +75,7 @@ async function startLocalApp({ seed, vars } = {}) {
     let output = "";
     const startupTimeout = setTimeout(() => {
       reject(new Error(`Wrangler did not start:\n${output}`));
-    }, 20_000);
+    }, testTimeout);
 
     child.once("error", (error) => {
       clearTimeout(startupTimeout);
@@ -73,12 +97,16 @@ async function startLocalApp({ seed, vars } = {}) {
   });
 }
 
-async function stopLocalApp() {
+async function stopWorker() {
   if (worker?.pid && worker.exitCode === null && worker.signalCode === null) {
     const exited = once(worker, "exit");
     worker.kill();
     await exited;
   }
+}
+
+async function stopLocalApp() {
+  await stopWorker();
   if (stateDirectory) await rm(stateDirectory, { recursive: true, force: true });
 }
 
@@ -89,12 +117,35 @@ async function stopLocalApp() {
 export async function withBrowserPage(read, options) {
   // Restricted macOS shells can run headless Chromium without its Mach port rendezvous service.
   const args = process.platform === "darwin" ? ["--single-process", "--in-process-gpu"] : [];
-  const browser = await chromium.launch({ args });
+  const browser = await chromium.launch({ args, timeout: testTimeout });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
-    page.setDefaultTimeout(3_000);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    context.setDefaultTimeout(testTimeout);
+    const page = await context.newPage();
     await read(page);
   } finally {
     await browser.close();
+  }
+}
+
+/**
+ * Hold one real request while checking the UI, then let it reach the local Worker.
+ * @param {import("playwright").Page} page
+ * @param {string | RegExp} url
+ * @param {() => Promise<void>} observe
+ */
+export async function observeBeforeResponse(page, url, observe) {
+  const gate = new EventEmitter();
+  const released = once(gate, "release");
+  await page.route(url, async (route) => {
+    await released;
+    await route.continue();
+  }, { times: 1 });
+
+  try {
+    await observe();
+    return page.waitForResponse(url);
+  } finally {
+    gate.emit("release");
   }
 }

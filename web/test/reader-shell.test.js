@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -16,8 +16,8 @@ test("primary navigation reaches each reader page", async () => {
       const link = navigation.getByRole("link", { name, exact: true });
       await link.click();
       await main.getByRole("heading", { name, level: 1 }).waitFor();
-      assert.equal(page.url(), `${baseUrl}${path}`);
-      assert.equal(await link.getAttribute("aria-current"), "page");
+      await expect(page).toHaveURL(`${baseUrl}${path}`);
+      await expect(link).toHaveAttribute("aria-current", "page");
     }
   });
 });
@@ -31,36 +31,44 @@ test("the shell adapts from three columns to an icon rail and a bottom tab bar",
     const feed = navigation.getByRole("link", { name: "Feed", exact: true });
     const feedLabel = feed.getByText("Feed", { exact: true });
 
-    const wideNav = await navigation.boundingBox();
-    const wideMain = await main.boundingBox();
-    const wideRight = await rightRail.boundingBox();
-    assert.ok(wideNav && wideMain && wideRight, "all three columns are visible at 1440px");
-    assert.ok(wideNav.x + wideNav.width <= wideMain.x);
-    assert.ok(wideMain.x + wideMain.width <= wideRight.x);
-    assert.ok(await feedLabel.isVisible());
+    let wideNavWidth = 0;
+    await expectBrowserState(async () => {
+      const wideNav = await navigation.boundingBox();
+      const wideMain = await main.boundingBox();
+      const wideRight = await rightRail.boundingBox();
+      assert.ok(wideNav && wideMain && wideRight, "all three columns are visible at 1440px");
+      assert.ok(wideNav.x + wideNav.width <= wideMain.x);
+      assert.ok(wideMain.x + wideMain.width <= wideRight.x);
+      wideNavWidth = wideNav.width;
+    });
+    await expect(feedLabel).toBeVisible();
 
     await page.setViewportSize({ width: 1100, height: 900 });
-    assert.ok(await rightRail.isVisible());
-    assert.ok(!(await feedLabel.isVisible()));
+    await expect(rightRail).toBeVisible();
+    await expect(feedLabel).toBeHidden();
 
     await page.setViewportSize({ width: 900, height: 700 });
-    const iconRail = await navigation.boundingBox();
-    const tabletMain = await main.boundingBox();
-    assert.ok(iconRail && tabletMain && iconRail.x + iconRail.width <= tabletMain.x);
-    assert.ok(iconRail.width < wideNav.width);
-    assert.ok(await feed.isVisible());
-    assert.ok(!(await rightRail.isVisible()));
+    await expectBrowserState(async () => {
+      const iconRail = await navigation.boundingBox();
+      const tabletMain = await main.boundingBox();
+      assert.ok(iconRail && tabletMain && iconRail.x + iconRail.width <= tabletMain.x);
+      assert.ok(iconRail.width < wideNavWidth);
+    });
+    await expect(feed).toBeVisible();
+    await expect(rightRail).toBeHidden();
 
     await page.setViewportSize({ width: 375, height: 667 });
-    const bottomBar = await navigation.boundingBox();
-    const phoneMain = await main.boundingBox();
-    assert.ok(bottomBar && phoneMain);
-    assert.equal(bottomBar.y + bottomBar.height, 667);
-    assert.equal(bottomBar.width, 375);
-    assert.equal(phoneMain.width, 375);
-    assert.equal(await navigation.getByRole("link").count(), 5);
-    assert.ok(await feedLabel.isVisible());
-    assert.ok(!(await rightRail.isVisible()));
+    await expectBrowserState(async () => {
+      const bottomBar = await navigation.boundingBox();
+      const phoneMain = await main.boundingBox();
+      assert.ok(bottomBar && phoneMain);
+      assert.equal(bottomBar.y + bottomBar.height, 667);
+      assert.equal(bottomBar.width, 375);
+      assert.equal(phoneMain.width, 375);
+    });
+    await expect(navigation.getByRole("link")).toHaveCount(5);
+    await expect(feedLabel).toBeVisible();
+    await expect(rightRail).toBeHidden();
   });
 });
 
@@ -73,27 +81,30 @@ test("the saved theme controls the first paint and Match system follows the devi
 
     await page.goto(baseUrl);
     await settings.click();
-    assert.ok(await matchSystem.isChecked());
+    await expect(matchSystem).toBeChecked();
     await page.getByRole("radio", { name: "Dark", exact: true }).check();
     await saveTheme.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.goto(`${baseUrl}/p/2612.00001`);
     assert.equal(await paintedTheme(page), "dark");
 
     await page.emulateMedia({ colorScheme: "dark" });
     await settings.click();
-    assert.ok(await page.getByRole("radio", { name: "Dark", exact: true }).isChecked());
+    await expect(page.getByRole("radio", { name: "Dark", exact: true })).toBeChecked();
     await page.getByRole("radio", { name: "Light", exact: true }).check();
     await saveTheme.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.reload();
     assert.equal(await paintedTheme(page), "light");
-    assert.ok(await page.getByRole("radio", { name: "Light", exact: true }).isChecked());
+    await expect(page.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
 
     await matchSystem.check();
     await saveTheme.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
     assert.equal(await paintedTheme(page), "dark");
-    assert.ok(await matchSystem.isChecked());
+    await expect(matchSystem).toBeChecked();
     await page.emulateMedia({ colorScheme: "light" });
-    assert.equal(await paintedTheme(page), "light");
+    await expect.poll(() => pageTheme(page)).toBe("light");
   }, { colorScheme: "light", javaScriptEnabled: false });
 });
 
@@ -101,8 +112,12 @@ test("the saved theme controls the first paint and Match system follows the devi
 async function paintedTheme(page) {
   // Capture a frame so headless Chromium records its paint timing.
   await page.screenshot();
-  await page.waitForFunction(() => performance.getEntriesByName("first-paint", "paint").length > 0,
-    undefined, { timeout: 3_000 });
+  await page.waitForFunction(() => performance.getEntriesByName("first-paint", "paint").length > 0);
+  return pageTheme(page);
+}
+
+/** @param {import("playwright").Page} page */
+async function pageTheme(page) {
   const background = await page.locator("html").evaluate((root) => getComputedStyle(root).backgroundColor);
   const red = background.match(/^rgb\((\d+), \d+, \d+\)$/)?.[1];
   assert.ok(red, `expected an opaque page background, got ${background}`);
@@ -129,7 +144,7 @@ test("a keyboard reader can use the bottom tabs, theme controls, and skip link",
     await page.keyboard.press("Tab");
     await assertVisibleFocus(skip);
     await page.keyboard.press("Enter");
-    assert.ok(await page.getByRole("main").evaluate((main) => main === main.ownerDocument.activeElement));
+    await expect(page.getByRole("main")).toBeFocused();
 
     const theme = page.getByRole("group", { name: "Theme" });
     await page.keyboard.press("Tab");
@@ -140,18 +155,18 @@ test("a keyboard reader can use the bottom tabs, theme controls, and skip link",
     await assertVisibleFocus(page.getByRole("button", { name: "Save theme" }));
     await page.keyboard.press("Enter");
     await page.waitForURL(`${baseUrl}/settings`, { waitUntil: "load" });
-    assert.ok(await theme.getByRole("radio", { name: "Dark" }).isChecked());
+    await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
   }, { viewport: { width: 375, height: 667 } });
 });
 
 /** @param {import("playwright").Locator} control */
 async function assertVisibleFocus(control) {
-  assert.ok(await control.evaluate((element) => {
+  await expect.poll(() => control.evaluate((element) => {
     const style = getComputedStyle(element);
     const bounds = element.getBoundingClientRect();
     return element.matches(":focus-visible") && style.outlineStyle !== "none"
       && Number.parseFloat(style.outlineWidth) > 0 && bounds.bottom > 0;
-  }), `expected visible keyboard focus on ${control}`);
+  }), `expected visible keyboard focus on ${control}`).toBe(true);
 }
 
 test("Settings links to Privacy and Terms pages marked for the owner's review", async () => {
@@ -159,10 +174,10 @@ test("Settings links to Privacy and Terms pages marked for the owner's review", 
     for (const [name, path] of [["Privacy", "/privacy"], ["Terms", "/terms"]]) {
       await page.goto(`${baseUrl}/settings`);
       await page.getByRole("link", { name, exact: true }).click();
-      assert.equal(page.url(), `${baseUrl}${path}`);
+      await expect(page).toHaveURL(`${baseUrl}${path}`);
       const main = page.getByRole("main");
-      assert.ok(await main.getByRole("heading", { name, level: 1 }).isVisible());
-      assert.ok(await main.getByText("Placeholder for the owner's review.").isVisible());
+      await main.getByRole("heading", { name, level: 1 }).waitFor();
+      await main.getByText("Placeholder for the owner's review.").waitFor();
     }
   });
 });
@@ -175,19 +190,21 @@ test("saving the theme and saving the guest profile preserve each other's settin
     const darkTheme = page.getByRole("radio", { name: "Dark", exact: true });
     await darkTheme.check();
     await page.getByRole("button", { name: "Save theme" }).click();
-    assert.ok(await darkTheme.isChecked());
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(darkTheme).toBeChecked();
     assert.deepEqual(await (await page.request.get(profileUrl)).json(), initial);
 
     await page.getByRole("textbox", { name: "Display name" }).fill("Deck Reader");
     await page.getByRole("combobox", { name: "Default tab" }).selectOption({ label: "Fresh" });
     await page.getByRole("button", { name: "Save settings" }).click();
     await page.getByRole("status").getByText("Settings saved.").waitFor();
-    assert.ok(await darkTheme.isChecked());
+    await expect(darkTheme).toBeChecked();
 
     const lightTheme = page.getByRole("radio", { name: "Light", exact: true });
     await lightTheme.check();
     await page.getByRole("button", { name: "Save theme" }).click();
-    assert.ok(await lightTheme.isChecked());
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(lightTheme).toBeChecked();
     assert.deepEqual(await (await page.request.get(profileUrl)).json(), {
       id: initial.id,
       displayName: "Deck Reader",
