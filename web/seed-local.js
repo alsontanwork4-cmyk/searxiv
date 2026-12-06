@@ -36,7 +36,8 @@ runWrangler(["d1", "execute", ...localDb, "--command", `
   VALUES (${sqlText(deck.arxivId)}, ${sqlText(cover.originalTitle)})
   ON CONFLICT (arxiv_id) DO NOTHING;
 
-  INSERT INTO decks (arxiv_id, content)
-  VALUES (${sqlText(deck.arxivId)}, ${sqlText(JSON.stringify(deck))})
-  ON CONFLICT (arxiv_id) DO NOTHING;
+  INSERT INTO decks (arxiv_id, paper_version, content, state, evidence, cost_usd_micros)
+  VALUES (${sqlText(deck.arxivId)}, ${deck.paperVersion},
+    ${sqlText(JSON.stringify(deck))}, 'published', '[]', 0)
+  ON CONFLICT (arxiv_id, paper_version) DO NOTHING;
 `]);

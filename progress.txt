@@ -45,3 +45,24 @@ The repository already had Git history, starting at `f28fdcf`.
 - The root `Makefile`, dependency locks, ESLint config and `tsconfig.json` cover the web app
   and tests alongside the contract checks. SQLFluff checks SQLite migration syntax and style.
   `README.md` records the local commands.
+
+## 37 Ingest
+
+- `web/ingest.js` serves `POST /api/ingest/decks` and `POST /api/ingest/runs` under
+  the Worker secret `PIPELINE_INGEST_TOKEN`. `pipeline/ingest.py` provides the Python
+  client. `README.md` records request formats, receipt semantics and local secret setup.
+- Valid decks enter `in_review` with evidence passages and cost in integer USD microdollars.
+  Contract errors return JSON Pointer reasons before any write. D1 stores decks by
+  `(arxiv_id, paper_version)`. Retries receive the stored receipt without updating the deck,
+  its review state, evidence or cost. Run reports store the latest outcome for each run ID.
+- `web/migrations/0037_ingest.sql` preserves decks already visible in the walking skeleton.
+  `web/seed-local.js` seeds a published deck for local development. New submissions use the
+  ingest endpoint. Review actions can use `submitted_at` for queue order.
+- `web/app.js` reads the latest published version for each paper through `published_decks`.
+  Use that view for Explore, search and preview images when those issues add their routes.
+  Preview handlers should check current publication before reading a stored image.
+- `web/test/app.test.js` covers ingest and reader visibility through HTTP against a temporary
+  D1 database and through Chromium. The tests exercise the Python client with a recorded
+  deck and check that private papers produce no deck at the Explore, search or preview
+  addresses, which currently return 404. A separate local upgrade check confirmed a paper
+  stored under migration 0003 still renders after migration 0037.

@@ -10,3 +10,4 @@ node_modules/
 .npm-cache/
 .playwright/
 .wrangler/
+/web/.dev.vars*

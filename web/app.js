@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
 import { secureHeaders } from "hono/secure-headers";
+import { ingest } from "./ingest.js";
 
 /** @typedef {import("@cloudflare/workers-types").D1Database} D1Database */
 /** @typedef {{ arxivId: string, title: string, headline: string }} Card */
@@ -20,10 +21,13 @@ app.use(secureHeaders({
   xFrameOptions: "DENY",
 }));
 
+app.route("/api/ingest", ingest);
+
 const selectCard = `
-  SELECT papers.arxiv_id AS arxivId, papers.title,
-         json_extract(decks.content, '$.slides[0].headline') AS headline
-  FROM papers JOIN decks USING (arxiv_id)
+  SELECT arxiv_id AS arxivId,
+         json_extract(content, '$.slides[0].originalTitle') AS title,
+         json_extract(content, '$.slides[0].headline') AS headline
+  FROM published_decks
 `;
 
 /**
@@ -61,7 +65,7 @@ app.get("/", async (c) => {
 
 app.get("/p/:arxivId", async (c) => {
   /** @type {Card | null} */
-  const card = await c.env.DB.prepare(`${selectCard} WHERE papers.arxiv_id = ?`)
+  const card = await c.env.DB.prepare(`${selectCard} WHERE arxiv_id = ?`)
     .bind(c.req.param("arxivId"))
     .first();
   if (!card) return c.notFound();
