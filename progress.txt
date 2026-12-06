@@ -814,13 +814,56 @@ when it is available through the Worker assets binding.
   nothing. `make smoke` passed against the live address. A newly registered
   workers.dev name takes a few minutes before its certificate is issued.
 
+## 48 Usage figures (story 101)
+
+- `/owner/usage` shows daily visitors, likes added, comments posted and first
+  recorded deck completions, plus the ten most-opened decks over the last 30
+  UTC days. Collection starts when this change goes live.
+- `web/usage-figures.js` records successful browser navigations and accepted
+  reading events. Migration `0048_usage_figures.sql` uses daily salts and
+  separate fingerprints for visitors and each deck. The first eligible
+  navigation or reading event on a later UTC day replaces them.
+  Likes, comments and first finishes update daily totals in their reader
+  write transactions. The Privacy page describes the collection.
+- `web/owner-access.js` checks the owner secret in constant time and issues
+  an eight-hour signed, secure cookie. With the secret unset the report
+  returns 404. Switch this file to the signed-in owner check when roles land.
+  For local development, set `OWNER_ACCESS_SECRET` in `web/.dev.vars`.
+  Before the next deploy, set the Worker secret with
+  `./node_modules/.bin/wrangler secret put OWNER_ACCESS_SECRET --config web/wrangler.jsonc`.
+- `web/test/usage-figures.test.js` exercises the running Worker in Chromium
+  and over HTTP with temporary local D1. The deploy tests cover the Worker
+  secret check. Passed `make lint`, `make typecheck`, and `make test` with 10
+  contract tests, 9 pipeline tests, and 164 Node tests.
+## 50 The look in the reader shell (decision 9, parent 13)
+
+- `web/public/shell.css` defines the shared light and dark colors, nine topic palettes, type,
+  spacing and radii. The topic field and its on color stay constant across themes. Read tile inks
+  swap in dark mode and each palette resolves to its specified dark spot.
+- `web/reader-shell.js` renders the mark and wordmark, the phone top and bottom bars, and the
+  desktop rail with Shortcuts and the theme switch. Theme switches keep the current route and query.
+  Settings still supports Match system. The selected theme is set in the first HTML response.
+- The shell and the home-screen PNGs use the same mark from `web/public/icons/searxiv.svg`.
+  `web/public/fonts/` holds the upstream Besley, Archivo and JetBrains Mono fonts as WOFF2 with
+  their licences and source revisions. The offline worker precaches the fonts, mark and theme
+  script. Public deck snapshots stay shared, and the browser applies its display preference before
+  paint. The offline client also picks up theme choices stored before this issue.
+- The rail and tab bar use yellow for the current destination. Primary actions use the theme's
+  solid ink. Flow uses the dark ground in both themes, and the slide follows the selected theme.
+  The phone tab labels use the 12 px minimum in `DESIGN.md` in place of the drawings' 11 px labels.
+- `web/test/shell-design.test.js` exercises the running Worker over HTTP and Chromium with local
+  D1. The existing shell and Flow tests follow the new navigation and stage styling. The four
+  screenshots in `.ralph-shots/` were opened against Main, PhoneDark, DeskFeed and DeskDark at
+  390×844 and 1440×900. They show the current Feed content for the later design tickets.
+- `make setup`, `make lint`, `make typecheck`, and `make test` passed. The full suite covered
+  10 contract, 9 pipeline and 163 Node tests.
 ## 05 Prototype one paper in, one deck out merge with main (stories 20, 90)
 
 - `pipeline/arxiv.py` uses one HTTP client implementation for recent listings,
   OAI metadata, Atom metadata and versioned PDFs. The lock and three-second
   interval are shared across clients in the pipeline process, including
   redirects. HTTPX uses one connection at a time and identifies the pipeline
-  as `searxiv-pipeline/1.0`.
+  with the client name configured in `pipeline/arxiv.py`.
 - `pipeline/listing.py` closes its client after each command. Its tests and the
   one-paper tests replay arXiv at the HTTP transport. The combined replay
   checks the interval between the final listing request and first deck request.
@@ -855,3 +898,24 @@ when it is available through the Worker assets binding.
   --choices docs/figures-experiment-choices.json`. The focused replay tests
   are in `pipeline/tests/test_figures_experiment.py`. Issue 08 moved to
   `done/`.
+## 07 Prototype number checking (stories 79, 80)
+
+- `pipeline/verifier.py` checks each number occurrence in the deck's editorial
+  fields against the text of the versioned PDF. Numeric evidence includes a
+  JSON Pointer, the number as displayed, and a verbatim passage when found.
+  Unsupported entries have `status: suspicious` and a null passage. The
+  prototype holds these entries in `evidence.json` alongside `deck.json` and
+  records `numberCheck.checked` and `numberCheck.unsupported` in `run.json`.
+- `pipeline/ingest.py` and `web/ingest.js` carry those entries through the
+  existing private evidence field. Older `{path, passage}` entries still work.
+  The reviewer should check the meaning of a matched quantity in context.
+- The Adam review deck in `.scratch/paper-deck-app/prototype-review/1412.6980v9/`
+  was checked against the full PDF. Its report counted 13 occurrences and
+  flagged three. No live AI requests were made. `pipeline/test_number_checking.py`
+  replays the Adam excerpts and recorded completion, including a variant with
+  4 substituted for 100 epochs. `web/test/number-checking.test.js` verifies the
+  private ingest receipt and retry over local HTTP.
+- The shared arXiv client sends `paper-deck-pipeline/1.0`. The listing and deck
+  tests share an injected clock where appropriate and exercise the three-second
+  interval without waiting. Run `make lint`, `make typecheck`, and `make test`.
+  Issue 07 is in `done/`.

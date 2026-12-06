@@ -1,0 +1,80 @@
+[
+  {
+    "path": "/slides/0/headline",
+    "value": "two",
+    "status": "supported",
+    "passage": "(vt) where the hyper-parametersβ1,β 2∈ [0, 1) control the exponential decay rates of these moving"
+  },
+  {
+    "path": "/slides/0/headline",
+    "value": "one",
+    "status": "supported",
+    "passage": "inﬁnitesimally close to 1 would lead to inﬁnitely large bias, and inﬁnitely large parameter updates."
+  },
+  {
+    "path": "/slides/1/steps/1/body",
+    "value": "two",
+    "status": "supported",
+    "passage": "(vt) where the hyper-parametersβ1,β 2∈ [0, 1) control the exponential decay rates of these moving"
+  },
+  {
+    "path": "/slides/1/steps/1/body",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/1/steps/1/body",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/1/steps/2/title",
+    "value": "zero",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/1/steps/2/body",
+    "value": "zero",
+    "status": "supported",
+    "passage": "v0 = 0 (a vector of zeros). First note that the update at timestept of the exponential moving average"
+  },
+  {
+    "path": "/slides/2/latex",
+    "value": "-1",
+    "status": "supported",
+    "passage": "gt←∇ θft(θt−1) (Get gradients w.r.t. stochastic objective at timestept)"
+  },
+  {
+    "path": "/slides/3/columns/2/label",
+    "value": "CIFAR-10",
+    "status": "supported",
+    "passage": "CIFAR10 ConvNet First 3 Epoches"
+  },
+  {
+    "path": "/slides/4/before/text",
+    "value": "one",
+    "status": "supported",
+    "passage": "during the initial timesteps, and especially when the decay rates are small (i.e. theβs are close to 1)."
+  },
+  {
+    "path": "/slides/4/after/text",
+    "value": "10",
+    "status": "supported",
+    "passage": "after 10 epochs (left) and 100 epochs (right) on the loss (y-axes) when learning a Variational Auto-"
+  },
+  {
+    "path": "/slides/4/after/text",
+    "value": "100",
+    "status": "supported",
+    "passage": "after 10 epochs (left) and 100 epochs (right) on the loss (y-axes) when learning a Variational Auto-"
+  },
+  {
+    "path": "/slides/6/takeaways/1",
+    "value": "zero",
+    "status": "supported",
+    "passage": "v0 = 0 (a vector of zeros). First note that the update at timestept of the exponential moving average"
+  }
+]

@@ -1,5 +1,12 @@
 export const offlineMessage = "You're offline. Reconnect to continue.";
 
+// Copy saved themes from before the offline copy existed, using the server-rendered preference.
+const readerTheme = document.documentElement.dataset.theme;
+if ((readerTheme === "light" || readerTheme === "dark") && !/(?:^|;\s*)offline-theme=/.test(document.cookie)) {
+  const secure = globalThis.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `offline-theme=${readerTheme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+}
+
 const registration = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("/service-worker.js", { updateViaCache: "none" }).catch(() => undefined)
   : undefined;

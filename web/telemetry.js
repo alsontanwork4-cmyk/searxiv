@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { protectGuestWrite } from "./protection.js";
+import { countFirstFinish, recordUsage } from "./usage-figures.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 
@@ -13,7 +14,10 @@ telemetryRoutes.post("/:arxivId", protectGuestWrite("reading", 120), async (c) =
   if (!Number.isSafeInteger(paperVersion) || paperVersion < 1) return c.json({ error: "Invalid paper version." }, 400);
   if (!Number.isSafeInteger(slide) || slide < 1) return c.json({ error: "Invalid slide." }, 400);
 
-  const recorded = await c.env.DB.prepare(`
+  const db = c.env.DB;
+  const arxivId = c.req.param("arxivId");
+  const guestId = c.get("guest").id;
+  const progress = db.prepare(`
     INSERT INTO reading_progress (guest_id, arxiv_id, furthest_slide, finished, last_seen_at, last_read_at)
     SELECT ?1, arxiv_id, ?4, ?4 = json_array_length(content, '$.slides'),
            strftime('%Y-%m-%d %H:%M:%f', 'now'),
@@ -25,8 +29,9 @@ telemetryRoutes.post("/:arxivId", protectGuestWrite("reading", 120), async (c) =
       finished = max(reading_progress.finished, excluded.finished),
       last_seen_at = excluded.last_seen_at,
       last_read_at = coalesce(excluded.last_read_at, reading_progress.last_read_at)
-    RETURNING arxiv_id
-  `).bind(c.get("guest").id, c.req.param("arxivId"), paperVersion, slide).first();
-  if (!recorded) return c.json({ error: "Published slide not found." }, 404);
+  `).bind(guestId, arxivId, paperVersion, slide);
+  const [, recorded] = await db.batch([countFirstFinish(db, guestId, arxivId, paperVersion, slide), progress]);
+  if (recorded.meta.changes === 0) return c.json({ error: "Published slide not found." }, 404);
+  await recordUsage(db, guestId, arxivId);
   return c.body(null, 204);
 });

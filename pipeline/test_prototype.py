@@ -9,23 +9,25 @@ from datetime import date
 from functools import partial
 from itertools import pairwise
 from pathlib import Path
-from time import monotonic
 from unittest.mock import patch
 
 import httpx
 
-from pipeline.arxiv import ArxivClient
+from pipeline.arxiv import ArxivClient, ArxivRequestPacer
 from pipeline.deck_contract import check_deck
 from pipeline.listing import run_listing
 from pipeline.prototype import run
+from pipeline.tests.replay_clock import ReplayClock
 
 FIXTURES = Path(__file__).with_name("fixtures")
 PAPER_ID = "1412.6980v9"
 MODEL = "deck-replay"
 
 
-def replay_arxiv(request: httpx.Request) -> httpx.Response:
-    assert request.headers["User-Agent"] == "searxiv-pipeline/1.0"
+def replay_arxiv(
+    request: httpx.Request, *, pdf_fixture: str = "adam.pdf"
+) -> httpx.Response:
+    assert request.headers["User-Agent"] == "paper-deck-pipeline/1.0"
     assert "Authorization" not in request.headers
     if (
         request.url.host == "export.arxiv.org"
@@ -34,7 +36,7 @@ def replay_arxiv(request: httpx.Request) -> httpx.Response:
     ):
         return httpx.Response(200, content=(FIXTURES / "adam.atom").read_bytes())
     if request.url == httpx.URL(f"https://arxiv.org/pdf/{PAPER_ID}"):
-        return httpx.Response(200, content=(FIXTURES / "adam.pdf").read_bytes())
+        return httpx.Response(200, content=(FIXTURES / pdf_fixture).read_bytes())
     raise AssertionError(f"Unexpected arXiv request to {request.url}")
 
 
@@ -65,10 +67,11 @@ class PrototypeTest(unittest.TestCase):
         self.assertIn("--prices", help_text)
 
     def test_one_paper_produces_a_contract_deck(self) -> None:
+        clock = ReplayClock()
         requests: list[float] = []
 
         def arxiv(request: httpx.Request) -> httpx.Response:
-            requests.append(monotonic())
+            requests.append(clock.monotonic())
             return replay_arxiv(request)
 
         with (
@@ -85,6 +88,7 @@ class PrototypeTest(unittest.TestCase):
                 PAPER_ID,
                 output,
                 arxiv_transport=httpx.MockTransport(arxiv),
+                arxiv_pacer=ArxivRequestPacer(now=clock.monotonic, pause=clock.sleep),
                 ai_transport=httpx.MockTransport(replay_ai),
             )
             deck = json.loads((output / "deck.json").read_text(encoding="utf-8"))
@@ -122,6 +126,7 @@ class PrototypeTest(unittest.TestCase):
         )
 
     def test_listing_and_deck_runs_share_the_arxiv_request_interval(self) -> None:
+        clock = ReplayClock()
         listing_fixtures = Path(__file__).parent / "tests" / "fixtures"
         listing_replies = {
             "/list/cs.AI/recent": "arxiv-cs-ai-recent.html",
@@ -130,8 +135,8 @@ class PrototypeTest(unittest.TestCase):
         requests: list[tuple[str, float]] = []
 
         def arxiv(request: httpx.Request) -> httpx.Response:
-            requests.append((request.url.path, monotonic()))
-            self.assertEqual(request.headers["User-Agent"], "searxiv-pipeline/1.0")
+            requests.append((request.url.path, clock.monotonic()))
+            self.assertEqual(request.headers["User-Agent"], "paper-deck-pipeline/1.0")
             fixture = listing_replies.get(request.url.path)
             if fixture is not None:
                 return httpx.Response(
@@ -148,12 +153,16 @@ class PrototypeTest(unittest.TestCase):
                 AI_MODEL=MODEL,
             ),
         ):
-            with ArxivClient(transport=httpx.MockTransport(arxiv)) as client:
+            pacer = ArxivRequestPacer(now=clock.monotonic, pause=clock.sleep)
+            with ArxivClient(
+                transport=httpx.MockTransport(arxiv), pacer=pacer
+            ) as client:
                 listing = run_listing(date(2026, 12, 4), client)
             run(
                 PAPER_ID,
                 Path(temporary),
                 arxiv_transport=httpx.MockTransport(arxiv),
+                arxiv_pacer=pacer,
                 ai_transport=httpx.MockTransport(replay_ai),
             )
 
@@ -167,6 +176,7 @@ class PrototypeTest(unittest.TestCase):
                 self.assertGreaterEqual(started - previous, 3)
 
     def test_cost_uses_input_and_output_prices_for_the_configured_model(self) -> None:
+        clock = ReplayClock()
         with (
             tempfile.TemporaryDirectory() as temporary,
             patch.dict(
@@ -189,6 +199,7 @@ class PrototypeTest(unittest.TestCase):
                 output,
                 prices_path=prices,
                 arxiv_transport=httpx.MockTransport(replay_arxiv),
+                arxiv_pacer=ArxivRequestPacer(now=clock.monotonic, pause=clock.sleep),
                 ai_transport=httpx.MockTransport(
                     partial(replay_ai, fixture="adam-worked-completion.json")
                 ),
