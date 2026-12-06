@@ -20,6 +20,8 @@ uv run --locked --no-sync python -m pipeline.prototype 1412.6980v9 --output-dir 
 
 Open `prototype-review/index.html` in a browser to read the deck alongside the linked arXiv paper and PDF. The directory also contains the contract-checked `deck.json` and `run.json` with input and output token counts. The prototype writes local review files.
 
+Review `evidence.json` for each checked number's deck path, original value, and passage from the versioned PDF. A suspicious number has a null passage. `run.json` records the totals under `numberCheck`. The verifier compares text and recognized units, so reviewers should still check that the quoted passage supports the slide's claim.
+
 Use `--prices PATH` to supply a per-model TOML price table in the format of `pipeline/model_prices.toml`. Rates are USD per million input and output tokens. The run records a USD estimate when prices and token counts are available and reports an unknown cost otherwise.
 
 ## Cloudflare deployment
@@ -46,7 +48,7 @@ Configure the Worker secret `PIPELINE_INGEST_TOKEN`. For local development, set 
 
 | Endpoint | Request and response |
 | --- | --- |
-| `POST /api/ingest/decks` | Send `deck` from the deck contract, `evidence` as a list of `{path, passage}` entries, and `costUsdMicros` as a non-negative integer. `path` is a JSON Pointer into the deck. A new deck returns `201` and a private receipt with its paper ID, version, state, evidence and cost. A retry for the same paper version returns the stored receipt with `200`. A contract failure returns `422` with error paths and reasons. |
+| `POST /api/ingest/decks` | Send `deck` from the deck contract, `evidence` from the verifier (or a list of `{path, passage}` entries), and `costUsdMicros` as a non-negative integer. `path` is a JSON Pointer into the deck. A new deck returns `201` and a private receipt with its paper ID, version, state, evidence and cost. A retry for the same paper version returns the stored receipt with `200`. A contract failure returns `422` with error paths and reasons. |
 | `POST /api/ingest/runs` | Send `runId`, `outcome` (`succeeded`, `failed` or `stopped`), and an optional `message`. The app stores the latest report for that run ID and returns it with `200`. |
 
 Reader routes use the `published_decks` view, which selects the latest published version of each paper and exposes its deck content. Use the view for future Explore, search, and preview requests. Check it before serving a stored preview image.

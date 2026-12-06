@@ -8,7 +8,7 @@ from xml.etree.ElementTree import ParseError
 
 import httpx
 
-from pipeline.arxiv import ArxivClient
+from pipeline.arxiv import ArxivClient, ArxivRequestPacer
 from pipeline.selection import SelectionRecord, select_papers
 
 DEFAULT_LIMIT = 10
@@ -36,7 +36,10 @@ def run_listing(
 
 
 def main(
-    argv: list[str] | None = None, *, arxiv_transport: httpx.BaseTransport | None = None
+    argv: list[str] | None = None,
+    *,
+    arxiv_transport: httpx.BaseTransport | None = None,
+    arxiv_pacer: ArxivRequestPacer | None = None,
 ) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("date", type=date.fromisoformat, metavar="YYYY-MM-DD")
@@ -48,7 +51,7 @@ def main(
     )
     args = parser.parse_args(argv)
     try:
-        with ArxivClient(transport=arxiv_transport) as arxiv:
+        with ArxivClient(transport=arxiv_transport, pacer=arxiv_pacer) as arxiv:
             result = run_listing(args.date, arxiv, limit=args.limit)
     except (OSError, ParseError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")

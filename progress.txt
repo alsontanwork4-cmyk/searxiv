@@ -820,7 +820,7 @@ when it is available through the Worker assets binding.
   OAI metadata, Atom metadata and versioned PDFs. The lock and three-second
   interval are shared across clients in the pipeline process, including
   redirects. HTTPX uses one connection at a time and identifies the pipeline
-  as `searxiv-pipeline/1.0`.
+  with the client name configured in `pipeline/arxiv.py`.
 - `pipeline/listing.py` closes its client after each command. Its tests and the
   one-paper tests replay arXiv at the HTTP transport. The combined replay
   checks the interval between the final listing request and first deck request.
@@ -829,3 +829,25 @@ when it is available through the Worker assets binding.
   `make lint` and `make typecheck` passed. Both runs of `make test` passed
   all 179 tests. Issue 05 is already in `done/`. The orchestrator stages and
   commits the merge.
+
+## 07 Prototype number checking (stories 79, 80)
+
+- `pipeline/verifier.py` checks each number occurrence in the deck's editorial
+  fields against the text of the versioned PDF. Numeric evidence includes a
+  JSON Pointer, the number as displayed, and a verbatim passage when found.
+  Unsupported entries have `status: suspicious` and a null passage. The
+  prototype holds these entries in `evidence.json` alongside `deck.json` and
+  records `numberCheck.checked` and `numberCheck.unsupported` in `run.json`.
+- `pipeline/ingest.py` and `web/ingest.js` carry those entries through the
+  existing private evidence field. Older `{path, passage}` entries still work.
+  The reviewer should check the meaning of a matched quantity in context.
+- The Adam review deck in `.scratch/paper-deck-app/prototype-review/1412.6980v9/`
+  was checked against the full PDF. Its report counted 13 occurrences and
+  flagged three. No live AI requests were made. `pipeline/test_number_checking.py`
+  replays the Adam excerpts and recorded completion, including a variant with
+  4 substituted for 100 epochs. `web/test/number-checking.test.js` verifies the
+  private ingest receipt and retry over local HTTP.
+- The shared arXiv client sends `paper-deck-pipeline/1.0`. The listing and deck
+  tests share an injected clock where appropriate and exercise the three-second
+  interval without waiting. Run `make lint`, `make typecheck`, and `make test`.
+  Issue 07 is in `done/`.
