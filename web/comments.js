@@ -40,8 +40,9 @@ export async function readDiscussion(db, arxivId, guestId) {
            comment.deleted_at IS NULL AND ${commentLikedByGuest} AS likedByMe
     FROM published_decks AS deck
     LEFT JOIN comments AS comment ON comment.arxiv_id = deck.arxiv_id
-      AND (comment.deleted_at IS NULL OR EXISTS (
-        SELECT 1 FROM comments AS reply WHERE reply.parent_id = comment.id AND reply.deleted_at IS NULL
+      AND (comment.deleted_at IS NULL OR comment.guest_id IS NULL OR EXISTS (
+        SELECT 1 FROM comments AS reply WHERE reply.parent_id = comment.id
+          AND (reply.deleted_at IS NULL OR reply.guest_id IS NULL)
       ))
     LEFT JOIN guests AS guest ON guest.id = comment.guest_id AND comment.deleted_at IS NULL
     WHERE deck.arxiv_id = ?
