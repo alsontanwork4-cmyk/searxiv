@@ -1,0 +1,81 @@
+const decks = document.querySelectorAll("[data-carousel]");
+for (const deck of decks) {
+  const slides = /** @type {NodeListOf<HTMLDivElement>} */ (deck.querySelectorAll("[data-slide]"));
+  const controls = deck.querySelector("[data-slide-controls]");
+  const previous = deck.querySelector("[data-previous-slide]");
+  const next = deck.querySelector("[data-next-slide]");
+  const progress = deck.querySelector("progress");
+  const counter = deck.querySelector("[data-slide-counter]");
+  if (!controls || !previous || !next || !progress || !counter) continue;
+
+  let position = 0;
+
+  /** @param {number} offset */
+  const move = (offset) => {
+    const destination = position + offset;
+    if (destination < 0 || destination >= slides.length) return;
+
+    const moveFocus = slides[position].contains(document.activeElement);
+    slides[position].hidden = true;
+    slides[position].classList.remove("slide-entering");
+    position = destination;
+    slides[position].hidden = false;
+    slides[position].classList.add("slide-entering");
+    previous.setAttribute("aria-disabled", String(position === 0));
+    next.setAttribute("aria-disabled", String(position === slides.length - 1));
+    progress.value = position + 1;
+    counter.textContent = `Slide ${position + 1} of ${slides.length}`;
+    if (moveFocus) slides[position].focus({ preventScroll: true });
+  };
+
+  previous.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const focus = document.activeElement;
+    if (!deck.contains(focus) && !(decks.length === 1 && focus === document.body)) return;
+    if (focus?.closest("input, textarea, select, [contenteditable]")) return;
+
+    event.preventDefault();
+    move(event.key === "ArrowLeft" ? -1 : 1);
+  });
+
+  for (const slide of slides) {
+    /** @type {{id: number, x: number, y: number} | undefined} */
+    let swipeStart;
+    slide.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.pointerType === "mouse") return;
+      swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    slide.addEventListener("pointercancel", (event) => {
+      if (event.pointerId === swipeStart?.id) swipeStart = undefined;
+    });
+    slide.addEventListener("pointerup", (event) => {
+      if (event.pointerId !== swipeStart?.id) return;
+      const dx = event.clientX - swipeStart.x;
+      const dy = event.clientY - swipeStart.y;
+      swipeStart = undefined;
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
+    });
+  }
+  controls.removeAttribute("hidden");
+}
+
+for (const citation of document.querySelectorAll("[data-bibtex-citation]")) {
+  const copy = citation.querySelector("button");
+  const status = citation.querySelector("[role=status]");
+  const entry = citation.querySelector("code")?.textContent;
+  if (!copy || !status || !entry) continue;
+
+  copy.addEventListener("click", async () => {
+    status.textContent = "";
+    try {
+      await navigator.clipboard.writeText(entry);
+      status.textContent = "BibTeX copied.";
+    } catch {
+      status.textContent = "Could not copy BibTeX. Select and copy the entry below.";
+    }
+  });
+  copy.hidden = false;
+}
