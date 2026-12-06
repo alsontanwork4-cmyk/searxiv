@@ -46,6 +46,26 @@ The repository already had Git history, starting at `f28fdcf`.
   and tests alongside the contract checks. SQLFluff checks SQLite migration syntax and style.
   `README.md` records the local commands.
 
+## 37 Ingest
+
+- `web/ingest.js` serves `POST /api/ingest/decks` and `POST /api/ingest/runs` under
+  the Worker secret `PIPELINE_INGEST_TOKEN`. `pipeline/ingest.py` provides the Python
+  client. `README.md` records request formats, receipt semantics and local secret setup.
+- Valid decks enter `in_review` with evidence passages and cost in integer USD microdollars.
+  Contract errors return JSON Pointer reasons before any write. D1 stores decks by
+  `(arxiv_id, paper_version)`. Retries receive the stored receipt without updating the deck,
+  its review state, evidence or cost. Run reports store the latest outcome for each run ID.
+- `web/migrations/0037_ingest.sql` preserves decks already visible in the walking skeleton.
+  `web/seed-local.js` seeds a published deck for local development. New submissions use the
+  ingest endpoint. Review actions can use `submitted_at` for queue order.
+- `web/app.js` reads the latest published version for each paper through `published_decks`.
+  Use that view for Explore, search and preview images when those issues add their routes.
+  Preview handlers should check current publication before reading a stored image.
+- `web/test/app.test.js` covers ingest and reader visibility through HTTP against a temporary
+  D1 database and through Chromium. The tests exercise the Python client with a recorded
+  deck and check that private papers produce no deck at the Explore, search or preview
+  addresses, which currently return 404. A separate local upgrade check confirmed a paper
+  stored under migration 0003 still renders after migration 0037.
 ## 14 App shell and themes
 
 `web/app.js` renders one shared shell for the Feed, paper pages, Explore, Flow, Library,
@@ -96,3 +116,20 @@ in its device cookie, and the display name and preferences stay on the guest in 
   starts each suite on a free port with temporary D1 state. A new Chromium test checks
   that either Settings form can be saved without overwriting the other's settings.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 14 is already in `done/`.
+
+## 37 Ingest merge with 25 Guest identity and 14 App shell and themes
+
+The Worker registers ingest before guest identity so pipeline requests use their own
+credential and do not create guests. Feed and paper pages use the shared reader shell
+and query `published_decks` for the latest published version of each paper.
+
+- `web/app.js` registers each area. The Feed and paper handlers live in
+  `web/catalogue.js`. Placeholder pages and the HTML 404 live in `web/reader-shell.js`,
+  and the existing response headers live in `web/protection.js`.
+- `web/test/ingest.test.js` retains the ingest, run reporting, and publication checks,
+  including the Chromium test that opens a private paper. All suites use
+  `web/test/local-app.js`. The ingest suite supplies review fixtures and a local
+  pipeline credential through that helper.
+- Explore is a placeholder. Use `published_decks` for Explore, search, and preview
+  images as their implementations land. Verify with `make lint`, `make typecheck`, and
+  `make test`. Issue 37 is already in `done/`.

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, withBrowserPage } from "./local-app.js";
+import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+
+useLocalApp();
 
 const headline = "Cache less and still reuse work";
 

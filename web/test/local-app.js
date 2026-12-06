@@ -1,10 +1,12 @@
 import { execFileSync, fork } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before } from "node:test";
 import { chromium } from "playwright";
+
+/** @typedef {{ seed?: (directory: string) => void, vars?: Record<string, string> }} LocalAppOptions */
 
 /** @type {string} */
 export let baseUrl;
@@ -13,11 +15,25 @@ let stateDirectory;
 /** @type {import("node:child_process").ChildProcess | undefined} */
 let worker;
 
-before(async () => {
+/** @param {LocalAppOptions} [options] */
+export function useLocalApp(options) {
+  before(() => startLocalApp(options));
+  after(stopLocalApp);
+}
+
+/** @param {LocalAppOptions} [options] */
+async function startLocalApp({ seed, vars } = {}) {
   stateDirectory = await mkdtemp(join(tmpdir(), "searxiv-test-"));
   execFileSync(process.execPath, ["web/seed-local.js", stateDirectory]);
+  seed?.(stateDirectory);
+  const envArgs = [];
+  if (vars) {
+    const envFile = join(stateDirectory, "test.env");
+    await writeFile(envFile, Object.entries(vars).map(([key, value]) => `${key}=${value}\n`).join(""));
+    envArgs.push("--env-file", envFile);
+  }
   const child = fork("node_modules/wrangler/bin/wrangler.js", [
-    "dev", "--config", "web/wrangler.jsonc", "--local",
+    "dev", "--config", "web/wrangler.jsonc", "--local", ...envArgs,
     "--ip", "127.0.0.1", "--port", "0", "--inspector-port", "0", "--persist-to", stateDirectory,
   ], {
     env: {
@@ -55,16 +71,16 @@ before(async () => {
       resolve(`http://127.0.0.1:${port}`);
     });
   });
-});
+}
 
-after(async () => {
+async function stopLocalApp() {
   if (worker?.pid && worker.exitCode === null && worker.signalCode === null) {
     const exited = once(worker, "exit");
     worker.kill();
     await exited;
   }
   if (stateDirectory) await rm(stateDirectory, { recursive: true, force: true });
-});
+}
 
 /**
  * @param {(page: import("playwright").Page) => Promise<void>} read

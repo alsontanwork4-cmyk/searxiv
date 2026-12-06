@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, withBrowserPage } from "./local-app.js";
+import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+
+useLocalApp();
 
 test("primary navigation reaches each reader page", async () => {
   await withBrowserPage(async (page) => {

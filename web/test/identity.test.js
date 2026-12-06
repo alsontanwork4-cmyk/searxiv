@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, withBrowserPage } from "./local-app.js";
+import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+
+useLocalApp();
 
 test("a first visit creates a guest with a long-lived HttpOnly cookie and a generated name", async () => {
   const response = await fetch(baseUrl);

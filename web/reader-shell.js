@@ -1,3 +1,4 @@
+import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { html } from "hono/html";
 
@@ -61,6 +62,20 @@ export function page(c, title, content, status = 200) {
         </aside>
       </body>
     </html>`, status);
+}
+
+export const readerRoutes = new Hono();
+
+readerRoutes.get("/explore", (c) => page(c, "Explore", html`<h1>Explore</h1>`));
+readerRoutes.get("/flow", (c) => page(c, "Flow", html`<h1>Flow</h1>`));
+readerRoutes.get("/library", (c) => page(c, "Library", html`<h1>Library</h1>`));
+
+/** @param {ReaderContext} c */
+export function notFoundPage(c) {
+  return page(c, "Page not found", html`
+    <h1>Page not found</h1>
+    <a href="/">Back to the feed</a>
+  `, 404);
 }
 
 /** @param {ReaderContext} c */
