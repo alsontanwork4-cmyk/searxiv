@@ -113,6 +113,8 @@ test("typing in a comment leaves the shortcut dialogs closed", async () => {
     await expect(page.getByRole("dialog", { name: "Save paper" })).toBeHidden();
     await expect(page.getByText("Slide 1 of 8", { exact: true })).toBeVisible();
 
+    await page.keyboard.press("Escape");
+    await expect(comment).toBeHidden();
     await page.getByRole("button", { name: "Next slide" }).press("?");
     await expect(shortcuts).toBeVisible();
   });
@@ -170,7 +172,8 @@ test("Feed shortcuts reach newly loaded cards after a keyboard hide and work aft
     const slide = (/** @type {string} */ name, /** @type {number} */ number) =>
       card(name).getByRole("group", { name: `${number} of 8` });
     const hidden = card("Paper 6");
-    await hidden.getByRole("button", { name: "See fewer like this" }).press("Space");
+    await hidden.getByRole("button", { name: "More options" }).press("Space");
+    await page.getByRole("dialog").getByRole("button", { name: "Not interested" }).press("Space");
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();
     await expect(hidden).toHaveCount(0);

@@ -1,16 +1,18 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
 import { protectGuestWrite } from "./protection.js";
+import { readerSheet, sheetIcon } from "./reader-sheets.js";
 import { countUsageWrite } from "./usage-figures.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 /** @typedef {GuestEnv["Bindings"]["DB"]} Database */
 /**
  * @typedef {{ id: string, body: string, displayName: string | null, slideIndex: number | null,
- *   parentId: string | null, deleted: boolean, mine: boolean, likes: number, likedByMe: boolean }} Comment
+ *   parentId: string | null, deleted: boolean, mine: boolean, likes: number, likedByMe: boolean,
+ *   createdAt: string }} Comment
  * @typedef {{ likes: number, likedByMe: number }} CommentLikeRow
- * @typedef {Omit<Comment, "id" | "deleted" | "mine" | "likedByMe">
- *   & { id: string | null, deleted: number, mine: number, likedByMe: number, slideCount: number }} CommentRow
+ * @typedef {Omit<Comment, "id" | "deleted" | "mine" | "likedByMe" | "createdAt">
+ *   & { id: string | null, deleted: number, mine: number, likedByMe: number, slideCount: number, createdAt: string | null }} CommentRow
  * @typedef {{ comments: Comment[], slideCount: number }} Discussion
  */
 
@@ -31,7 +33,7 @@ export async function readDiscussion(db, arxivId, guestId) {
   const { results } = await db.prepare(`
     SELECT json_array_length(deck.content, '$.slides') AS slideCount,
            comment.id, comment.body, comment.slide_index AS slideIndex,
-           comment.parent_id AS parentId, guest.display_name AS displayName,
+           comment.parent_id AS parentId, guest.display_name AS displayName, comment.created_at AS createdAt,
            comment.deleted_at IS NOT NULL AS deleted,
            comment.deleted_at IS NULL AND comment.guest_id = ? AS mine,
            CASE WHEN comment.deleted_at IS NULL THEN ${commentLikeCount} ELSE 0 END AS likes,
@@ -48,9 +50,9 @@ export async function readDiscussion(db, arxivId, guestId) {
   `).bind(guestId, guestId, arxivId).all();
   const [first] = results;
   if (!first) return null;
-  const comments = results.flatMap(({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe }) =>
-    id === null ? [] : [{
-      id, body, displayName, slideIndex, parentId, deleted: deleted === 1, mine: mine === 1,
+  const comments = results.flatMap(({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe, createdAt }) =>
+    id === null || createdAt === null ? [] : [{
+      id, body, displayName, slideIndex, parentId, createdAt, deleted: deleted === 1, mine: mine === 1,
       likes, likedByMe: likedByMe === 1,
     }],
   );
@@ -61,7 +63,10 @@ commentsRoutes.get("/api/papers/:arxivId/comments", async (c) => {
   c.header("Cache-Control", "private, no-store");
   const discussion = await readDiscussion(c.env.DB, c.req.param("arxivId"), c.get("guest").id);
   if (!discussion) return c.json({ error: "Paper not found." }, 404);
-  return c.json({ comments: discussion.comments });
+  return c.json({
+    comments: discussion.comments.map(({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe }) =>
+      ({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe })),
+  });
 });
 
 const commentMaxLength = 1_000;
@@ -163,59 +168,83 @@ commentsRoutes.on(["PUT", "DELETE"], "/api/comments/:id/like", protectGuestWrite
 /** @param {string} arxivId @param {number} slideCount @param {string} [parentId] */
 function commentForm(arxivId, slideCount, parentId) {
   return html`
-    <form action="/api/papers/${encodeURIComponent(arxivId)}/comments" method="post">
+    <form class="comment-form" action="/api/papers/${encodeURIComponent(arxivId)}/comments" method="post">
       ${parentId ? html`<input type="hidden" name="parentId" value="${parentId}">` : ""}
-      <p>
-        <label>${parentId ? "Reply" : "Comment"}
-          <textarea name="body" required maxlength="${commentMaxLength}"></textarea>
-        </label>
-      </p>
-      <p>
-        <label>Attach to slide
-          <select name="slideIndex">
-            <option value="">Whole paper</option>
-            ${Array.from({ length: slideCount }, (_, i) => html`<option value="${i + 1}">Slide ${i + 1}</option>`)}
-          </select>
-        </label>
-      </p>
-      <button type="submit" disabled>${parentId ? "Post reply" : "Post comment"}</button>
+      <div class="comment-entry">
+        <textarea name="body" aria-label="${parentId ? "Reply" : "Comment"}" rows="1" required
+          placeholder="${parentId ? "Add a reply" : "Add a comment"}" maxlength="${commentMaxLength}"></textarea>
+        <button type="submit" class="button-primary" aria-label="${parentId ? "Post reply" : "Post comment"}" disabled>
+          ${parentId ? "Reply" : "Post"}
+        </button>
+      </div>
+      <label class="comment-attachment">Attach to slide
+        <select name="slideIndex">
+          <option value="">Whole paper</option>
+          ${Array.from({ length: slideCount }, (_, i) => html`<option value="${i + 1}">Slide ${i + 1}</option>`)}
+        </select>
+      </label>
       <p role="alert"></p>
     </form>
   `;
 }
 
+const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+/** @param {string} createdAt */
+function commentTime(createdAt) {
+  const iso = createdAt.replace(" ", "T") + "Z";
+  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60_000));
+  const text = minutes < 60 ? relativeTime.format(-minutes, "minute")
+    : minutes < 1440 ? relativeTime.format(-Math.floor(minutes / 60), "hour")
+      : relativeTime.format(-Math.floor(minutes / 1440), "day");
+  return html`<time datetime="${iso}">${text}</time>`;
+}
+
 /** @param {Comment} comment @param {string} arxivId @param {number} slideCount */
-function renderComment({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe }, arxivId, slideCount) {
+function renderComment({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe, createdAt }, arxivId, slideCount) {
   if (deleted) return html`<p>Comment deleted</p>`;
   return html`
-    <p>${displayName}</p>
-    ${slideIndex ? html`<p>${slideIndex <= slideCount
-      ? html`<a href="/p/${encodeURIComponent(arxivId)}/${slideIndex}">Slide ${slideIndex}</a>`
-      : `Slide ${slideIndex} (unavailable)`}</p>` : ""}
-    <p class="comment-body">${body}</p>
-    <form action="/api/comments/${id}/like" method="post" data-comment-like>
-      <button type="submit" disabled aria-pressed="${String(likedByMe)}">Like comment</button>
-      <span data-comment-likes aria-live="polite">${likes} ${likes === 1 ? "like" : "likes"}</span>
-      <p role="alert"></p>
-    </form>
-    ${parentId === null ? html`
-      <details>
-        <summary>Reply</summary>
-        ${commentForm(arxivId, slideCount, id)}
-      </details>
-    ` : ""}
-    ${mine ? html`
-      <form action="/api/comments/${id}" method="post" data-method="DELETE">
-        <button type="submit" disabled>Delete</button>
+    <div class="comment">
+      <span class="comment-avatar" aria-hidden="true">${[...(displayName ?? "")][0]?.toUpperCase() ?? ""}</span>
+      <div class="comment-copy">
+        <div class="comment-meta">
+          <strong>${displayName}</strong>
+          ${commentTime(createdAt)}
+          ${slideIndex ? html`<span class="comment-slide">${slideIndex <= slideCount
+            ? html`<a href="/p/${encodeURIComponent(arxivId)}/${slideIndex}">Slide ${slideIndex}</a>`
+            : `Slide ${slideIndex} (unavailable)`}</span>` : ""}
+        </div>
+        <p class="comment-body">${body}</p>
+        <div class="comment-actions">
+          ${parentId === null ? html`
+            <details>
+              <summary>Reply</summary>
+              ${commentForm(arxivId, slideCount, id)}
+            </details>
+          ` : ""}
+          ${mine ? html`
+            <form action="/api/comments/${id}" method="post" data-method="DELETE">
+              <button type="submit" disabled>Delete</button>
+              <p role="alert"></p>
+            </form>
+          ` : ""}
+        </div>
+      </div>
+      <form action="/api/comments/${id}/like" method="post" data-comment-like>
+        <button type="submit" disabled aria-label="Like comment" aria-pressed="${String(likedByMe)}"
+          aria-description="${likes} ${likes === 1 ? "like" : "likes"}">
+          ${sheetIcon("heart")}
+          <span data-comment-likes aria-live="polite">${likes}</span>
+        </button>
         <p role="alert"></p>
       </form>
-    ` : ""}
+    </div>
   `;
 }
 
 /** @param {Discussion} discussion @param {string} arxivId */
 function renderCommentList({ comments, slideCount }, arxivId) {
-  if (!comments.length) return html`<p>No comments yet.</p>`;
+  if (!comments.length) return html`<p data-comment-count="0">No comments yet.</p>`;
 
   /** @type {Map<string, Comment[]>} */
   const replies = new Map();
@@ -227,7 +256,7 @@ function renderCommentList({ comments, slideCount }, arxivId) {
   }
 
   return html`
-    <ul aria-label="Comment thread">
+    <ul aria-label="Comment thread" data-comment-count="${comments.filter(({ deleted }) => !deleted).length}">
       ${comments.filter((comment) => comment.parentId === null).map((comment) => {
         const children = replies.get(comment.id);
         return html`
@@ -252,12 +281,24 @@ export const commentAssets = html`
 
 /** @param {Discussion} discussion @param {string} arxivId @param {string} displayName */
 export function renderComments(discussion, arxivId, displayName) {
+  const count = discussion.comments.filter(({ deleted }) => !deleted).length;
+  const list = renderCommentList(discussion, arxivId);
   return html`
-    <section id="comments" aria-labelledby="comments-heading" tabindex="-1">
-      <h2 id="comments-heading">Comments</h2>
-      <p>Posting as ${displayName}</p>
-      ${commentForm(arxivId, discussion.slideCount)}
-      <div data-comment-thread>${renderCommentList(discussion, arxivId)}</div>
-    </section>
+    <div id="comments">
+      <button type="button" data-show-sheet="comments-sheet" aria-haspopup="dialog">Comments</button>
+      ${readerSheet("comments-sheet", `Comments (${count})`, html`
+        <div data-comment-thread>${list}</div>
+        <div class="comment-composer">
+          ${commentForm(arxivId, discussion.slideCount)}
+          <p><span>Posting as ${displayName}</span> · <a href="/settings#display-name">Change your name</a></p>
+        </div>
+      `)}
+      <noscript>
+        <section aria-labelledby="comments-heading">
+          <h2 id="comments-heading">Comments</h2>
+          ${list}
+        </section>
+      </noscript>
+    </div>
   `;
 }

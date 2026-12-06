@@ -1,0 +1,242 @@
+[
+  {
+    "path": "/summary",
+    "value": "four",
+    "status": "supported",
+    "passage": "[4]. Our SciQ study focuses on whether a campus-hosted retrieval"
+  },
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "4",
+    "status": "supported",
+    "passage": "server equipped with four NVIDIA H100 GPUs. We characterize the"
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "one",
+    "status": "supported",
+    "passage": "Table 1: MMLU results: 300 requests per model. All values"
+  },
+  {
+    "path": "/slides/2/steps/1/body",
+    "value": "Five",
+    "status": "supported",
+    "passage": "On 1,500 MMLU requests across five models, Nemotron achieves"
+  },
+  {
+    "path": "/slides/2/steps/1/body",
+    "value": "300",
+    "status": "supported",
+    "passage": "assignment, and potential shared load. The 300 MMLU questions"
+  },
+  {
+    "path": "/slides/2/steps/1/body",
+    "value": "92.7%",
+    "status": "supported",
+    "passage": "92.7% end-to-end task success, while GPT-OSS-20B achieves 91.3%"
+  },
+  {
+    "path": "/slides/2/steps/1/body",
+    "value": "91.3%",
+    "status": "supported",
+    "passage": "92.7% end-to-end task success, while GPT-OSS-20B achieves 91.3%"
+  },
+  {
+    "path": "/slides/2/steps/1/body",
+    "value": "0.62",
+    "status": "supported",
+    "passage": "with a median latency of 0.62 seconds. Direct GPT-OSS-20B genera-"
+  },
+  {
+    "path": "/slides/2/steps/2/body",
+    "value": "two",
+    "status": "supported",
+    "passage": "three conditions× two models). Both models answer all 360 image-"
+  },
+  {
+    "path": "/slides/2/steps/3/body",
+    "value": "seven",
+    "status": "supported",
+    "passage": "throughput and first-token delay across seven concurrency limits."
+  },
+  {
+    "path": "/slides/3/rows/0/method",
+    "value": "99",
+    "status": "supported",
+    "passage": "success from 93.9% to 99.0% on knowledge-covered SciQ questions"
+  },
+  {
+    "path": "/slides/3/rows/0/values/0",
+    "value": "93.9%",
+    "status": "supported",
+    "passage": "success from 93.9% to 99.0% on knowledge-covered SciQ questions"
+  },
+  {
+    "path": "/slides/3/rows/0/values/1",
+    "value": "99.0%",
+    "status": "supported",
+    "passage": "success from 93.9% to 99.0% on knowledge-covered SciQ questions"
+  },
+  {
+    "path": "/slides/3/rows/1/method",
+    "value": "201",
+    "status": "supported",
+    "passage": "median latency decreases from 2.58 to 1.59 s. For the 201 outside-"
+  },
+  {
+    "path": "/slides/3/rows/1/values/0",
+    "value": "97.0%",
+    "status": "supported",
+    "passage": "corpus questions, both configurations answer 195 correctly (97.0%),"
+  },
+  {
+    "path": "/slides/3/rows/1/values/1",
+    "value": "97.0%",
+    "status": "supported",
+    "passage": "corpus questions, both configurations answer 195 correctly (97.0%),"
+  },
+  {
+    "path": "/slides/3/rows/2/method",
+    "value": "96",
+    "status": "supported",
+    "passage": "sity. The benchmark comprises 96 questions: 72 single-document"
+  },
+  {
+    "path": "/slides/3/rows/2/values/0",
+    "value": "14.6%",
+    "status": "supported",
+    "passage": "and from 14.6% to 53.1% on recent institutional-document questions"
+  },
+  {
+    "path": "/slides/3/rows/2/values/1",
+    "value": "53.1%",
+    "status": "supported",
+    "passage": "and from 14.6% to 53.1% on recent institutional-document questions"
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "1",
+    "status": "supported",
+    "passage": "questions: (1) how accuracy, answer coverage, and latency vary"
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "12",
+    "status": "supported",
+    "passage": "factual questions, 12 cross-document comparisons, and 12 inten-"
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "2.55",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "5.64",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/before/label",
+    "value": "One",
+    "status": "supported",
+    "passage": "Table 1: MMLU results: 300 requests per model. All values"
+  },
+  {
+    "path": "/slides/4/before/text",
+    "value": "151",
+    "status": "supported",
+    "passage": "Direct generation passes 151/164 HumanEval tasks (92.1%). Codex"
+  },
+  {
+    "path": "/slides/4/before/text",
+    "value": "164",
+    "status": "supported",
+    "passage": "Direct generation passes 151/164 HumanEval tasks (92.1%). Codex"
+  },
+  {
+    "path": "/slides/4/before/text",
+    "value": "1.35",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/after/text",
+    "value": "68",
+    "status": "supported",
+    "passage": "passes 68/164 (41.5%) in the first full run and 78/164 (47.6%) in a sec-"
+  },
+  {
+    "path": "/slides/4/after/text",
+    "value": "23",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/after/text",
+    "value": "78",
+    "status": "supported",
+    "passage": "passes 68/164 (41.5%) in the first full run and 78/164 (47.6%) in a sec-"
+  },
+  {
+    "path": "/slides/5/before/label",
+    "value": "1",
+    "status": "supported",
+    "passage": "request concurrency 𝑐∈{ 1, 2, 4, 8, 16, 32, 64}. Each configuration"
+  },
+  {
+    "path": "/slides/5/before/text",
+    "value": "324",
+    "status": "supported",
+    "passage": "1 25 1.27 324 14.18 15.25"
+  },
+  {
+    "path": "/slides/5/before/text",
+    "value": "14",
+    "status": "supported",
+    "passage": "answered correctly; 14/15 covered questions without an expected"
+  },
+  {
+    "path": "/slides/5/after/label",
+    "value": "64",
+    "status": "supported",
+    "passage": "request concurrency 𝑐∈{ 1, 2, 4, 8, 16, 32, 64}. Each configuration"
+  },
+  {
+    "path": "/slides/5/after/text",
+    "value": "5,456",
+    "status": "supported",
+    "passage": "64 1,600 21.31 5,456 441.24 937.65"
+  },
+  {
+    "path": "/slides/5/after/text",
+    "value": "16.8",
+    "status": "supported",
+    "passage": "a 16.8-fold increase in output-token throughput across concurrency"
+  },
+  {
+    "path": "/slides/5/after/text",
+    "value": "441",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/6/caveats/0/detail",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/7/takeaways/1",
+    "value": "360",
+    "status": "supported",
+    "passage": "three conditions× two models). Both models answer all 360 image-"
+  }
+]

@@ -1,0 +1,206 @@
+[
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "83.99%",
+    "status": "supported",
+    "passage": "(83.99% mean Last Accuracy across 5 standard datasets; 12/12 wins over concur-"
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "-1",
+    "status": "supported",
+    "passage": "2024] andMoCo-v3[Chen et al., 2021] ViT-B/16 (12 benchmarks). Let At be top-1 accuracy"
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "five",
+    "status": "supported",
+    "passage": "ViT backbones), SW-EBP reaches 83.99% mean Alast across 5 standard datasets (12/12 wins"
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "two",
+    "status": "supported",
+    "passage": "Table 2:Left (a):Generality across LoRA FSA ( slca++), frozen backbones (none), and T=5 splits"
+  },
+  {
+    "path": "/slides/1/caption",
+    "value": "two",
+    "status": "supported",
+    "passage": "Lemma 1(Effective-Dimension Predictive Spiked-QDA Log-Density).Under Assumption 2 with"
+  },
+  {
+    "path": "/slides/1/figureReference",
+    "value": "1",
+    "status": "supported",
+    "passage": "Figure 1:Overview of SW-EBP.(a) For each disjoint task (Xt, Yt) through fixed ϕptm, SW-EBP"
+  },
+  {
+    "path": "/slides/4/columns/0/label",
+    "value": "10",
+    "status": "supported",
+    "passage": "Average Incremental Accuracy Aavg= 1T PTt=1 At [Rebuffi et al., 2017], summarizing both the5-dataset standard suite (10-Off.) and all 12 benchmarks (12-Bench). Under strictly identical"
+  },
+  {
+    "path": "/slides/4/columns/0/label",
+    "value": "-1",
+    "status": "supported",
+    "passage": "2: Extract Xt=ϕptm(Dt)⊂S d−1; accumulate SW,x,{µ x,c}, per-head SW,h,{ˆµh,c, nc}, and top-rmax"
+  },
+  {
+    "path": "/slides/4/columns/1/label",
+    "value": "12",
+    "status": "supported",
+    "passage": "2024] andMoCo-v3[Chen et al., 2021] ViT-B/16 (12 benchmarks). Let At be top-1 accuracy"
+  },
+  {
+    "path": "/slides/4/columns/1/label",
+    "value": "-1",
+    "status": "supported",
+    "passage": "2: Extract Xt=ϕptm(Dt)⊂S d−1; accumulate SW,x,{µ x,c}, per-head SW,h,{ˆµh,c, nc}, and top-rmax"
+  },
+  {
+    "path": "/slides/4/columns/2/label",
+    "value": "12",
+    "status": "supported",
+    "passage": "(83.99% mean Last Accuracy across 5 standard datasets; 12/12 wins over concur-"
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "82.80",
+    "status": "supported",
+    "passage": "10-Off. Mean(5-DS)70.30 70.52 70.54 81.64 82.80 83.54 83.74 83.99 84.0685.55"
+  },
+  {
+    "path": "/slides/4/rows/0/values/1",
+    "value": "77.91",
+    "status": "supported",
+    "passage": "12-Bench Mean66.80 66.92 66.87 75.76 77.91 78.90 78.93 79.22 79.24–"
+  },
+  {
+    "path": "/slides/4/rows/0/values/2",
+    "value": "83.52",
+    "status": "supported",
+    "passage": "12-Bench Mean (Aavg) 74.74 74.84 74.69 81.43 83.52 84.28 84.17 84.40 84.41–"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "83.54",
+    "status": "supported",
+    "passage": "10-Off. Mean(5-DS)70.30 70.52 70.54 81.64 82.80 83.54 83.74 83.99 84.0685.55"
+  },
+  {
+    "path": "/slides/4/rows/1/values/1",
+    "value": "78.90",
+    "status": "supported",
+    "passage": "12-Bench Mean66.80 66.92 66.87 75.76 77.91 78.90 78.93 79.22 79.24–"
+  },
+  {
+    "path": "/slides/4/rows/1/values/2",
+    "value": "84.28",
+    "status": "supported",
+    "passage": "12-Bench Mean (Aavg) 74.74 74.84 74.69 81.43 83.52 84.28 84.17 84.40 84.41–"
+  },
+  {
+    "path": "/slides/4/rows/2/values/0",
+    "value": "83.74",
+    "status": "supported",
+    "passage": "10-Off. Mean(5-DS)70.30 70.52 70.54 81.64 82.80 83.54 83.74 83.99 84.0685.55"
+  },
+  {
+    "path": "/slides/4/rows/2/values/1",
+    "value": "78.93",
+    "status": "supported",
+    "passage": "12-Bench Mean66.80 66.92 66.87 75.76 77.91 78.90 78.93 79.22 79.24–"
+  },
+  {
+    "path": "/slides/4/rows/2/values/2",
+    "value": "84.17",
+    "status": "supported",
+    "passage": "12-Bench Mean (Aavg) 74.74 74.84 74.69 81.43 83.52 84.28 84.17 84.40 84.41–"
+  },
+  {
+    "path": "/slides/4/rows/3/values/0",
+    "value": "83.99",
+    "status": "supported",
+    "passage": "(83.99% mean Last Accuracy across 5 standard datasets; 12/12 wins over concur-"
+  },
+  {
+    "path": "/slides/4/rows/3/values/1",
+    "value": "79.22",
+    "status": "supported",
+    "passage": "12-Bench Mean66.80 66.92 66.87 75.76 77.91 78.90 78.93 79.22 79.24–"
+  },
+  {
+    "path": "/slides/4/rows/3/values/2",
+    "value": "84.40",
+    "status": "supported",
+    "passage": "12-Bench Mean (Aavg) 74.74 74.84 74.69 81.43 83.52 84.28 84.17 84.40 84.41–"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "Three",
+    "status": "supported",
+    "passage": "Across 12 benchmarks (3 seeds, 36 runs) and multiple FSA regimes, SW-EBP outperforms prior"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "10",
+    "status": "supported",
+    "passage": "Average Incremental Accuracy Aavg= 1T PTt=1 At [Rebuffi et al., 2017], summarizing both the5-dataset standard suite (10-Off.) and all 12 benchmarks (12-Bench). Under strictly identical"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "Top-1",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "12",
+    "status": "supported",
+    "passage": "Average Incremental Accuracy Aavg= 1T PTt=1 At [Rebuffi et al., 2017], summarizing both the5-dataset standard suite (10-Off.) and all 12 benchmarks (12-Bench). Under strictly identical"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "12",
+    "status": "supported",
+    "passage": "Average Incremental Accuracy Aavg= 1T PTt=1 At [Rebuffi et al., 2017], summarizing both the5-dataset standard suite (10-Off.) and all 12 benchmarks (12-Bench). Under strictly identical"
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "one",
+    "status": "supported",
+    "passage": "Table 1: Main 3-seed Last Accuracy (mean±std, %) on 10-task exemplar-free CIL under identical"
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "four",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "three",
+    "status": "supported",
+    "passage": "state (Figure 4a). Over 3 task permutations on fixed aper features (Figure 4b), SW-EBP cuts drift"
+  },
+  {
+    "path": "/slides/5/caveats/0/detail",
+    "value": "0.017",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "1.66",
+    "status": "supported",
+    "passage": "100, below ANACP’s 27.8M), while SW-EBP-Compact runs 1.66× faster (6.98s) at 0.55× persistent"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "55%",
+    "status": "suspicious",
+    "passage": null
+  }
+]

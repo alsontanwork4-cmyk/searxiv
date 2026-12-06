@@ -112,7 +112,7 @@ test("See fewer like this hides a paper, lowers similar papers in For you, and c
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/?tab=fresh`);
     const paper = page.getByRole("article", { name: "Paper 2612.00002" });
-    await paper.getByRole("button", { name: "See fewer like this" }).press("Enter");
+    await paper.getByRole("button", { name: "Not interested" }).press("Enter");
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();
     await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "fresh");
@@ -169,7 +169,10 @@ test("Settings opens the feed with the guest's default tab and order unless the 
     await expect(page.getByRole("tab", { name: "Fresh", selected: true })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("tab", { selected: true })).toHaveText("Fresh");
-    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("longest");
+    const open = page.getByRole("button", { name: "Sort and filter" });
+    await open.click();
+    await expect(page.getByRole("radio", { name: "Longest first" })).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect.poll(async () => (await visiblePapers(page)).slice(0, 2)).toEqual(["Paper 2612.00007", "Paper 2612.00004"]);
 
     const own = await page.request.get(`${baseUrl}/api/feed`);
@@ -181,16 +184,23 @@ test("Settings opens the feed with the guest's default tab and order unless the 
 
     await page.goto(`${baseUrl}/?tab=trending&sort=shortest`);
     await expect(page.getByRole("tab", { selected: true })).toHaveText("Trending");
-    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("shortest");
+    await open.click();
+    await expect(page.getByRole("radio", { name: "Shortest first" })).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("article").first()).toHaveAccessibleName("Paper 2612.00002");
 
-    await page.getByRole("combobox", { name: "Sort by" }).selectOption("default");
-    await page.getByRole("button", { name: "Apply" }).click();
+    await open.click();
+    await page.getByRole("radio", { name: "Default for this tab" }).check();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("sort") === "default");
-    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("default");
+    await open.click();
+    await expect(page.getByRole("radio", { name: "Default for this tab" })).toBeChecked();
+    await page.keyboard.press("Escape");
     await page.getByRole("tab", { name: "Fresh" }).click();
     await expect(page.getByRole("tab", { name: "Fresh", selected: true })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("default");
+    await open.click();
+    await expect(page.getByRole("radio", { name: "Default for this tab" })).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("article").first()).toHaveAccessibleName("Paper 2612.00002");
   });
 });

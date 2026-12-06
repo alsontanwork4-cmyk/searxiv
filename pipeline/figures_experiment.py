@@ -5,7 +5,6 @@ import json
 import re
 import shutil
 import tempfile
-import tomllib
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from tarfile import TarError
@@ -14,11 +13,15 @@ from xml.etree import ElementTree
 import httpx
 from pypdf.errors import LimitReachedError, PdfReadError
 
-from pipeline.arxiv import ArxivClient, ArxivError, Paper
+from pipeline.arxiv import ArxivClient, ArxivError, ArxivRequestPacer, Paper
 from pipeline.figure_handler import html_figures, latex_figures, pdf_figures
-from pipeline.figure_review import write_review
+from pipeline.figure_review import (
+    DEFAULT_LICENCES,
+    licence_key,
+    reuse_licences,
+    write_review,
+)
 
-_DEFAULT_LICENCES = Path(__file__).with_name("figure_licences.toml")
 _ENDPOINTS = {"latex": "src", "html": "html", "pdf": "pdf"}
 
 
@@ -52,10 +55,6 @@ def _read_metadata(client: ArxivClient, arxiv_id: str) -> Paper:
         f"https://arxiv.org/abs/{pinned}",
         f"https://arxiv.org/pdf/{pinned}",
     )
-
-
-def _licence_key(url: str) -> str:
-    return url.removeprefix("http://").removeprefix("https://").rstrip("/")
 
 
 def _compare_paper(
@@ -166,21 +165,21 @@ def run(
     arxiv_ids: list[str],
     output: Path,
     *,
-    licences: Path = _DEFAULT_LICENCES,
+    licences: Path = DEFAULT_LICENCES,
     choices: Path | None = None,
     arxiv_transport: httpx.BaseTransport | None = None,
+    arxiv_pacer: ArxivRequestPacer | None = None,
 ) -> dict:
     """Measure all three sources for each paper and write a machine-readable report."""
-    config = tomllib.loads(licences.read_text(encoding="utf-8"))
-    allowed = {_licence_key(url) for url in config["reuse_allowed"]}
+    allowed = reuse_licences(licences)
     review_choices = (
         json.loads(choices.read_text(encoding="utf-8")) if choices else None
     )
     papers = []
-    with ArxivClient(transport=arxiv_transport) as client:
+    with ArxivClient(transport=arxiv_transport, pacer=arxiv_pacer) as client:
         for arxiv_id in arxiv_ids:
             paper = _read_metadata(client, arxiv_id)
-            reuse = paper.licence is not None and _licence_key(paper.licence) in allowed
+            reuse = paper.licence is not None and licence_key(paper.licence) in allowed
             papers.append(_compare_paper(client, paper, output, reuse, review_choices))
     summary = {
         source: {
@@ -205,7 +204,7 @@ def main() -> None:
     parser.add_argument(
         "--choices", type=Path, help="versioned figure and illustration review notes"
     )
-    parser.add_argument("--licences", type=Path, default=_DEFAULT_LICENCES)
+    parser.add_argument("--licences", type=Path, default=DEFAULT_LICENCES)
     args = parser.parse_args()
     try:
         ids = args.arxiv_ids
