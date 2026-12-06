@@ -13,13 +13,15 @@ const topicPalettes = new Map([
   ["inference & systems", "lime"], ["efficient inference", "lime"],
 ]);
 
-/** @param {string} topic */
-export const topicPalette = (topic) => topicPalettes.get(topic.toLowerCase()) ?? "graphite";
+/** @param {string | null | undefined} topic */
+export function topicPalette(topic) {
+  return topicPalettes.get(topic?.toLowerCase() ?? "") ?? "graphite";
+}
 
 /** @typedef {{image: string, aspectRatio: number, source: import("./rich-slides.js").FigureSource, alt?: string}} CoverFigure */
 /**
  * The figure is required at ingest. Legacy stored decks can have only a figure slide.
- * @param {import("./deck.js").Deck} deck
+ * @param {Pick<import("./deck.js").Deck, "slides">} deck
  * @returns {CoverFigure | undefined}
  */
 export function coverFigure(deck) {

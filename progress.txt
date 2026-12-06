@@ -1294,6 +1294,31 @@ when it is available through the Worker assets binding.
   `make lint`, `make typecheck`, and `make test` for the merge gate.
   Issue 38 is already in `done/`. The orchestrator stages and commits.
 
+## 53 Evidence slides in the look (decision 9, parent 13)
+
+- Figure, equation and results slides use the shared 4:5 frame in
+  `web/deck.js`, with evidence-specific styles in
+  `web/public/rich-slides.css` and shared tokens in `web/public/shell.css`.
+- `web/rich-slides.js` renders the credited figure well, caption-based text
+  alternatives and full-screen lightbox. The outlined trigger uses a 44 px
+  target. The lightbox keeps the same credit, a white image panel and
+  keyboard focus restoration. The bundled SVGs keep phone lettering legible.
+- Figures keep their supplied artwork. Equations carry the deck's topic spot
+  on accented legend terms, including in the MathML. An `ink` legend entry
+  leaves a term in regular ink. Complete terms take precedence over their
+  parts. The complete legend and explanation fit on the phone fixture.
+- Results keep the gain beside the proposed method so four columns fit at
+  360 and 390 px. The proposed row uses the 16% topic wash, with a
+  field-coloured gain badge. Visible direction arrows have full accessible
+  labels. Wide tables and equations still scroll within the slide.
+- Compared all 16 captures in `.ralph-shots/` with the evidence slide,
+  lightbox and themed Feed drawings. The captures use the local caching
+  deck. Per `DESIGN.md`, inactive progress segments use 20% ink, controls
+  keep 44 px targets, and phone type uses the reading floors.
+- Run `node --test web/test/evidence-slides-design.test.js web/test/rich-slides.test.js`
+  for the 10 focused tests against the local Worker, D1 and Chromium.
+  The merge gate is `make lint`, `make typecheck` and `make test`.
+  Issue 53 moved to `done/`.
 ## 55 Today's session (decision 9)
 
 - `web/migrations/0055_session_boards.sql` assigns each paper its first
@@ -1415,6 +1440,54 @@ when it is available through the Worker assets binding.
   The suite covered 47 Python tests and 207 Node tests. Issue 39 moved to
   `done/`. The orchestrator stages and commits.
 
+## 41 Comment moderation (stories 47, 88)
+
+- `web/comment-reports.js` and `web/public/comment-reports.js` add the
+  report form to the Comments sheet through `web/comments.js` and
+  `web/public/comments.js`. Guests and accounts submit a reason of up to
+  500 characters under the shared guest write protection, with five
+  attempts per identity per minute. A retry keeps the first report.
+- `web/comment-moderation.js` adds Reported comments to the allowlisted
+  review queue in `web/review.js`. Each item shows the comment, its
+  parent when present, the reported deck and slide, and distinct reasons.
+  Dismissal clears the pending reports. A different reader's report can
+  bring the comment back to the queue.
+- `0041_comment_moderation.sql` adds `comment_reports` and links
+  moderation actions to their comment in the existing review history.
+  `web/review-actions.js` records who acted and when in the same D1 batch
+  as the decision. Removal uses the existing deleted-comment behavior.
+- `web/account.js` transfers guest reports into an existing account,
+  keeping the account's report when both identities reported the same
+  comment. `web/test/account-deletion.test.js` registers the report table
+  in the deletion inventory. Account deletion cascades to its reports.
+- All six focused tests in `web/test/comment-moderation.test.js` passed
+  against local D1 over HTTP and headless Chromium. They cover protection,
+  distinct reports, removal and dismissal, the audit trail, sign-in and
+  account deletion. Run `make lint`, `make typecheck` and `make test` for
+  the merge gate. Issue 41 moved to `done/`.
+## 33 Collections (story 58)
+
+- `0033_collections.sql` and `web/collections.js` add account-owned named
+  collections and independent paper memberships. Membership writes are
+  idempotent and require an owned collection and a published paper. The
+  account deletion inventory includes collections, and membership rows
+  cascade through their collection.
+- The Library's Collections tab creates and opens collections and removes
+  individual papers. `web/collection-controls.js` and the browser
+  `collections.js` and `collections.css` reuse the reader sheets and rows.
+  The Feed picker lives under More options, and paper pages and Flow offer
+  it beside the bookmark. The bookmark, S shortcut and sign-in save still
+  use the Reading List.
+- `web/library.js` mounts the collections routes. `web/card-options.js` and
+  `web/deck.js` place the triggers. `web/reader-shell.js`, `web/shortcuts.js`
+  and `web/public/saves.js` wire up the picker. The service worker precaches
+  the browser module, and `web/test/account-deletion.test.js` registers the
+  new account reference.
+- `web/test/collections.test.js` covers account isolation, multi-collection
+  saves, account deletion and the Library and picker in Chromium. Run it
+  alongside `web/test/save-and-library.test.js` and
+  `web/test/account-deletion.test.js` for the focused check.
+- Issue 33 moved to `done/`. The orchestrator stages and commits.
 ## 40 Flags merge with review actions and designed text slides
 
 - `web/flags.js`, `web/review.js` and `web/migrations/0040_flags.sql` use
@@ -1471,3 +1544,53 @@ when it is available through the Worker assets binding.
   behavior through the paper page's new controls. `make lint`,
   `make typecheck` and `make test` passed, with 47 Python tests and 249
   Node tests. Issue 57 moved to `done/`.
+## 56 Explore in the look (decision 9, parent 13)
+
+- `web/explore.js`, `web/public/explore.css` and `web/public/explore.js`
+  render a title-first cover grid, the search states and the topic chips.
+  The two-column phone grid follows the issue's explicit criterion. The
+  desktop grid uses three columns. Both use 4:5 tiles and four title lines
+  at 14 px. The title opens the same paper route for browsing and search.
+- The existing cover figure helper also resolves figures for older decks
+  in Explore. The local SVGs under `web/public/figures/2612.00001/` use a
+  thumbnail fragment for their unlettered view. Embedded SVG thumbnails
+  hide vector text while their paper covers retain it.
+- Topic squares use the light and dark spot inks from `shell.css` where
+  the Explore drawings omit the squares. Search retains the topic chips
+  and keeps submitted text in the address. The count covers all pages.
+  Clearing the field keeps the topic. An arXiv link or id still opens its
+  matching published paper directly.
+- The desktop rail reuses the session panel and weekly saved ranking, and
+  offers the same topic links as the main row. The shared shell supplies
+  its heading label and search icon.
+- `web/test/explore-design.test.js`, `web/test/explore.test.js` and
+  `web/test/search.test.js` exercise local D1 through HTTP and Chromium.
+  They cover title and figure geometry, legacy and embedded figures,
+  colour and touch targets, desktop topic browsing, search and paging.
+- Compared 12 captures in `.ralph-shots/` at 390×844 and 1440×900 in both
+  themes. PhoneExplore, DeskExplore and PhoneSearch provide the layouts.
+  PhoneDark and DeskDark supply the dark chrome and palette reference.
+  The search-results subfolder shows matching decks and the result count.
+- Issue 56 moved to `done/`.
+- Final `make lint`, `make typecheck` and `make test` checks passed.
+  The full suite passed 47 Python tests and 246 Node tests.
+## 53 Evidence slides in the look merge with main (decision 9)
+
+- `web/deck.js` uses the shared slide frame for all eight slide types and
+  keeps the Feed footer, saving, collections, flags and download actions.
+  `web/cover.js` shares one topic lookup with the session board tiles.
+- `web/rich-slides.js` keeps the credited figure well and lightbox, the
+  topic-coloured equation terms and the proposed results row. The download
+  renderer retains its MathML and legend colour helpers. Both sets of
+  tokens remain in `web/public/shell.css` with one declaration each.
+- The Chromium test in `web/test/evidence-slides-design.test.js` checks
+  the wordmark, counter, progress segments and paper reference across the
+  deck. It failed when the figure lacked the frame. Download tests check
+  the credits and results through the new markup and still inspect the
+  exported images.
+- Compared the sixteen merged-app captures in `.ralph-shots/` with the
+  figure, equation, results and zoom references. The captures use the
+  local caching deck. Per `DESIGN.md`, the inactive segments use 20% ink,
+  the zoom button keeps a 44 px hit area and phone type uses the reading
+  floors.
+- Issue 53 is already in `done/`. The orchestrator stages and commits.

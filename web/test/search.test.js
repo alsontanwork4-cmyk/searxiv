@@ -65,6 +65,7 @@ test("Explore keeps the submitted search in the address and Back restores it", a
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/explore`);
     const search = page.getByRole("searchbox", { name: "Search papers" });
+    await expect(search).toHaveAttribute("placeholder", "Search titles, authors, or paste an arXiv link");
     const query = "  Selective Caching  ";
     await search.fill(query);
     await search.press("Enter");
@@ -72,7 +73,8 @@ test("Explore keeps the submitted search in the address and Back restores it", a
 
     await page.reload();
     await expect(search).toHaveValue(query);
-    const cover = page.getByRole("link", { name: "Cache less and still reuse work" });
+    await expect(page.getByText("One deck.", { exact: true })).toBeVisible();
+    const cover = page.getByRole("link", { name: "Selective Caching for Repeated Requests" });
     await cover.press("Enter");
     await expect(page).toHaveURL((url) => url.pathname === "/p/2612.00001");
 
@@ -80,6 +82,12 @@ test("Explore keeps the submitted search in the address and Back restores it", a
     await expect(page).toHaveURL((url) => url.searchParams.get("q") === query);
     await expect(search).toHaveValue(query);
     await expect(cover).toBeVisible();
+
+    await page.getByRole("link", { name: "Clear search" }).click();
+    await expect(page).toHaveURL(`${baseUrl}/explore`);
+    await expect(search).toHaveValue("");
+    await expect(page.getByText("One deck.", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "An Earlier Benchmark" })).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
 });
 
@@ -114,8 +122,8 @@ test("an arXiv id or link opens the matching published deck directly", async () 
 
 test("Explore explains a search miss and suggests what to try", async () => {
   const cases = [
-    { query: "unmatched title", message: "No papers found for this search." },
-    { query: "Unpublished Experiment", message: "No papers found for this search." },
+    { query: "unmatched title", message: 'No papers match "unmatched title"' },
+    { query: "Unpublished Experiment", message: 'No papers match "Unpublished Experiment"' },
     { query: "2612.09998", message: "No published deck is available for this arXiv paper." },
     { query: "https://arxiv.org/abs/2612.09999", message: "No published deck is available for this arXiv paper." },
   ];
@@ -130,8 +138,11 @@ test("Explore explains a search miss and suggests what to try", async () => {
       await search.fill(query);
       await search.press("Enter");
       await expect(page).toHaveURL((url) => url.searchParams.get("q") === query);
-      await expect(page.getByText(message, { exact: true })).toBeVisible();
-      await expect(page.getByText("Try another title or author name, or check the arXiv link or ID.")).toBeVisible();
+      const heading = page.getByRole("heading", { name: message, exact: true });
+      await expect(heading).toBeVisible();
+      await expect(heading).toHaveCSS("font-family", /Besley/);
+      await expect(page.getByText("Try fewer words, an author's surname, or an arXiv id such as 1706.03762."))
+        .toBeVisible();
       await expect(page.getByRole("list", { name: "Deck covers" }).getByRole("link")).toHaveCount(0);
     }
   }, { javaScriptEnabled: false });
@@ -152,11 +163,14 @@ test("paging search results keeps the query and topic active", async () => {
       && url.searchParams.get("topic") === "Efficient inference");
 
     const covers = page.getByRole("list", { name: "Deck covers" });
+    const count = page.getByText("25 decks.", { exact: true });
+    await expect(count).toBeVisible();
     await expect(covers.getByRole("link")).toHaveCount(24);
     const lastResult = covers.getByRole("link", { name: "Benchmark Result 1", exact: true });
     await page.keyboard.press("End");
     await lastResult.waitFor();
     await expect(covers.getByRole("link")).toHaveCount(25);
+    await expect(count).toBeVisible();
     await expect(covers.getByRole("link", { name: "An earlier benchmark", exact: true })).toHaveCount(0);
     await expect(page.getByText("No more covers.")).toBeVisible();
     await expect(page).toHaveURL((url) => url.searchParams.get("q") === "benchmark result");

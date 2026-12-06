@@ -7,6 +7,7 @@ export const sheetAssets = html`
 
 const shapes = {
   close: html`<path d="m6 6 12 12M18 6 6 18"/>`,
+  zoom: html`<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4m-9.5-12v5m-2.5-2.5h5"/>`,
   more: html`<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>`,
   pdf: html`<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>`,
   code: html`<path d="m8 8-4 4 4 4m8-8 4 4-4 4"/>`,

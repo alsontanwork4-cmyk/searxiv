@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
+import { commentReportRoutes, reportCommentButton, reportCommentSheet } from "./comment-reports.js";
 import { protectGuestWrite } from "./protection.js";
 import { readerSheet, sheetIcon } from "./reader-sheets.js";
 import { countUsageWrite } from "./usage-figures.js";
@@ -17,6 +18,7 @@ import { countUsageWrite } from "./usage-figures.js";
  */
 
 export const commentCount = "(SELECT COUNT(*) FROM comments WHERE arxiv_id = deck.arxiv_id AND deleted_at IS NULL)";
+export const commentDeletionFields = "deleted_at = current_timestamp, body = '', slide_index = NULL";
 const commentLikeCount = "(SELECT COUNT(*) FROM comment_likes WHERE comment_id = comment.id)";
 const commentLikedByGuest = "EXISTS (SELECT 1 FROM comment_likes WHERE comment_id = comment.id AND guest_id = ?)";
 const liveComment = `
@@ -26,6 +28,7 @@ const liveComment = `
 
 /** @type {Hono<GuestEnv>} */
 export const commentsRoutes = new Hono();
+commentsRoutes.route("/", commentReportRoutes);
 
 /** @param {Database} db @param {string} arxivId @param {string} guestId */
 export async function readDiscussion(db, arxivId, guestId) {
@@ -133,7 +136,7 @@ commentsRoutes.delete("/api/comments/:id", protectGuestWrite("comment-deletions"
   const db = c.env.DB;
   const id = c.req.param("id");
   const deleted = await db.prepare(`
-    UPDATE comments SET deleted_at = current_timestamp, body = '', slide_index = NULL
+    UPDATE comments SET ${commentDeletionFields}
     WHERE id = ? AND guest_id = ? AND deleted_at IS NULL
       AND arxiv_id IN (SELECT arxiv_id FROM published_decks)
     RETURNING arxiv_id AS arxivId
@@ -228,6 +231,7 @@ function renderComment({ id, body, displayName, slideIndex, parentId, deleted, m
               <p role="alert"></p>
             </form>
           ` : ""}
+          ${reportCommentButton(id)}
         </div>
       </div>
       <form action="/api/comments/${id}/like" method="post" data-comment-like>
@@ -295,6 +299,7 @@ export function renderComments(discussion, arxivId, displayName) {
           <p><span>Posting as ${displayName}</span> · <a href="/settings#display-name">Change your name</a></p>
         </div>
       `)}
+      ${reportCommentSheet()}
       <noscript>
         <section aria-labelledby="comments-heading">
           <h2 id="comments-heading">Comments</h2>
