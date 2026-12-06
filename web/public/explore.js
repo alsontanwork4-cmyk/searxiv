@@ -63,3 +63,28 @@ const nextLink = footer?.querySelector("a");
 if (footer && grid && status && nextLink && typeof globalThis.IntersectionObserver === "function") {
   observeExplore(footer, grid, status, nextLink);
 }
+
+const topics = document.getElementById("explore-topics");
+const moreTopics = document.querySelector(".explore-more-topics");
+if (topics && moreTopics instanceof globalThis.HTMLButtonElement && topics.parentElement) {
+  const track = topics;
+  const button = moreTopics;
+  const row = topics.parentElement;
+
+  function updateTopicScroll() {
+    button.hidden = track.scrollWidth <= row.clientWidth;
+    const atEnd = Math.ceil(track.scrollLeft + track.clientWidth) >= track.scrollWidth;
+    button.dataset.direction = atEnd ? "back" : "forward";
+    button.setAttribute("aria-label", atEnd ? "First topics" : "More topics");
+  }
+
+  track.addEventListener("scroll", updateTopicScroll, { passive: true });
+  button.addEventListener("click", () => {
+    track.scrollLeft = button.dataset.direction === "back" ? 0 : track.scrollLeft + track.clientWidth;
+  });
+  new globalThis.ResizeObserver(updateTopicScroll).observe(row);
+  void document.fonts.ready.then(() => {
+    updateTopicScroll();
+    track.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+}

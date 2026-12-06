@@ -28,7 +28,7 @@ export function shellIcon(shape) {
     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
 }
 
-const searchIcon = shellIcon(html`<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>`);
+export const searchIcon = shellIcon(html`<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>`);
 const shortcutsIcon = shellIcon(html`
   <rect x="2.5" y="6" width="19" height="12" rx="2.4"/>
   <path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M7.5 14h9"/>
@@ -118,7 +118,7 @@ export function page(c, title, content, { status = 200, head, sideColumn, public
           ${content}
         </main>
         ${fullScreen ? "" : html`
-          <aside aria-label="${sideColumn ? "Feed details" : "About searxiv"}">
+          <aside aria-label="${sideColumn ? `${title} details` : "About searxiv"}">
             ${sideColumn ?? html`<p>Short slide decks explaining AI papers from arXiv.</p>`}
           </aside>
         `}
