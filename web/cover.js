@@ -26,18 +26,22 @@ export function coverFigure(deck) {
   if (figure) return { ...figure, alt: figure.caption };
 }
 
-/** @param {CoverFigure} figure */
-function renderCoverFigure({ image, aspectRatio, source, alt }) {
-  const credit = source.type === "paper"
+/** @param {CoverFigure["source"]} source */
+export function coverFigureCredit(source) {
+  return source.type === "paper"
     ? `${source.attribution.trim()} · ${source.licence.trim()}`
     : "Illustration by searxiv. Not a figure from the paper.";
+}
+
+/** @param {CoverFigure} figure */
+function renderCoverFigure({ image, aspectRatio, source, alt }) {
   return html`
     <figure class="cover-figure">
       <div class="cover-well">
         <img src="${image}" alt="${alt ?? (source.type === "paper" ? "Figure from the paper" : "Illustration of the paper's method")}"
           width="600" height="${Math.max(1, Math.round(600 / aspectRatio))}">
       </div>
-      <figcaption>${credit.replace(/\s+(?=\S+$)/, "\u00a0")}</figcaption>
+      <figcaption>${coverFigureCredit(source).replace(/\s+(?=\S+$)/, "\u00a0")}</figcaption>
     </figure>
   `;
 }

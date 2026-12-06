@@ -15,6 +15,7 @@ const shapes = {
   mute: html`<path d="M4 9h4l4-4v14l-4-4H4zm12 1 5 5m0-5-5 5"/>`,
   link: html`<path d="M10 8l3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6"/>`,
   share: html`<path d="M5 12v8h14v-8M12 4v11M8 8l4-4 4 4"/>`,
+  download: html`<path d="M5 16v4h14v-4M12 4v11m-4-4 4 4 4-4"/>`,
   bookmark: html`<path d="M6 4h12v16l-6-4-6 4z"/>`,
   filter: html`<path d="M4 8h10m4 0h2M4 16h2m4 0h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/>`,
   check: html`<path d="m5 12 4 4L19 6"/>`,

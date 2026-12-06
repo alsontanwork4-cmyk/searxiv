@@ -5,6 +5,9 @@
     "module": "NodeNext",
     "target": "ES2022",
     "resolveJsonModule": true,
+    "paths": {
+      "mathjax-full/js/*": ["./web/mathjax-runtime.d.ts"]
+    },
     "types": ["node"],
     "strict": true,
     "noEmit": true

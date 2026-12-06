@@ -197,6 +197,12 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
         <button type="button" class="sheet-row" data-native-share disabled>
           ${sheetRow("share", "Share to an app")}
         </button>
+        <button type="button" class="sheet-row" data-download-slide>
+          ${sheetRow("download", "Download this slide")}
+        </button>
+        <button type="button" class="sheet-row" data-download-deck>
+          ${sheetRow("download", "Download the whole deck")}
+        </button>
         <p class="sheet-note" role="status"></p>
       `)}
       ${post ? "" : save}

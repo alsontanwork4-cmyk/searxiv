@@ -20,8 +20,8 @@ const { unstable_startWorker: startWorker } = createRequire(import.meta.url)("wr
 const clientId = "searxiv-fixture.apps.googleusercontent.com";
 const clientSecret = "fixture-secret";
 
-/** @param {Record<string, string>} [vars] */
-export async function startGoogleApp(vars = {}) {
+/** @param {Record<string, string>} [vars] @param {(directory: string) => void} [seed] */
+export async function startGoogleApp(vars = {}, seed) {
   const directory = await mkdtemp(join(tmpdir(), "searxiv-google-"));
   process.env.WRANGLER_LOG_PATH = join(directory, "wrangler.log");
   process.env.WRANGLER_SEND_METRICS = "false";
@@ -110,6 +110,7 @@ export async function startGoogleApp(vars = {}) {
   }
 
   execFileSync(process.execPath, ["web/seed-local.js", directory]);
+  seed?.(directory);
   const worker = await startWorker({
     config: "web/wrangler.jsonc",
     bindings: {
