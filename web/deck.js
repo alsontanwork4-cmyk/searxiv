@@ -48,11 +48,12 @@ export const carouselAssets = html`
  * @typedef {ReturnType<typeof html>} Markup
  * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup, save: Markup }} DeckActions
  * @typedef {{
- *   header: Markup,
+ *   header?: Markup,
  *   footer: (actions: DeckActions) => Markup,
  *   likeIcon: Markup,
  *   shareIcon: Markup,
  *   saveIcon: Markup,
+ *   compactLikeCount?: boolean,
  * }} PostChrome
  */
 
@@ -181,7 +182,11 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
     <span data-counter-announcement>Slide ${current} of ${total}</span>
     <span data-counter-display aria-hidden="true">${current}/${total}</span>
   ` : `Slide ${current} of ${total}`}</p>`;
-  const likeCount = html`<span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>`;
+  const likes = `${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}`;
+  const likeCount = html`<span data-like-count aria-live="polite">${post?.compactLikeCount ? html`
+    <span data-like-count-announcement>${likes}</span>
+    <span data-like-count-display aria-hidden="true">${paper.likeCount}</span>
+  ` : likes}</span>`;
   const like = html`
     <div data-paper-likes="${paper.arxivId}">
       <button type="button" aria-label="Like" disabled>${post?.likeIcon ?? "Like"}</button>

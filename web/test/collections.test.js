@@ -191,7 +191,8 @@ test("a reader chooses collections while saving and removes a paper in the Libra
     await expect(systems).toBeChecked();
     await expect(picker.getByRole("checkbox", { name: "Reading List" })).toBeChecked();
     await page.goto(`${app.origin}/flow?id=${paper}`);
-    await page.getByRole("button", { name: "Save to collection" }).click();
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("dialog", { name: "More options" }).getByRole("button", { name: "Save to collection" }).click();
     await expect(systems).toBeChecked();
     await picker.getByRole("link", { name: "Manage collections" }).click();
 
