@@ -68,7 +68,7 @@ function seedExplore(directory) {
   });
 }
 
-test("Explore lays out two readable miniature covers on each phone row", async () => {
+test("Explore lays out three readable miniature covers on each phone row", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/explore`);
     const covers = page.getByRole("list", { name: "Deck covers" });
@@ -78,7 +78,7 @@ test("Explore lays out two readable miniature covers on each phone row", async (
     const third = covers.getByRole("link", { name: /^Paper 2612\.00027/ });
     await expect(title).toBeVisible();
     await expect(title).toHaveCSS("font-family", /Besley/);
-    await expect(title).toHaveCSS("font-size", "14px");
+    await expect(title).toHaveCSS("font-size", "13px");
     for (const tile of [legacy, current]) {
       const thumbnail = tile.getByRole("img", { name: /cache/i });
       await expect(thumbnail).toBeVisible();
@@ -97,9 +97,10 @@ test("Explore lays out two readable miniature covers on each phone row", async (
       assert.ok(figure.y - (heading.y + heading.height) <= 22, "The figure follows just below the title.");
       assert.ok(first.y + first.height - (figure.y + figure.height) <= 16, "The figure well fills the rest of the tile.");
       assert.equal(first.y, second.y);
+      assert.equal(first.y, next.y);
       assert.ok(first.x + first.width < second.x);
-      assert.equal(first.x, next.x);
-      assert.ok(next.y > first.y);
+      assert.ok(second.x + second.width < next.x);
+      assert.ok(next.x + next.width <= 390, "Three covers fit across a phone.");
       assert.ok(Math.abs(first.width / first.height - 0.8) < 0.01);
     });
     const longTitle = third.getByRole("heading");

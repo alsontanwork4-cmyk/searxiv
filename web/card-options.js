@@ -1,4 +1,5 @@
 import { html } from "hono/html";
+import { collectionPickerButton } from "./collection-controls.js";
 import { renderFlagAction } from "./flags.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 
@@ -29,6 +30,7 @@ export function renderCardOptions(paper, outro, actions, { paperHref, flowHref }
     ` : ""}
     <a class="sheet-row" href="https://arxiv.org/abs/${paper.arxivId}">${sheetRow("link", `arXiv:${paper.arxivId}`)}</a>
     <hr class="sheet-rule">
+    ${collectionPickerButton(true)}
   `;
   return html`
     <div class="feed-more">

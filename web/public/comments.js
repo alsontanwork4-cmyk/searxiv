@@ -1,5 +1,6 @@
 import { openSheet } from "./reader-sheets.js";
 import { submitGuestWrite } from "./write-feedback.js";
+import "./comment-reports.js";
 
 const section = document.querySelector("#comments-sheet");
 const thread = section?.querySelector("[data-comment-thread]");

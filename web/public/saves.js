@@ -1,3 +1,4 @@
+import { enableCollectionPicker } from "./collections.js";
 import { submitGuestWrite } from "./write-feedback.js";
 
 const prompt = /** @type {HTMLDialogElement | null} */ (document.getElementById("save-paper"));
@@ -11,21 +12,31 @@ function enableAccountSave(control, savedPapers) {
   if (!arxivId || !button?.disabled || !feedback) return;
 
   let saved = savedPapers.has(arxivId);
-  const render = () => button.setAttribute("aria-pressed", String(saved));
-  button.addEventListener("click", async () => {
-    if (button.hasAttribute("aria-disabled")) return;
+  const picker = control.closest("[data-carousel]")?.querySelector("button[data-collection-picker]");
+
+  /** @param {boolean} nextSaved @param {Element} alert */
+  const changeReadingList = async (nextSaved, alert) => {
+    if (button.hasAttribute("aria-disabled")) return false;
     button.setAttribute("aria-disabled", "true");
     const changed = await submitGuestWrite(
-      `${savesPath}/${encodeURIComponent(arxivId)}`, { method: saved ? "DELETE" : "PUT" },
-      feedback, "Could not update your Reading List. Try again.", async () => true,
+      `${savesPath}/${encodeURIComponent(arxivId)}`, { method: nextSaved ? "PUT" : "DELETE" },
+      alert, "Could not update your Reading List. Try again.", async () => true,
     );
     if (changed) {
-      saved = !saved;
-      render();
+      saved = nextSaved;
+      button.setAttribute("aria-pressed", String(saved));
     }
     button.removeAttribute("aria-disabled");
+    return Boolean(changed);
+  };
+
+  button.addEventListener("click", () => {
+    void changeReadingList(!saved, feedback);
   });
-  render();
+  if (picker instanceof globalThis.HTMLButtonElement) {
+    enableCollectionPicker(picker, arxivId, () => saved, changeReadingList);
+  }
+  button.setAttribute("aria-pressed", String(saved));
   feedback.textContent = "";
   button.disabled = false;
 }

@@ -1,27 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="thumbnail" viewBox="0 0 600 400" width="600" height="400">
   <style>
-    svg:target { color: #14161a }
-    svg:target text, svg:target .paper, svg:target .arrowheads { display: none }
-    svg:target [stroke] { stroke: currentColor }
-    svg:target circle { fill: none }
+    svg { color: #14161a }
+    @media (max-width: 320px) { text { font-size: 29px } }
+    @media (max-width: 259px) { text { font-size: 33px } }
+    @media (prefers-color-scheme: dark) { svg { color: #f2f3f5 } }
+    svg:target text { display: none }
     svg:target .cache { fill: #cde04a }
-    @media (prefers-color-scheme: dark) {
-      svg:target { color: #f2f3f5 }
-    }
   </style>
-  <rect class="paper" width="600" height="400" fill="#fff"/>
-  <g fill="#f2f2f2" stroke="#333" stroke-width="3">
-    <circle cx="108" cy="200" r="70"/>
-    <circle class="cache" cx="300" cy="200" r="70"/>
-    <circle cx="492" cy="200" r="70"/>
+  <g fill="none" stroke="currentColor" stroke-width="3">
+    <circle cx="100" cy="200" r="75"/>
+    <circle class="cache" cx="300" cy="200" r="75"/>
+    <circle cx="500" cy="200" r="75"/>
+    <path d="M175 200h50m-12-8 12 8-12 8 M375 200h50m-12-8 12 8-12 8"/>
   </g>
-  <g fill="none" stroke="#333" stroke-width="3">
-    <path d="M178 200h52 M370 200h52"/>
-    <path class="arrowheads" d="M218 192l12 8-12 8 M410 192l12 8-12 8"/>
-  </g>
-  <g fill="#222" font-family="sans-serif" font-size="20" text-anchor="middle">
-    <text x="108" y="207">Request</text>
-    <text x="300" y="207">Check cache</text>
-    <text x="492" y="207">Result</text>
+  <g fill="currentColor" font-family="sans-serif" font-size="24" text-anchor="middle" dominant-baseline="central">
+    <text x="100" y="200">Request</text>
+    <text x="300" y="185">Check<tspan x="300" dy="1.2em">cache</tspan></text>
+    <text x="500" y="200">Result</text>
   </g>
 </svg>

@@ -161,7 +161,7 @@ body > main:has(> .explore-search) {
 
 .explore-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0 calc(-1 * var(--phone-gutter));
   padding: 0;
@@ -187,7 +187,7 @@ body > main:has(> .explore-search) {
   display: -webkit-box;
   margin: var(--space-9) var(--space-9) var(--space-6);
   overflow: hidden;
-  font: var(--weight-medium) var(--size-body) / var(--leading-cover-tile) var(--font-display);
+  font: var(--weight-medium) var(--size-body-small) / var(--leading-cover-tile) var(--font-display);
   letter-spacing: var(--tracking-sheet-title);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -269,6 +269,7 @@ body > main:has(> .explore-search) {
 
   .explore-cover h2 {
     margin: var(--space-10) var(--space-10) var(--space-7);
+    font-size: var(--size-body);
   }
 
   .explore-thumbnail {
