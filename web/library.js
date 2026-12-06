@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
+import { protectGuestWrite } from "./protection.js";
+import { changeSave } from "./reading-list.js";
 import { page } from "./reader-shell.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
@@ -7,7 +9,49 @@ import { page } from "./reader-shell.js";
 /** @type {Hono<GuestEnv>} */
 export const libraryRoutes = new Hono();
 
-/** @typedef {{ arxivId: string, title: string, furthestSlide: number, finished: number }} ReadingRow */
+/** @typedef {{ arxivId: string, title: string }} LibraryPaper */
+/** @typedef {LibraryPaper & { furthestSlide: number, finished: number }} ReadingRow */
+
+const readingList = `
+  FROM reading_list_saves AS saves
+  JOIN published_decks AS deck ON deck.arxiv_id = saves.arxiv_id
+  WHERE saves.guest_id = ?
+`;
+
+libraryRoutes.get("/api/library/saves", async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  const papers = [...new Set(c.req.queries("paper") ?? [])];
+  if (!papers.length || papers.length > 50) return c.json({ error: "Request 1 to 50 papers." }, 400);
+  const guest = c.get("guest");
+  if (!guest.account) return c.json({ account: false, saved: [] });
+  const { results } = await c.env.DB.prepare(`
+    SELECT saves.arxiv_id AS arxivId ${readingList}
+    AND saves.arxiv_id IN (${papers.map(() => "?").join(", ")})
+  `).bind(guest.id, ...papers).all();
+  return c.json({ account: true, saved: results.map(({ arxivId }) => arxivId) });
+});
+
+libraryRoutes.on(["PUT", "DELETE"], "/api/library/saves/:arxivId", protectGuestWrite("saves", 20), async (c) => {
+  const guest = c.get("guest");
+  if (!guest.account) return c.json({ error: "Sign in with Google to save papers." }, 401);
+
+  const arxivId = c.req.param("arxivId");
+  const saved = c.req.method === "PUT";
+  if (!await changeSave(c.env.DB, guest.id, arxivId, saved)) return c.json({ error: "Paper not found." }, 404);
+  return c.body(null, 204);
+});
+
+/** @param {import("hono").Context<GuestEnv>} c */
+async function readSavedPapers(c) {
+  const guest = c.get("guest");
+  if (!guest.account) return [];
+  const { results } = await c.env.DB.prepare(`
+    SELECT deck.arxiv_id AS arxivId, json_extract(deck.content, '$.slides[0].originalTitle') AS title
+    ${readingList}
+    ORDER BY saves.saved_at DESC, deck.arxiv_id DESC
+  `).bind(guest.id).all();
+  return /** @type {LibraryPaper[]} */ (results);
+}
 
 /** @param {import("hono").Context<GuestEnv>} c */
 async function readRecentPapers(c) {
@@ -32,7 +76,7 @@ async function readLikedPapers(c) {
     WHERE likes.guest_id = ?
     ORDER BY likes.liked_at DESC, deck.arxiv_id DESC
   `).bind(c.get("guest").id).all();
-  return /** @type {{ arxivId: string, title: string }[]} */ (results);
+  return /** @type {LibraryPaper[]} */ (results);
 }
 
 libraryRoutes.get("/api/library/liked", async (c) => {
@@ -45,23 +89,42 @@ libraryRoutes.get("/api/library/recently-read", async (c) => {
   return c.json({ items: await readRecentPapers(c) });
 });
 
+const libraryTabs = [
+  { id: "reading-list", label: "Reading List", read: readSavedPapers, empty: "You haven't saved any papers yet." },
+  { id: "liked", label: "Liked papers", read: readLikedPapers, empty: "You haven't liked any papers yet." },
+  { id: "recently-read", label: "Recently read", read: readRecentPapers, empty: "You haven't read any papers yet." },
+];
+
 libraryRoutes.get("/library", async (c) => {
-  const [papers, recent] = await Promise.all([readLikedPapers(c), readRecentPapers(c)]);
+  const account = c.get("guest").account;
+  const tab = c.req.query("tab");
+  const selected = libraryTabs.find(({ id }) => id === tab) ?? libraryTabs[account ? 0 : 1];
+  const papers = await selected.read(c);
+  const empty = !account && selected.id === "reading-list"
+    ? "Your Reading List is available when you're signed in." : selected.empty;
+  const results = papers.length ? html`
+    <ul>${papers.map((paper) => html`
+      <li><a href="/p/${encodeURIComponent(paper.arxivId)}">${paper.title}</a>${"finished" in paper
+        ? html` <small>${paper.finished ? "Read" : "In progress"}</small>` : ""}</li>
+    `)}</ul>
+  ` : html`<p>${empty}</p>`;
+
   return page(c, "Library", html`
     <h1>Library</h1>
-    <h2>Liked papers</h2>
-    ${papers.length ? html`
-      <ul>${papers.map(({ arxivId, title }) => html`
-        <li><a href="/p/${encodeURIComponent(arxivId)}">${title}</a></li>
-      `)}</ul>
-    ` : html`<p>You haven't liked any papers yet.</p>`}
-    <section aria-labelledby="recently-read">
-      <h2 id="recently-read">Recently read</h2>
-      ${recent.length ? html`
-        <ul>${recent.map(({ arxivId, title, finished }) => html`
-          <li><a href="/p/${encodeURIComponent(arxivId)}">${title}</a> <small>${finished ? "Read" : "In progress"}</small></li>
-        `)}</ul>
-      ` : html`<p>You haven't read any papers yet.</p>`}
-    </section>
-  `);
+    <div class="library-tabs" role="tablist" aria-label="Library" data-navigation-tabs>
+      ${libraryTabs.map(({ id, label }) => html`
+        <a id="library-tab-${id}" role="tab" href="/library?tab=${id}#library-tab-${id}"
+          aria-controls="library-panel-${id}" aria-selected="${String(id === selected.id)}"
+          tabindex="${id === selected.id ? 0 : -1}">${label}</a>
+      `)}
+    </div>
+    ${libraryTabs.map(({ id }) => html`
+      <section id="library-panel-${id}" role="tabpanel" aria-labelledby="library-tab-${id}"
+        tabindex="0" ${id === selected.id ? "" : "hidden"}>
+        ${id === selected.id ? results : ""}
+      </section>
+    `)}
+  `, { head: html`
+    <script type="module" src="/tabs.js"></script>
+  ` });
 });

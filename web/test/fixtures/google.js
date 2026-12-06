@@ -20,8 +20,8 @@ const { unstable_startWorker: startWorker } = createRequire(import.meta.url)("wr
 const clientId = "searxiv-fixture.apps.googleusercontent.com";
 const clientSecret = "fixture-secret";
 
-/** @param {Record<string, string>} [vars] */
-export async function startGoogleApp(vars = {}) {
+/** @param {Record<string, string>} [vars] @param {(directory: string) => void} [seed] */
+export async function startGoogleApp(vars = {}, seed) {
   const directory = await mkdtemp(join(tmpdir(), "searxiv-google-"));
   process.env.WRANGLER_LOG_PATH = join(directory, "wrangler.log");
   process.env.WRANGLER_SEND_METRICS = "false";
@@ -56,6 +56,23 @@ export async function startGoogleApp(vars = {}) {
     grants.set(code, { redirect: callback.href, challenge, nonce, claims, badSignature });
     callback.search = new globalThis.URLSearchParams({ code, state }).toString();
     return callback;
+  }
+
+  /** @param {import("playwright").Page} page @param {string} subject */
+  async function followGoogleInBrowser(page, subject) {
+    // Playwright page routes skip requests reached by following an HTTP redirect.
+    const browser = await page.context().newCDPSession(page);
+    await browser.send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
+    browser.on("Fetch.requestPaused", async ({ requestId, request }) => {
+      if (!request.url.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")) {
+        await browser.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
+        return;
+      }
+      const callback = authorize(request.url, { claims: { sub: subject } });
+      await browser.send("Fetch.fulfillRequest", {
+        requestId, responseCode: 302, responseHeaders: [{ name: "Location", value: callback.href }],
+      });
+    });
   }
 
   /** @param {Request} request */
@@ -93,6 +110,7 @@ export async function startGoogleApp(vars = {}) {
   }
 
   execFileSync(process.execPath, ["web/seed-local.js", directory]);
+  seed?.(directory);
   const worker = await startWorker({
     config: "web/wrangler.jsonc",
     bindings: {
@@ -105,7 +123,7 @@ export async function startGoogleApp(vars = {}) {
   });
   const { origin } = await worker.url;
   return {
-    origin, authorize,
+    origin, authorize, followGoogleInBrowser,
     get exchanges() { return exchanges; },
     async close() {
       await worker.dispose();

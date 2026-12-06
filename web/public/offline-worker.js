@@ -2,8 +2,9 @@ const worker = /** @type {ServiceWorkerGlobalScope & { searxivRelease: string }}
 const cachePrefix = "searxiv-offline-";
 const cacheName = cachePrefix + worker.searxivRelease;
 const shell = [
-  "/shell.css", "/carousel.css", "/cover.css", "/rich-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
-  "/likes.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js", "/offline-theme.js",
+  "/shell.css", "/carousel.css", "/cover.css", "/rich-slides.css", "/text-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
+  "/likes.js", "/saves.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js", "/offline-theme.js",
+  "/downloads.js",
   "/fonts/besley.woff2", "/fonts/besley-italic.woff2", "/fonts/archivo.woff2", "/fonts/jetbrains-mono.woff2",
   "/icons/searxiv.svg", "/reader-sheets.css", "/reader-sheets.js", "/quiet-states.css",
 ];
@@ -79,6 +80,7 @@ async function trimRecentDecks(cache) {
 /** @param {Cache} cache @param {string} paper */
 async function rememberDeck(cache, paper) {
   const response = await fetch(publicRequest(`/offline/decks${paper.slice(2)}`));
+  if (response.status === 404 && await cache.delete(paper)) await trimRecentDecks(cache);
   if (!response.headers.has("X-Searxiv-Deck-Title") || !allowsOfflineCopy(response)) return false;
 
   const figures = figurePaths(response);
@@ -164,7 +166,20 @@ worker.addEventListener("fetch", (event) => {
   if (origin !== worker.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () => {
+    event.respondWith(fetch(request).then(async (response) => {
+      if (response.headers.get("X-Searxiv-Deck-Unavailable") === "true") {
+        const paper = paperPath.test(pathname) ? pathname : pathname.slice(0, pathname.lastIndexOf("/"));
+        if (paperPath.test(paper)) {
+          pendingSave = pendingSave.then(async () => {
+            const cache = await caches.open(cacheName);
+            if (await cache.delete(paper)) await trimRecentDecks(cache);
+            return false;
+          }).catch(() => false);
+          await pendingSave;
+        }
+      }
+      return response;
+    }).catch(async () => {
       const cache = await caches.open(cacheName);
       const reading = request.method === "GET";
       return (reading && await readCachedDeck(cache, pathname))

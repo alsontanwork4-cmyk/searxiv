@@ -43,15 +43,14 @@ export function renderCard(paper, flowHref, actions) {
   `;
 
   /** @param {import("./deck.js").DeckActions} controls */
-  const footer = ({ navigation, counter, like, likeCount, share }) => html`
+  const footer = ({ navigation, counter, like, likeCount, share, save }) => html`
     <div class="feed-actions">
       ${like}
       <a class="feed-icon-button" href="${commentsHref}" aria-label="Comments">${commentIcon}</a>
       ${share}
       ${counter}
       ${navigation}
-      <button class="feed-icon-button feed-save" type="button" aria-label="Save paper"
-        aria-haspopup="dialog" data-show-save disabled>${saveIcon}</button>
+      ${save}
     </div>
     <div class="feed-caption">
       <p class="feed-caption-meta">
@@ -70,7 +69,7 @@ export function renderCard(paper, flowHref, actions) {
 
   return html`
     <article id="${boardAnchor(paper.arxivId)}" aria-label="${paper.title}">
-      ${renderDeck(paper, deck, { paperHref: href, post: { header, footer, likeIcon, shareIcon } })}
+      ${renderDeck(paper, deck, { paperHref: href, post: { header, footer, likeIcon, shareIcon, saveIcon } })}
     </article>
   `;
 }

@@ -1075,6 +1075,29 @@ when it is available through the Worker assets binding.
 - Issue 31 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 32 Save and library (stories 55, 57, 61)
+
+- Feed, Flow and paper pages share a Save button and the S shortcut. A
+  guest's Save opens Google sign-in and returns to the paper with the save
+  completed. Signed-in readers can save or unsave directly.
+- Migration `0032_reading_list.sql` stores saves against the account and
+  adds the pending paper to the existing Google sign-in attempt. The
+  session and pending save commit together in `web/account.js`. Deleting
+  the account cascades to its saved papers.
+- `web/reading-list.js` owns save operations and `web/library.js` serves
+  private save state and the Library. Accounts open on Reading List and
+  guests open on Liked papers. Recently read stays available for guests.
+  Feed and Library share keyboard navigation in `web/public/tabs.js`.
+  Browser tests wait for the tab script after navigation before pressing keys.
+- `web/deck.js`, `web/shortcuts.js` and the browser carousel wire the
+  control to `web/public/saves.js`. Save shares the action row with Share
+  so the phone Flow swipe can still advance to the next paper. Offline
+  snapshots stay public.
+- `web/test/save-and-library.test.js` uses real HTTP, local D1 and Chromium
+  with a Google fixture at the edge. It checks the resumed save, one-tap
+  toggling, private state and all three tabs across two sign-ins. The 49
+  related Node tests passed. Run `make lint`, `make typecheck`, and
+  `make test`. Issue 32 is in `done/`.
 ## 54 Feed post in the look (decision 9, parent 13)
 
 - `web/feed-card.js` renders the affiliation, linked Code tag, topic byline,
@@ -1165,6 +1188,72 @@ when it is available through the Worker assets binding.
 - Issue 59 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 35 Slide and deck download (stories 59 and 60)
+
+- The Share sheet in `web/deck.js` downloads the current slide as a
+  1080 × 1350 PNG or the published deck as a ZIP of numbered PNGs. The
+  client uses the carousel's current position. Guests who try either action
+  see the existing Google sign-in control. `web/downloads.js` checks the
+  account on every request and sends private attachments.
+- `web/sharing.js` and `web/slide-image.js` use the link-preview Durable
+  Object, rasterizer and R2 bucket for both image sizes. Portrait images have
+  their own storage keys and are reused by individual and whole-deck
+  downloads. If a published revision changes during ZIP assembly, the
+  request can be retried against the updated deck.
+- `web/portrait-slide.js` uses a fixed light layout with the authors, arXiv
+  id and searxiv printed inside every image. Published figure artwork and its
+  attribution or illustration label travel with the image. The layout scales
+  to fit longer body text. `web/equation-image.js` uses the reader's KaTeX
+  MathML and MathJax SVG for the equation and its symbols.
+- `web/test/downloads.test.js` drives the running Worker through HTTP and
+  headless Chromium. It checks sign-in prompts, PNG size, the current slide,
+  ZIP order, published artwork, stacked fractions, table rows and credit
+  placement. Use `node --test web/test/downloads.test.js web/test/link-preview-images.test.js`
+  for the focused checks. Issue 35 is in `done/`.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The full suite covered 47 Python tests and 203 Node tests.
+## 32 Save and library merge with account deletion (stories 55, 57, 61, 63)
+
+- `web/deck.js` keeps the credited cover and Share sheet alongside the
+  Save bookmark. The bookmark and guest sign-in prompt reuse the shared
+  reader sheet styles. Feed keeps the Sort and filter sheet and shares
+  keyboard tab navigation with the Library. The offline shell caches the
+  Save module alongside the cover and sheet assets.
+- `web/test/account-deletion.test.js` registers `reading_list_saves.guest_id`
+  in the account ownership inventory. Migration `0032_reading_list.sql` already
+  cascades account deletion to the Reading List. The HTTP regression proves a
+  new sign-in starts with an empty Reading List and another account keeps its
+  saves. Removing the cascade temporarily made the regression fail on deletion.
+- `web/test/save-and-library.test.js` checks the phone sign-in sheet with the
+  shared browser assertions. The Save shortcut test waits for the control
+  to become enabled before pressing S.
+- `make lint` and `make typecheck` passed. Both `make test` runs passed with
+  47 Python tests and 200 Node tests per run. Issue 32 is already in `done/`.
+  The orchestrator stages the resolved files and commits the merge.
+## 52 Text slides in the look (decision 9, parent 13)
+
+- Contrast, steps, limitations and outro use the cover's 4:5 frame, wordmark,
+  progress segments, counter and foot through `web/slide-frame.js`,
+  `web/deck.js`, `web/cover.js` and `web/public/carousel.css`.
+- `web/public/text-slides.css` applies the shared shell tokens. The contrast
+  uses an ink wash, step numerals and caveat markers use ink, and the
+  limitations slide pins its ruled closing sentence above the foot.
+- The outro uses 44 px link and button targets. Share deck opens the existing
+  slide Share sheet. The BibTeX block scrolls sideways on phones and the
+  copy control preserves the full entry. Recent offline decks precache the
+  text slide stylesheet.
+- `web/test/text-slides-design.test.js` exercises the local Worker, D1 and
+  Chromium. A denser deck covers the 360, 390 and 520 px sheet widths in
+  both themes. The text body inherits the carousel's touch setting so it
+  can scroll vertically and still support horizontal slide swipes.
+- Compared all 16 captures in `.ralph-shots/` against the four slide drawings
+  and the themed Feed references. The screenshots use the seeded caching
+  deck. Per `DESIGN.md`, inactive segments are 20% ink and the limitations
+  markers are ink. The outro keeps the requested BibTeX block and uses
+  44 px targets.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The final run passed 47 Python tests and 196 Node tests, including the
+  existing phone swipe test. Issue 52 is in `done/`.
 ## 54 Feed post in the look merge with main
 
 - `web/feed-card.js`, `web/card-options.js` and `web/deck.js` keep the post
@@ -1236,3 +1325,73 @@ when it is available through the Worker assets binding.
 - Issue 55 moved to `done/`.
 - Final checks passed with `make lint`, `make typecheck` and `make test`
   (47 Python tests and 212 Node tests).
+## 32 Save and library merge with review queue and approval (stories 55, 57, 61)
+
+- `web/account.js` keeps the verified Google email refresh and completes the
+  pending Reading List save in the account transaction. The reviewer allowlist
+  continues to use the verified email.
+- `web/google-sign-in.js` returns to the paper path for the published paper
+  recorded on the sign-in attempt, with `/settings` as the fallback.
+- `web/test/save-and-library.test.js` checks that a sign-in can both save the
+  paper and grant reviewer access. It supplies an outside address in the form
+  and callback and verifies the local paper and Settings destinations.
+- Run `make lint`, `make typecheck`, and `make test` twice for the merge gate.
+  Issue 32 is already in `done/`. The orchestrator stages and commits.
+
+## 32 Save and library merge with the designed Feed (stories 55, 57, 61)
+
+- `web/deck.js`, `web/feed-card.js`, `web/reading-list.js` and
+  `web/public/feed.css` put the Reading List bookmark in the designed post
+  footer and reuse the existing action row and error styles.
+- `web/feed.js` keeps the designed heading and toolbar and enables keyboard
+  navigation on the Feed tabs. The carousel and shortcuts use the same Save
+  button for clicks and S. Guests open Google sign-in with the current paper
+  selected. Account holders toggle the save directly.
+- The new browser test in `web/test/save-and-library.test.js` reproduced the
+  signed-in Feed shortcut regression before the fix. All 20 focused tests
+  passed afterward. `make lint`, `make typecheck` and the first `make test`
+  passed with 47 Python tests and 212 Node tests. Issue 32 is already in
+  `done/`. The orchestrator stages the resolved files and commits the merge.
+## 39 Review actions (stories 81, 82, 83, 87, 89)
+
+- `web/review.js`, `web/review-editor.js` and `web/review-actions.js` add
+  slide text editing, regeneration requests, rejection, unpublishing and
+  chronological history to the allow-listed review screens. The editor uses
+  the deck contract and rejects stale submissions. Each successful action
+  writes the reviewer account ID, UTC time and any note in the same D1 batch
+  as the change. Reviewed decks are reachable from the queue.
+- `0039_review_actions.sql` keeps earlier versions hidden when the current
+  deck is pulled. Reader queries use the resulting publication view.
+  `web/feed.js` retains the Worker cache keyed by review revision and
+  requires downstream caches to revalidate. Stored PNGs remain in private
+  R2 and their public preview URLs return 404. The browser service worker
+  removes a saved snapshot when it learns that the deck is unavailable.
+  A disconnected device learns about the withdrawal from a later request.
+- Issue 40 can call `returnPublishedDeckToReview(db, arxivId)` from
+  `web/review.js` after reaching the flag threshold. It returns true when
+  it queues the current published version and keeps that version public.
+  Keeping the deck published or unpublishing it clears the queue entry.
+- Issue 45 can find requests via the `needs_regeneration` state and their
+  notes in the corresponding `regeneration_requested` history action.
+- `web/test/review-actions.test.js` exercises the Worker through HTTP and
+  headless Chromium. It covers cached Feed and PNG responses, the saved
+  offline snapshot, older paper versions and the full audit history.
+  `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The suite covered 47 Python tests and 207 Node tests. Issue 39 moved to
+  `done/`. The orchestrator stages and commits.
+
+## 35 Slide and deck download merge with main (stories 59 and 60)
+
+- `web/deck.js` keeps the designed slide frames and post footer and adds
+  both download actions as shared Share sheet rows. `web/public/share.js`
+  binds the actions to that sheet after wiring the Share triggers.
+- `web/public/offline-worker.js` caches the text slide stylesheet, Save
+  script and download script. `web/reader-sheets.js` keeps the bookmark
+  and download icons.
+- `web/test/fixtures/google.js` accepts both Worker bindings and an optional
+  seed callback. `web/test/downloads.test.js` uses the callback for the deck
+  with a long figure caption. The guest browser test reproduced the missing
+  download row and passed once both rows were restored.
+- `make lint`, `make typecheck` and both `make test` runs passed. Each
+  full run covered 47 Python tests and 229 Node tests.
+- Issue 35 is already in `done/`. The orchestrator stages and commits.

@@ -113,7 +113,8 @@ test("the phone deck has a single line of named actions with a live counter and 
     }
     await expect(counter).toHaveText("1/8");
     await card.getByRole("button", { name: "Next slide" }).click();
-    await expect(card.getByText("2/8", { exact: true })).toBeVisible();
+    // A text slide shows its own counter in its frame, so the action row's counter is the last match.
+    await expect(card.getByText("2/8", { exact: true }).last()).toBeVisible();
     await save.click();
     const signIn = page.getByRole("dialog", { name: "Save paper" });
     await expect(signIn).toBeVisible();
