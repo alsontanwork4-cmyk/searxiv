@@ -1,16 +1,18 @@
 import { Hono } from "hono";
 import { catalogueRoutes } from "./catalogue.js";
+import { commentsRoutes } from "./comments.js";
 import { exploreRoutes } from "./explore.js";
 import { feedRoutes, publicFeedRoutes } from "./feed.js";
+import { flowRoutes } from "./flow.js";
 import { identifyGuest, profileRoutes } from "./identity.js";
 import { ingest } from "./ingest.js";
 import { libraryRoutes } from "./library.js";
 import { offlineRoutes } from "./offline.js";
 import { protectionHeaders } from "./protection.js";
 import { reactionRoutes } from "./reactions.js";
-import { notFoundPage, readerRoutes } from "./reader-shell.js";
+import { notFoundPage } from "./reader-shell.js";
 import { settingsRoutes } from "./settings.js";
-import { sharingRoutes } from "./sharing.js";
+import { previewRoutes, sharingRoutes } from "./sharing.js";
 import { telemetryRoutes } from "./telemetry.js";
 
 export { PreviewRenderer } from "./sharing.js";
@@ -27,18 +29,20 @@ app.use(protectionHeaders);
 // Handle pipeline requests before creating a reader identity.
 app.route("/api/ingest", ingest);
 app.route("/api/feed", publicFeedRoutes);
-app.route("/api/og", sharingRoutes);
+app.route("/api/og", previewRoutes);
 app.route("/", offlineRoutes);
 app.use(identifyGuest);
 app.route("/api/me", profileRoutes);
+app.route("/api/papers", sharingRoutes);
 app.route("/api/reactions/likes", reactionRoutes);
 app.route("/api/telemetry/reading", telemetryRoutes);
 app.route("/", settingsRoutes);
 app.route("/", feedRoutes);
 app.route("/", exploreRoutes);
 app.route("/", catalogueRoutes);
+app.route("/", commentsRoutes);
 app.route("/", libraryRoutes);
-app.route("/", readerRoutes);
+app.route("/", flowRoutes);
 app.notFound(notFoundPage);
 
 export default app;

@@ -4,6 +4,7 @@ import { html } from "hono/html";
 import { sha256 } from "hono/utils/crypto";
 import { encodeBase64 } from "hono/utils/encode";
 import { slideLines } from "./deck-text.js";
+import { protectGuestWrite } from "./protection.js";
 
 /** @typedef {import("./deck.js").Slide} Slide */
 /** @typedef {import("./deck.js").Deck} Deck */
@@ -15,7 +16,21 @@ import { slideLines } from "./deck-text.js";
 /** @typedef {{ Bindings: { DB: D1Database, ASSETS: Assets, PREVIEW_IMAGES: R2Bucket, PREVIEW_RENDERER: DurableObjectNamespace } }} SharingEnv */
 
 /** @type {Hono<SharingEnv>} */
+export const previewRoutes = new Hono();
+
+/** @type {Hono<import("./identity.js").GuestEnv>} */
 export const sharingRoutes = new Hono();
+
+sharingRoutes.post("/:arxivId/share", protectGuestWrite("shares", 20), async (c) => {
+  const count = await c.env.DB.prepare(`
+    INSERT INTO paper_shares (arxiv_id, share_count)
+    SELECT arxiv_id, 1 FROM published_decks WHERE arxiv_id = ?
+    ON CONFLICT (arxiv_id) DO UPDATE SET share_count = paper_shares.share_count + 1
+    RETURNING share_count
+  `).bind(c.req.param("arxivId")).first("share_count");
+  if (count === null) return c.json({ error: "Published paper not found." }, 404);
+  return c.json({ count });
+});
 
 const rendererVersion = 1;
 
@@ -141,7 +156,7 @@ function previewPath(arxivId, number) {
   return `/api/og/${encodeURIComponent(arxivId)}/${number}`;
 }
 
-sharingRoutes.get("/:arxivId/:slide", async (c) => {
+previewRoutes.get("/:arxivId/:slide", async (c) => {
   const { arxivId, slide } = c.req.param();
   if (!/^[1-9][0-9]*$/.test(slide)) return c.notFound();
   const number = Number(slide);

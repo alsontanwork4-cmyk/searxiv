@@ -333,6 +333,29 @@ liked papers and links to their published decks. This covers stories 39 and 40.
   the published headings after navigation to avoid a timing race in the full suite.
   Run `make lint`, `make typecheck`, and `make test`.
 
+## 21 Flow
+
+Flow shows one deck in a full-screen reader. Swipe up or press Down Arrow for
+the next paper. Use Left and Right Arrow, horizontal swipes, or the carousel
+buttons for slides. The Back to the feed link works on direct entry and restores
+the selection when the reader opens Flow from a card.
+
+- `web/flow.js` serves `/flow?id=<arxivId>&slide=<number>` with the selected slide
+  in the initial HTML. `web/feed.js` shares live ranking, tie-breaking and filters
+  between Feed and Flow, including when the next paper is on a later feed page.
+  The app registers the route in `web/app.js` and uses the full-screen layout in
+  `web/reader-shell.js`.
+- `web/catalogue.js` and `web/deck.js` render the Open in Flow link for each card.
+  `web/public/carousel.js` keeps its destination in sync with the current slide.
+  `web/public/flow.js` follows the Next paper link for paper navigation and gives
+  native scrolling priority when a slide has more content below.
+- `web/public/flow.css` uses muted palettes assigned by primary topic, with AI as
+  the fallback topic. It tints the backdrop and slide for the reader's theme.
+  Slide changes use the carousel's existing reduced-motion support.
+- `web/test/flow.test.js` covers these behaviors with HTTP and Chromium against
+  the local Worker and temporary D1 state. `web/test/reader-shell.test.js` checks
+  the Flow link from the main navigation. Run `make lint`, `make typecheck`, and
+  `make test`.
 ## 28 Reading progress and history
 
 Guests can return to papers from Recently read in the Library and use Hide read
@@ -545,3 +568,65 @@ when it is available through the Worker assets binding.
   across Worker restarts, same-version edits, and unpublishing. Run
   `make setup`, `make lint`, `make typecheck`, and `make test`.
   Issue 18 is in `done/`.
+## 30 Comments
+
+- Guests can read a published paper's discussion and post under their current
+  display name. Feed cards link to the discussion and count live comments and
+  replies. Posts and replies can link to a slide by its one-based number.
+- Comments use plain text with a 1,000-character limit. Replies are one level
+  deep. Author deletion clears the text and leaves a placeholder while a live
+  reply remains. Each guest can like or unlike each comment.
+- `web/comments.js` serves the discussion and its API. `web/catalogue.js` and
+  `web/app.js` connect it to the paper and Feed. `web/public/comments.js` and
+  `web/public/comments.css` provide the browser controls and preserve text
+  wrapping and line breaks.
+- Apply `web/migrations/0030_comments.sql` before deploying the Worker. Posting
+  shares the existing automated-client and guest-cookie checks with a quota
+  of five attempts per guest per minute. Likes and deletion have their own
+  protected quotas. Public Feed paging retains its existing cache lifetime.
+- Verify with `make lint`, `make typecheck`, and `make test`.
+  `web/test/comments.test.js` uses HTTP and Chromium against the running Worker
+  and a temporary D1 database. Issue 30 is in `done/`.
+## 34 Share (story 51)
+
+- `web/deck.js`, `web/public/carousel.js`, and `web/public/share.js` use the
+  current carousel position to share an absolute `/p/:arxivId/:slide` link.
+  The Share button offers the device share sheet when available and copies
+  the link otherwise. A live status confirms success or reports cancellation
+  or failure. `web/public/offline-worker.js` caches the share script with the
+  rest of the carousel.
+- `web/app.js`, `web/sharing.js`, and `web/migrations/0034_shares.sql` record
+  successful online shares through a protected guest POST. One atomic update
+  increments the aggregate for the published paper across its slides and deck
+  versions. The client leaves unsuccessful shares and offline actions out of
+  this count.
+- `web/test/share.test.js` uses Chromium's clipboard, the browser boundary
+  for native share handoff and cancellation, and HTTP against local D1 for
+  concurrent per-paper counts. Run `node --test web/test/share.test.js` for the
+  feature or `make lint`, `make typecheck`, and `make test` for the full checks.
+## 21 Flow merge with main
+
+- `web/feed.js` and `web/flow.js` share Feed ranking and filters, including
+  Trending and Hide read. For you card links reuse the guest's Feed cursor
+  to carry topic scores through Flow. Hide read keeps the open deck's place
+  when the guest reads and reloads it.
+- `web/catalogue.js`, `web/deck.js`, `web/public/carousel.js`, and
+  `web/reader-shell.js` combine Flow's full-screen layout and slide selection
+  with main's likes, reading progress, paper slide links, and offline support.
+- `web/test/flow.test.js` and `web/test/reader-shell.test.js` use the shared
+  browser waits. Flow coverage checks reading history, Hide read, For you
+  continuity, and a like that carries over to the paper page and Trending.
+- Issue 21 is already in `done/`. Verify with `make lint`, `make typecheck`,
+  and two runs of `make test` using main's Makefile. The orchestrator stages
+  and commits the merge.
+
+## 18 Link preview images merge with main
+
+- `web/sharing.js` combines PNG rendering and storage with the protected
+  per-paper share count. `web/app.js` registers preview GETs before guest
+  identification and registers share POSTs after it.
+- `web/test/share.test.js` uses the shared browser waits to follow the slide
+  link copied by Share and verify that its Open Graph metadata points to
+  that slide's PNG. Both branches' tests are retained.
+- Issue 18 is already in `done/`. Verify with `make lint`, `make typecheck`,
+  and two runs of `make test`. The orchestrator stages and commits the merge.

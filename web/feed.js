@@ -9,6 +9,7 @@ import { page } from "./reader-shell.js";
 /** @typedef {import("./identity.js").GuestEnv} FeedEnv */
 /** @typedef {FeedEnv["Bindings"]["DB"]} Database */
 /** @typedef {{ sortPosition: string, paperDate: string, arxivId: string }} FeedPosition */
+/** @typedef {FeedPosition & { sortKey: string | number, savedScores: string | null }} FeedCursor */
 /** @typedef {import("./catalogue.js").PublishedCard & FeedPosition & { cursor: string | null }} FeedCard */
 /** @typedef {{
  *   tab: keyof typeof tabOptions,
@@ -24,9 +25,10 @@ const tabs = /** @type {[FeedSelection["tab"], string][]} */ (Object.entries(tab
 const feedSortOptions = { default: "Tab order", ...sortOptions };
 const windowOptions = { today: "Today", "7d": "7 days", "30d": "30 days", all: "All time" };
 const daysBeforeToday = { today: 0, "7d": 6, "30d": 29 };
+const feedOrderBy = "sortKey, paperDate DESC, arxivId DESC";
 
 /** @param {Record<string, string>} query @returns {FeedSelection} */
-function feedSelection(query) {
+export function feedSelection(query) {
   return {
     tab: Object.hasOwn(tabOptions, query.tab) ? /** @type {FeedSelection["tab"]} */ (query.tab) : "for-you",
     sort: Object.hasOwn(feedSortOptions, query.sort) ? /** @type {FeedSelection["sort"]} */ (query.sort) : "default",
@@ -37,7 +39,7 @@ function feedSelection(query) {
 }
 
 /** @param {FeedSelection} selection */
-function feedQuery({ tab, sort, window, codeOnly, hideRead }) {
+export function feedQuery({ tab, sort, window, codeOnly, hideRead }) {
   const query = new globalThis.URLSearchParams({ tab });
   if (sort !== "default") query.set("sort", sort);
   if (window !== "all") query.set("window", window);
@@ -90,27 +92,28 @@ function cursorSelection(selection, guestId) {
   return guestId ? `${guestId}:${query}` : query;
 }
 
-/** @param {Database} db @param {FeedSelection} selection @param {string | null} guestId
- * @param {FeedPosition} [position] */
-async function readFeed(db, selection, guestId, position) {
-  const selectionKey = cursorSelection(selection, guestId);
+/**
+ * @param {FeedSelection} selection
+ * @param {string | null} guestId
+ * @param {string | null} savedScores
+ * @param {string | null} [currentPaper]
+ */
+function rankedFeed(selection, guestId, savedScores, currentPaper = null) {
   const useReadingOrder = guestId && usesReadingOrder(selection);
   const key = useReadingOrder
     ? `-(${dateAndLikes} + 2 * COALESCE(affinity.value, 0))`
     : feedOrder(selection).key;
-  const cursorKey = position ? JSON.parse(position.sortPosition) : null;
-  // Keep the first page's topic scores as the guest reads and scrolls through the feed.
-  const [sortKey, savedScores] = Array.isArray(cursorKey) ? cursorKey : [cursorKey, null];
   const dateOffset = selection.window === "all" ? null : `-${daysBeforeToday[selection.window]} days`;
   const filters = [];
   if (dateOffset !== null) filters.push("paperDate BETWEEN date('now', ?) AND date('now')");
   if (selection.codeOnly) filters.push("json_extract(content, '$.slides[#-1].links.code') IS NOT NULL");
   const hideRead = selection.hideRead && guestId;
-  if (hideRead) filters.push(`NOT EXISTS (
+  // Flow needs the current paper's position even after it has entered reading history.
+  if (hideRead) filters.push(`(cards.arxivId IS ? OR NOT EXISTS (
     SELECT 1 FROM reading_progress WHERE guest_id = ? AND arxiv_id = cards.arxivId
     AND last_read_at IS NOT NULL
-  )`);
-  const rows = db.prepare(`
+  ))`);
+  const sql = `
     WITH cards AS (${selectDeck}),
     feed_likes AS (
       SELECT guest_id, arxiv_id, liked_at FROM likes
@@ -134,41 +137,109 @@ async function readFeed(db, selection, guestId, position) {
       ${useReadingOrder ? `CROSS JOIN topic_scores
       LEFT JOIN json_each(topic_scores.scores) AS affinity ON affinity.key = cards.primaryTopic` : ""}
       ${filters.length ? `WHERE ${filters.join(" AND ")}` : ""}
+    )
+  `;
+  const bindings = [
+    useReadingOrder ? guestId : null, savedScores,
+    ...(dateOffset === null ? [] : [dateOffset]),
+    ...(hideRead ? [currentPaper, guestId] : []),
+  ];
+  return { sql, bindings, useReadingOrder };
+}
+
+/**
+ * @param {Database} db
+ * @param {FeedSelection} selection
+ * @param {string} guestId
+ * @param {string | null} arxivId
+ * @param {string | undefined} cursor
+ */
+export async function readFeedPaper(db, selection, guestId, arxivId, cursor) {
+  const position = cursor && usesReadingOrder(selection)
+    ? await findFeedCursor(db, cursorSelection(selection, guestId), cursor) : null;
+  const { sql, bindings } = rankedFeed(selection, guestId, position?.savedScores ?? null, arxivId);
+  /** @type {(import("./catalogue.js").PublishedCard & { nextArxivId: string | null }) | null} */
+  const paper = await db.prepare(`
+    ${sql},
+    ordered AS (
+      SELECT arxivId, paperDate, sortKey,
+        LEAD(arxivId) OVER (ORDER BY ${feedOrderBy}) AS nextArxivId
+      FROM ranked
     ),
+    chosen AS (
+      SELECT arxivId, nextArxivId FROM ordered
+      WHERE (? IS NULL OR arxivId = ?)
+      ORDER BY ${feedOrderBy} LIMIT 1
+    )
+    SELECT cards.*, chosen.nextArxivId FROM cards
+    LEFT JOIN chosen USING (arxivId)
+    WHERE cards.arxivId = COALESCE(?, chosen.arxivId)
+  `).bind(...bindings, arxivId, arxivId, arxivId).first();
+  return { paper, cursor: position ? cursor : undefined };
+}
+
+/** @param {Database} db @param {FeedSelection} selection @param {string | null} guestId
+ * @param {FeedCursor} [position] */
+async function readFeed(db, selection, guestId, position) {
+  const selectionKey = cursorSelection(selection, guestId);
+  const { sql, bindings, useReadingOrder } = rankedFeed(selection, guestId, position?.savedScores ?? null);
+  const rows = db.prepare(`
+    ${sql},
     page AS (
       SELECT ranked.*, ${useReadingOrder ? "json_array(sortKey, json(scores))" : "json_quote(sortKey)"} AS sortPosition
       FROM ranked
       ${position ? "WHERE sortKey > ? OR (sortKey = ? AND (paperDate, arxivId) < (?, ?))" : ""}
-      ORDER BY sortKey, paperDate DESC, arxivId DESC LIMIT ?
+      ORDER BY ${feedOrderBy} LIMIT ?
     )
     SELECT page.*, cursor.token AS cursor FROM page
     LEFT JOIN feed_cursors AS cursor
       ON cursor.selection = ? AND cursor.sort_position = sortPosition
       AND cursor.paper_date = paperDate AND cursor.arxiv_id = arxivId
-    ORDER BY sortKey, paperDate DESC, arxivId DESC
+    ORDER BY ${feedOrderBy}
   `);
   const { results } = await rows.bind(
-    useReadingOrder ? guestId : null, savedScores === null ? null : JSON.stringify(savedScores),
-    ...(dateOffset === null ? [] : [dateOffset]),
-    ...(hideRead ? [guestId] : []),
-    ...(position ? [sortKey, sortKey, position.paperDate, position.arxivId] : []), pageSize + 1, selectionKey,
+    ...bindings,
+    ...(position ? [position.sortKey, position.sortKey, position.paperDate, position.arxivId] : []),
+    pageSize + 1, selectionKey,
   ).all();
   const cards = /** @type {FeedCard[]} */ (results).slice(0, pageSize);
-  const last = cards[pageSize - 1];
-  const nextCursor = results.length > pageSize ? last.cursor ?? await cursorAfter(db, selectionKey, last) : null;
+  const last = cards.at(-1);
+  const hasNextPage = results.length > pageSize;
+  // For you links use the same topic scores as paging, even on the last page.
+  const cursor = last && (hasNextPage || useReadingOrder)
+    ? last.cursor ?? await cursorAfter(db, selectionKey, last) : null;
   return {
-    items: cards.map((card) => ({ arxivId: card.arxivId, html: renderCard(card).toString() })),
-    nextCursor,
+    items: cards.map((card) => {
+      const query = feedQuery(selection);
+      query.set("id", card.arxivId);
+      if (useReadingOrder && cursor) query.set("cursor", cursor);
+      return { arxivId: card.arxivId, html: renderCard(card, `/flow?${query}`).toString() };
+    }),
+    nextCursor: hasNextPage ? cursor : null,
   };
 }
 
-/** @param {Database} db @param {string} selection @param {FeedPosition} position */
+/** @param {Database} db @param {string} selection @param {FeedPosition} position @returns {Promise<string | null>} */
 function cursorAfter(db, selection, { sortPosition, paperDate, arxivId }) {
   return db.prepare(`
     INSERT INTO feed_cursors (selection, sort_position, paper_date, arxiv_id, token) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (selection, sort_position, paper_date, arxiv_id) DO UPDATE SET token = feed_cursors.token
     RETURNING token
   `).bind(selection, sortPosition, paperDate, arxivId, globalThis.crypto.randomUUID()).first("token");
+}
+
+/** @param {Database} db @param {string} selection @param {string} token @returns {Promise<FeedCursor | null>} */
+async function findFeedCursor(db, selection, token) {
+  /** @type {FeedPosition | null} */
+  const position = await db.prepare(`
+    SELECT sort_position AS sortPosition, paper_date AS paperDate, arxiv_id AS arxivId
+    FROM feed_cursors WHERE token = ? AND selection = ?
+  `).bind(token, selection).first();
+  if (!position) return null;
+
+  const cursorKey = JSON.parse(position.sortPosition);
+  const [sortKey, scores] = Array.isArray(cursorKey) ? cursorKey : [cursorKey, null];
+  return { ...position, sortKey, savedScores: scores === null ? null : JSON.stringify(scores) };
 }
 
 /** @type {Hono<FeedEnv>} */
@@ -190,14 +261,11 @@ async function feedPage(c, selection, guestId) {
   const cursor = c.req.query("cursor");
   if (cursor === undefined) return c.json(await readFeed(c.env.DB, selection, guestId));
 
-  const position = await c.env.DB.prepare(`
-    SELECT sort_position AS sortPosition, paper_date AS paperDate, arxiv_id AS arxivId
-    FROM feed_cursors WHERE token = ? AND selection = ?
-  `).bind(cursor, cursorSelection(selection, guestId)).first();
+  const position = await findFeedCursor(c.env.DB, cursorSelection(selection, guestId), cursor);
   if (!position) return c.json({ error: "Invalid feed cursor." }, 400, {
     "Cache-Control": guestId ? "private, no-store" : "no-store",
   });
-  return c.json(await readFeed(c.env.DB, selection, guestId, /** @type {FeedPosition} */ (position)));
+  return c.json(await readFeed(c.env.DB, selection, guestId, position));
 }
 
 publicFeedRoutes.get("/", (c) => feedPage(c, { ...feedSelection(c.req.query()), hideRead: false }, null));
