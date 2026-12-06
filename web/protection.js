@@ -15,6 +15,15 @@ export const protectionHeaders = secureHeaders({
 
 const automatedAgent = /bot\b|crawler|spider|headless|playwright|puppeteer|selenium|phantomjs|curl|wget/i;
 
+/** @param {import("hono").HonoRequest} request */
+export function isAutomatedClient(request) {
+  const userAgent = request.header("User-Agent");
+  const { cf } = /** @type {Request & {
+    cf?: Partial<import("@cloudflare/workers-types").IncomingRequestCfPropertiesBotManagement>
+  }} */ (request.raw);
+  return !userAgent || automatedAgent.test(userAgent) || cf?.botManagement?.verifiedBot === true;
+}
+
 /**
  * Protect a reader mutation after guest identification. Use the same action for routes sharing a quota.
  * @param {string} action
@@ -24,8 +33,7 @@ const automatedAgent = /bot\b|crawler|spider|headless|playwright|puppeteer|selen
 export function protectGuestWrite(action, limit) {
   return createMiddleware(async (c, next) => {
     c.header("Cache-Control", "private, no-store");
-    const userAgent = c.req.header("User-Agent");
-    if (!userAgent || automatedAgent.test(userAgent) ||
+    if (isAutomatedClient(c.req) ||
         c.req.header("Sec-Fetch-Site") !== "same-origin" ||
         c.req.header("Origin") !== new globalThis.URL(c.req.url).origin) {
       return c.json({ error: "Open searxiv in a browser to make changes." }, 403);

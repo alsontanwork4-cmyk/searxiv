@@ -8,6 +8,8 @@ Run `make setup` to install the locked Python and Node dependencies and the Play
 
 Local D1 data persists in `.wrangler/state`. The D1 ID in `web/wrangler.jsonc` is a placeholder for local development.
 
+To open the usage report locally, set `OWNER_ACCESS_SECRET` in `web/.dev.vars`, start the Worker, and visit `/owner/usage`. Enter the secret in the form. The owner session lasts eight hours.
+
 Run `make lint`, `make typecheck`, and `make test` from the repository root. The HTTP and browser tests run against a local Worker on a port assigned by the OS and use a fresh D1 state directory on every run.
 
 ## One-paper pipeline prototype
@@ -28,10 +30,11 @@ Use `--prices PATH` to supply a per-model TOML price table in the format of `pip
 
 Run `make setup`, export `CLOUDFLARE_ACCOUNT_ID` for the target account, and use an existing Wrangler sign-in. If the sign-in uses a separate configuration directory, export its `XDG_CONFIG_HOME` in the same shell. Enable R2 and register a workers.dev subdomain in the target account if this is its first use of those services.
 
-Set the pipeline token with Wrangler's interactive prompt. If Wrangler offers to create the initial Worker, confirm and continue. Enter the same token the pipeline will use.
+Set the pipeline token and a separate, randomly generated owner access secret with Wrangler's interactive prompts. If Wrangler offers to create the initial Worker, confirm and continue. Use the same pipeline token in the pipeline client.
 
 ```sh
 ./node_modules/.bin/wrangler secret put PIPELINE_INGEST_TOKEN --config web/wrangler.jsonc
+./node_modules/.bin/wrangler secret put OWNER_ACCESS_SECRET --config web/wrangler.jsonc
 ```
 
 Run `make deploy` for the first release and subsequent updates. It checks Cloudflare's Worker secret store, finds or creates the `searxiv` D1 database and `searxiv-preview-images` R2 bucket, applies pending migrations in order, inserts the sample deck if its paper version is absent, and deploys the Worker. The hosted D1 ID goes into a temporary Wrangler configuration, and local development continues to use the checked-in placeholder.

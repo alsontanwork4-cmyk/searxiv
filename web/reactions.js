@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { likeCount, selectPublishedTopics } from "./catalogue.js";
 import { protectGuestWrite } from "./protection.js";
+import { countUsageWrite } from "./usage-figures.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 /** @typedef {GuestEnv["Bindings"]["DB"]} Database */
@@ -110,7 +111,12 @@ reactionRoutes.on(["PUT", "DELETE"], "/:arxivId", protectGuestWrite("likes", 20)
     DELETE FROM likes WHERE guest_id = ? AND arxiv_id = ?
     AND arxiv_id IN (SELECT arxiv_id FROM published_decks)
   `);
-  const [, state] = await db.batch([mutation.bind(guestId, arxivId), selectLikes(db, guestId, [arxivId])]);
+  const results = await db.batch([
+    mutation.bind(guestId, arxivId),
+    ...(c.req.method === "PUT" ? [countUsageWrite(db, "likes")] : []),
+    selectLikes(db, guestId, [arxivId]),
+  ]);
+  const [state] = results.slice(-1);
   const [row] = /** @type {LikeRow[]} */ (state.results);
   if (!row) return c.json({ error: "Paper not found." }, 404);
   return c.json(likeState(row));

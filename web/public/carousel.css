@@ -1,8 +1,6 @@
 [data-carousel] {
   container-type: inline-size;
-  max-inline-size: 32rem;
   margin-inline: auto;
-  font-family: system-ui, sans-serif;
 }
 
 [data-slide] {
@@ -12,7 +10,6 @@
   overflow: auto;
   overflow-wrap: anywhere;
   touch-action: pan-y pinch-zoom;
-  border: 1px solid;
   padding: 1em;
   font-size: 4.5cqw;
   line-height: 1.4;
@@ -39,10 +36,6 @@
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   font: inherit;
-}
-
-[data-slide-controls] button[aria-disabled="true"] {
-  color: GrayText;
 }
 
 @media (prefers-reduced-motion: no-preference) {

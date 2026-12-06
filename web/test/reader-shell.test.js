@@ -26,7 +26,7 @@ test("primary navigation reaches each reader page", async () => {
   });
 });
 
-test("the shell adapts from three columns to an icon rail and a bottom tab bar", async () => {
+test("the shell adapts from three columns to a side rail and a bottom tab bar", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     const navigation = page.getByRole("navigation", { name: "Main" });
@@ -49,14 +49,14 @@ test("the shell adapts from three columns to an icon rail and a bottom tab bar",
 
     await page.setViewportSize({ width: 1100, height: 900 });
     await expect(rightRail).toBeVisible();
-    await expect(feedLabel).toBeHidden();
+    await expect(feedLabel).toBeVisible();
 
     await page.setViewportSize({ width: 900, height: 700 });
     await expectBrowserState(async () => {
-      const iconRail = await navigation.boundingBox();
+      const sideRail = await navigation.boundingBox();
       const tabletMain = await main.boundingBox();
-      assert.ok(iconRail && tabletMain && iconRail.x + iconRail.width <= tabletMain.x);
-      assert.ok(iconRail.width < wideNavWidth);
+      assert.ok(sideRail && tabletMain && sideRail.x + sideRail.width <= tabletMain.x);
+      assert.equal(sideRail.width, wideNavWidth);
     });
     await expect(feed).toBeVisible();
     await expect(rightRail).toBeHidden();
@@ -137,6 +137,8 @@ test("a keyboard reader can use the bottom tabs, theme controls, and skip link",
     for (const link of [
       skip,
       page.getByRole("banner").getByRole("link", { name: "searxiv" }),
+      page.getByRole("banner").getByRole("button", { name: "Dark mode" }),
+      page.getByRole("banner").getByRole("link", { name: "Search" }),
       ...["Feed", "Explore", "Flow", "Library", "Settings"].map((name) => navigation.getByRole("link", { name })),
     ]) {
       await page.keyboard.press("Tab");
@@ -173,7 +175,7 @@ async function assertVisibleFocus(control) {
   }), `expected visible keyboard focus on ${control}`).toBe(true);
 }
 
-test("Settings links to Privacy and Terms pages marked for the owner's review", async () => {
+test("Settings links to the Privacy and Terms pages", async () => {
   await withBrowserPage(async (page) => {
     for (const [name, path] of [["Privacy", "/privacy"], ["Terms", "/terms"]]) {
       await page.goto(`${baseUrl}/settings`);
@@ -181,7 +183,7 @@ test("Settings links to Privacy and Terms pages marked for the owner's review", 
       await expect(page).toHaveURL(`${baseUrl}${path}`);
       const main = page.getByRole("main");
       await main.getByRole("heading", { name, level: 1 }).waitFor();
-      await main.getByText("Placeholder for the owner's review.").waitFor();
+      if (name === "Terms") await expect(main.getByText("Placeholder for the owner's review.")).toBeVisible();
     }
   });
 });
