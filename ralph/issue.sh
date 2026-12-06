@@ -33,7 +33,7 @@ timeout -k 30 "${RALPH_TIMEOUT:-7200}" codex exec \
   -c 'approval_policy="never"' \
   --sandbox danger-full-access \
   -C "$wt" \
-  -o "ralph/logs/$slug.last.md" \
+  -o "$root/ralph/logs/$slug.last.md" \
   "ISSUE FILE: ${in_wt#"$wt"/}
 
 $(cat "$in_wt")
