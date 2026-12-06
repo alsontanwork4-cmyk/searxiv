@@ -291,3 +291,28 @@ liked papers and links to their published decks. This covers stories 39 and 40.
   touch gestures, and the Library. The existing ingest browser test now waits for
   the published headings after navigation to avoid a timing race in the full suite.
   Run `make lint`, `make typecheck`, and `make test`.
+
+## 29 Topics and hiding
+
+Guests can follow and mute published primary topics from the Topics tab. Topics
+shows only followed papers, and For you filters muted topics on every page.
+See fewer like this removes a paper from the feed and offers Undo even after
+reloading. In the default For you ranking, each hidden paper subtracts a week
+of recency weight from papers with its primary topic.
+
+- Apply `web/migrations/0029_topics_and_hiding.sql` before deploying. It stores
+  topic choices and paper hides by guest ID. `web/reactions.js` shares hide writes
+  between feed forms and `PUT` or `DELETE /api/reactions/hides/:arxivId`, registered
+  in `web/app.js`.
+- `web/feed.js`, `web/catalogue.js`, and `web/public/feed.js` apply the same
+  preferences to HTML and API pages. Cookie-bearing feed responses use
+  `private, no-store`. Anonymous feed responses retain the shared cache and
+  vary by Cookie. Scroll requests carry the resolved tab, order and filters.
+- `web/identity.js` exposes Tab order as the initial order for new guests.
+  The feed uses the guest's stored Settings values for choices omitted from
+  the URL, including any previously stored Newest order.
+- `web/test/topics-and-hiding.test.js` covers reloads, guest isolation, paging,
+  undo and retried writes through HTTP and Chromium against temporary local
+  D1 state. The existing feed, identity, likes and reader-shell tests cover
+  the updated default and cache behavior. Run `make lint`, `make typecheck`,
+  and `make test`.

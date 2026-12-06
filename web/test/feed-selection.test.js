@@ -117,8 +117,7 @@ function visiblePapers(page) {
 
 test("the reader can override the tab order by paper date, recent likes or deck read time", async () => {
   await withBrowserPage(async (page) => {
-    // Start from the Topics tab so its default does not mask the explicit sort options.
-    await page.goto(`${baseUrl}/?tab=topics`);
+    await page.goto(`${baseUrl}/?tab=fresh`);
     for (const [label, order, firstPage] of /** @type {const} */ ([
       ["Newest", "newest", ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]],
       ["Most trending", "trending", ["Paper 4", "Paper 6", "Paper 3", "Paper 2", "Paper 5", "Paper 7"]],
@@ -128,7 +127,7 @@ test("the reader can override the tab order by paper date, recent likes or deck 
       await page.getByRole("combobox", { name: "Sort by" }).selectOption({ label });
       await Promise.all([page.waitForURL((url) => url.searchParams.get("sort") === order),
         page.getByRole("button", { name: "Apply" }).click()]);
-      assert.equal(new URL(page.url()).searchParams.get("tab"), "topics");
+      assert.equal(new URL(page.url()).searchParams.get("tab"), "fresh");
       assert.deepEqual(await visiblePapers(page), firstPage, label);
     }
 
@@ -177,13 +176,18 @@ test("code only shows published papers with a code link and explains an empty re
   }, { viewport: { width: 375, height: 667 } });
 });
 
-test("the Topics tab groups published papers by topic and Fresh leads with the newest paper", async () => {
+test("the Topics tab groups papers from followed topics and Fresh leads with the newest paper", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     await page.getByRole("tab", { name: "Topics" }).click();
+    for (const topic of ["Learning", "Systems"]) {
+      await page.getByRole("button", { name: `Follow ${topic}`, exact: true }).click();
+      await page.getByRole("button", { name: `Unfollow ${topic}`, exact: true }).waitFor();
+    }
+    await page.goto(`${baseUrl}/?tab=topics`);
     assert.ok(await page.getByText("Papers grouped by topic.").isVisible());
     assert.deepEqual(await visiblePapers(page), ["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4"]);
-    await page.getByRole("status").scrollIntoViewIfNeeded();
+    await page.keyboard.press("End");
     await page.getByRole("article", { name: "Paper 7" }).waitFor();
     assert.deepEqual(await visiblePapers(page), ["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4", "Paper 7"]);
 

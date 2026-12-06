@@ -34,11 +34,11 @@ test("a guest can like a published paper once, and only their private state show
     assert.deepEqual(await response.json(), { items: [{ arxivId, liked, count: 1 }] });
   }
 
-  const publicFeed = await fetch(`${baseUrl}/api/feed`, { headers: guest });
-  const otherPublicFeed = await fetch(`${baseUrl}/api/feed`, { headers: otherGuest });
-  assert.match(publicFeed.headers.get("cache-control") ?? "", /\bpublic\b/);
-  assert.deepEqual(publicFeed.headers.getSetCookie(), []);
-  assert.deepEqual(await publicFeed.json(), await otherPublicFeed.json());
+  const feed = await fetch(`${baseUrl}/api/feed`, { headers: guest });
+  const otherFeed = await fetch(`${baseUrl}/api/feed`, { headers: otherGuest });
+  assert.equal(feed.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(feed.headers.getSetCookie(), []);
+  assert.deepEqual(await feed.json(), await otherFeed.json());
 
   assert.deepEqual(await (await setLike("PUT", otherGuest)).json(), { arxivId, liked: true, count: 2 });
   for (const response of await Promise.all([setLike("DELETE", guest), setLike("DELETE", guest)])) {
@@ -53,7 +53,7 @@ test("the Like button changes the count immediately and the saved state follows 
     await page.goto(baseUrl);
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
     const like = card.getByRole("button", { name: "Like", exact: true, pressed: false });
-    await like.waitFor();
+    await like.and(page.locator(":enabled")).waitFor();
     assert.ok(await card.getByText("0 likes", { exact: true }).isVisible());
 
     const network = await page.context().newCDPSession(page);
@@ -141,7 +141,7 @@ test("the Library lists the guest's liked papers and removes them when unliked",
     await liked.click();
     await like.and(page.locator(":not([aria-disabled=true])")).waitFor();
     await page.getByRole("link", { name: "Library" }).click();
-    assert.ok(await page.getByText("You haven't liked any papers yet.").isVisible());
+    await page.getByText("You haven't liked any papers yet.").waitFor();
     assert.equal(await paperLink.count(), 0);
   });
 });

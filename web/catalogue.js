@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { html } from "hono/html";
 import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
 import { page } from "./reader-shell.js";
-import { likeCount } from "./reactions.js";
 
 /** @typedef {import("./deck.js").StoredDeck} StoredDeck */
 /** @typedef {StoredDeck & { primaryTopic: string | null, abstract: string | null }} PublishedCard */
@@ -10,6 +9,8 @@ import { likeCount } from "./reactions.js";
 
 /** @type {Hono<CatalogueEnv>} */
 export const catalogueRoutes = new Hono();
+
+export const likeCount = "(SELECT COUNT(*) FROM likes WHERE arxiv_id = deck.arxiv_id)";
 
 export const selectDeck = `
   SELECT deck.arxiv_id AS arxivId,
@@ -24,8 +25,12 @@ export const selectDeck = `
     ON metadata.arxiv_id = deck.arxiv_id AND metadata.paper_version = deck.paper_version
 `;
 
-/** @param {PublishedCard} paper */
-export function renderCard(paper) {
+export const selectPublishedTopics = `
+  SELECT DISTINCT COALESCE(primaryTopic, 'AI') AS topic FROM (${selectDeck})
+`;
+
+/** @param {PublishedCard} paper @param {ReturnType<typeof html>} actions */
+export function renderCard(paper, actions) {
   const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content));
   const cover = deck.slides[0];
   const outro = deck.slides.at(-1);
@@ -37,6 +42,7 @@ export function renderCard(paper) {
       <h2><a href="${href}">${paper.title}</a></h2>
       ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
+      ${actions}
       ${renderDeck(paper, href, deck)}
       <details>
         <summary>Summary and abstract</summary>

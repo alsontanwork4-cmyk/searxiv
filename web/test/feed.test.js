@@ -105,7 +105,7 @@ test("the feed pages through published papers in newest order and refuses forged
 test("scrolling loads more working cards and announces the weekday schedule at the end", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    assert.ok(await page.getByText("Papers ranked by date and likes.").isVisible());
+    assert.ok(await page.getByText("Papers ranked by date, likes and papers you hide.").isVisible());
     assert.equal(await page.getByRole("article").count(), 6);
 
     // Delay the real request so the loading feedback can be observed before the response arrives.
@@ -168,7 +168,7 @@ test("the feed preserves loaded cards after a network failure and lets the reade
   }, { viewport: { width: 375, height: 667 } });
 });
 
-test("the public feed is cacheable across readers and guest profiles are fetched privately", async () => {
+test("the anonymous feed is cacheable and visits with guest cookies are private", async () => {
   const profileUrl = `${baseUrl}/api/me`;
   const identities = [];
   /** @type {{ id: string, displayName: string }[]} */
@@ -190,9 +190,10 @@ test("the public feed is cacheable across readers and guest profiles are fetched
   for (const headers of [undefined, ...identities]) {
     const response = await fetch(`${baseUrl}/api/feed`, { headers });
     assert.equal(response.status, 200);
-    assert.match(response.headers.get("cache-control") ?? "", /\bpublic\b.*\bs-maxage=[1-9]\d*\b/);
+    assert.match(response.headers.get("cache-control") ?? "", headers
+      ? /\bprivate, no-store\b/ : /\bpublic\b.*\bs-maxage=[1-9]\d*\b/);
     assert.deepEqual(response.headers.getSetCookie(), []);
-    assert.doesNotMatch(response.headers.get("vary") ?? "", /cookie/i);
+    assert.match(response.headers.get("vary") ?? "", /\bcookie\b/i);
     const content = await response.text();
     for (const { id, displayName } of profiles) {
       assert.ok(!content.includes(id) && !content.includes(displayName));

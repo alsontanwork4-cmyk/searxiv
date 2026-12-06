@@ -22,26 +22,31 @@ export const tabOptions = {
 };
 
 export const sortOptions = {
+  default: "Tab order",
   newest: "Newest",
   trending: "Most trending",
   shortest: "Shortest",
   longest: "Longest",
 };
 
-/** @type {import("hono").MiddlewareHandler<GuestEnv>} */
-export const identifyGuest = createMiddleware(async (c, next) => {
+/** @param {import("hono").Context<GuestEnv>} c @returns {Promise<Guest | null>} */
+export async function findGuest(c) {
   const token = getCookie(c, cookieName);
-  /** @type {Guest | null} */
-  let guest = token ? await c.env.DB.prepare(
+  return token ? c.env.DB.prepare(
     `SELECT ${guestColumns} FROM guests WHERE cookie_token = ?`,
   ).bind(token).first() : null;
+}
+
+/** @type {import("hono").MiddlewareHandler<GuestEnv>} */
+export const identifyGuest = createMiddleware(async (c, next) => {
+  let guest = await findGuest(c);
 
   if (!guest) {
     const id = globalThis.crypto.randomUUID();
     const cookieToken = globalThis.crypto.randomUUID();
     const displayName = `Guest ${id.slice(0, 8)}`;
     guest = await c.env.DB.prepare(`
-      INSERT INTO guests (id, cookie_token, display_name) VALUES (?, ?, ?)
+      INSERT INTO guests (id, cookie_token, display_name, default_sort) VALUES (?, ?, ?, 'default')
       RETURNING ${guestColumns}
     `).bind(id, cookieToken, displayName).first();
     if (!guest) throw new Error("The guest could not be created.");

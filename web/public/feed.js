@@ -55,9 +55,9 @@ function observeFeed(footer, cards, status, retry) {
     retry.hidden = true;
 
     try {
-      const query = new globalThis.URLSearchParams(globalThis.location.search);
+      const query = new globalThis.URLSearchParams(footer.dataset.feedQuery);
       query.set("cursor", cursor);
-      const response = await globalThis.fetch(`/api/feed?${query}`, { credentials: "omit" });
+      const response = await globalThis.fetch(`/api/feed?${query}`);
       if (!response.ok) throw new Error("The feed request failed.");
       const next = /** @type {FeedPage} */ (await response.json());
       const fragment = document.createElement("template");
