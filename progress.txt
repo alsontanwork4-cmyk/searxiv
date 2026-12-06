@@ -229,6 +229,28 @@ and wide slide content and open figure dialogs can handle their own input.
   with Escape, and restoring focus without advancing either card.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.
 
+## 16 Feed tabs, sort and filter
+
+The feed has keyboard-accessible For you, Trending, Fresh and Topics tabs. Readers
+can override the tab order, choose a UTC paper-date window and limit results to
+papers with code. The GET controls and tab links keep the selection in the URL
+for sharing, reload and Back. An empty filtered feed explains that no papers match.
+
+- `web/feed.js` shares query normalization, ranking and filters between the home page
+  and `GET /api/feed`. For you weights each like as one day of recency. Trending
+  counts likes from the past seven days. Fresh orders by paper date, and Topics
+  groups by primary topic. Shortest and Longest use deck read time in seconds.
+- Apply `web/migrations/0016_feed_selection.sql` before deploying. It preserves
+  existing default-feed cursors and scopes new cursors to the normalized selection
+  and ranking position. Feed cache keys also include the selection. Issue 26 can
+  use `paper_likes(guest_id, arxiv_id, created_at)` with UTC SQLite timestamps.
+  Issues 28 and 29 can extend ranking with reading data and followed topics.
+- `web/public/feed.js` adds tab keyboard navigation and keeps the selection on
+  scroll requests. `web/public/feed.css` lets the controls wrap on narrow screens.
+- `web/test/feed-selection.test.js` uses HTTP and Chromium against a local Worker
+  and temporary D1 state. `web/test/feed.test.js` checks the updated status line.
+  `web/test/reader-shell.test.js` waits for the destination heading to render.
+  Run `make setup`, `make lint`, `make typecheck`, and `make test`.
 ## 19 Explore grid
 
 Explore renders a responsive grid of covers from the latest published version of each paper.
