@@ -219,7 +219,7 @@ Decisions:
 - **Proposed:** the pipeline never writes to the database directly. It submits decks through an authenticated ingest interface on the web app, so there is one write path and one place that validates the contract.
 - **Proposed:** the pipeline is written in Python, because the strongest tools for reading PDFs and LaTeX are there.
 - **Open:** where the pipeline runs. A Python job with PDF tooling may not fit inside Cloudflare's own runtime; this has not been checked. The prototype settles it.
-- **Open:** which web framework. The requirement is server rendering for paper pages (for search engines and link previews), client rendering for the rest, and first-class support for Cloudflare's runtime. Choose after checking Cloudflare's current guidance, at the start of the build.
+- **Decided — web framework (issue 03).** Use Hono on Cloudflare Workers. Hono renders paper HTML in the Worker at request time and leaves interactive views free to add client code as they are built. Wrangler runs the same Worker entry point against local D1 for development and tests. [Cloudflare's Hono guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/hono/) · [Local D1 development](https://developers.cloudflare.com/d1/best-practices/local-development/)
 - **Proposed:** the writing model is a current Claude model, set by configuration, not fixed in code.
 
 ### Modules
@@ -422,7 +422,6 @@ Build the pipeline prototype before any of the app: fetch one day's listing, sel
 | How to score papers for selection | Prototype |
 | AI cost per deck | Prototype; not yet estimated |
 | Where the pipeline runs | Prototype, after checking what Cloudflare supports |
-| Which web framework | Check Cloudflare's current guidance at build start |
 | Which licences allow figure reuse | Legal view |
 | arXiv's rules on reusing metadata and abstracts in a public product | Not verified; only its rate limits were checked |
 | The two testing seams | Owner's confirmation |

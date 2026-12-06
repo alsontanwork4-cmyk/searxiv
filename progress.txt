@@ -24,3 +24,24 @@ eligibility belongs to the pipeline's figure handler and reviewer workflow.
 - Delivery at the end of the pass used a temporary index because the sandbox denied access
   to the linked worktree's Git metadata. The implementation and acceptance checks passed.
   The orchestrator needs to attach the prepared commit to the issue branch and refresh its index.
+
+## 03 Walking skeleton
+
+Hono renders the feed and `/p/:arxivId` on Cloudflare Workers (stories 1, 25 and 73).
+Both pages read the paper and its deck from D1. Missing addresses and papers share an HTML
+404 with a link to the feed. The app sets a content security policy and hardening headers
+on both successful and not-found responses. The framework decision is in `docs/spec.md`.
+The repository already had Git history, starting at `f28fdcf`.
+
+- `web/app.js` is the Worker entry point. `web/wrangler.jsonc` binds `DB`, and
+  `web/migrations/0003_papers_and_decks.sql` creates the paper and deck tables.
+- Run `make setup`, then `npm run dev`. `web/seed-local.js` validates and loads
+  `contract/samples/valid-all-slide-types.json` into `.wrangler/state`. Seeding is safe to rerun.
+  The configured D1 ID is for local development. Issue 04 provisions the hosted database.
+- `make test` runs the contract checks and `web/test/app.test.js`. The web suite starts
+  Wrangler with an OS-assigned port and a fresh D1 state directory, then drives it by HTTP
+  and with Playwright's headless Chromium. Chromium uses in-process rendering on macOS so
+  the browser test runs under the restricted shell. Test requests stay on loopback.
+- The root `Makefile`, dependency locks, ESLint config and `tsconfig.json` cover the web app
+  and tests alongside the contract checks. SQLFluff checks SQLite migration syntax and style.
+  `README.md` records the local commands.
