@@ -63,6 +63,10 @@
   block-size: var(--icon-size);
 }
 
+[data-paper-save] [aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
 :root:not([data-sheets-ready]) [data-show-sheet], .sheet-icon-button[hidden], .sheet-row[hidden] {
   display: none;
 }

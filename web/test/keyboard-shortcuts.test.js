@@ -288,6 +288,7 @@ test("the PDF shortcut opens the current paper from its cover in Feed and Flow",
       await page.goto(`${baseUrl}${path}`);
       const deck = page.getByRole("region", { name: "Paper 6", exact: true });
       await expect(deck.getByRole("button", { name: "Next slide" })).toBeVisible();
+      await expect(deck.getByRole("button", { name: "Save paper", exact: true })).toBeEnabled();
       const cover = deck.getByRole("group", { name: "1 of 8" });
       await expect(cover).toBeVisible();
       await cover.press("o");

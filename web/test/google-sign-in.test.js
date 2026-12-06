@@ -64,26 +64,9 @@ describe("Google sign-in", () => {
     return responseCookie(response, "__Host-searxiv-session");
   }
 
-  /** @param {import("playwright").Page} page @param {string} subject */
-  async function followGoogleInBrowser(page, subject) {
-    // Playwright page routes skip requests reached by following an HTTP redirect.
-    const browser = await page.context().newCDPSession(page);
-    await browser.send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
-    browser.on("Fetch.requestPaused", async ({ requestId, request }) => {
-      if (!request.url.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")) {
-        await browser.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
-        return;
-      }
-      const callback = app.authorize(request.url, { claims: { sub: subject } });
-      await browser.send("Fetch.fulfillRequest", {
-        requestId, responseCode: 302, responseHeaders: [{ name: "Location", value: callback.href }],
-      });
-    });
-  }
-
   test("Continue with Google opens an account in a single action", async () => {
     await withBrowserPage(async (page) => {
-      await followGoogleInBrowser(page, "browser-sign-in");
+      await app.followGoogleInBrowser(page, "browser-sign-in");
       await page.goto(`${app.origin}/settings`);
       const continueButton = page.getByRole("button", { name: "Continue with Google" });
       await expect(continueButton).toBeVisible();
@@ -106,7 +89,7 @@ describe("Google sign-in", () => {
 
   test("the Save paper dialog offers Google sign-in as its primary action", async () => {
     await withBrowserPage(async (page) => {
-      await followGoogleInBrowser(page, "save-paper-sign-in");
+      await app.followGoogleInBrowser(page, "save-paper-sign-in");
       await page.goto(`${app.origin}/p/2612.00001`);
       const cover = page.getByRole("group", { name: "1 of 8", exact: true });
       await expect(cover).toBeVisible();
@@ -115,8 +98,8 @@ describe("Google sign-in", () => {
       const continueButton = dialog.getByRole("button", { name: "Continue with Google" });
       await expect(continueButton).toHaveCSS("background-color", "rgb(20, 22, 26)");
       await continueButton.click();
-      await expect(page).toHaveURL(`${app.origin}/settings`);
-      await expect(page.getByText("Signed in with Google.", { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(`${app.origin}/p/2612.00001`);
+      await expect(page.getByRole("button", { name: "Save paper", pressed: true })).toBeEnabled();
     }, { colorScheme: "light", viewport: { width: 390, height: 844 } });
   });
 
@@ -124,7 +107,7 @@ describe("Google sign-in", () => {
     const subject = "browser-sign-out";
     const otherDevice = await signIn(await newGuest(), subject);
     await withBrowserPage(async (page) => {
-      await followGoogleInBrowser(page, subject);
+      await app.followGoogleInBrowser(page, subject);
       await page.goto(`${app.origin}/settings`);
       const continueButton = page.getByRole("button", { name: "Continue with Google" });
       await expect(continueButton).toBeVisible();
@@ -167,7 +150,7 @@ describe("Google sign-in", () => {
     assert.equal(saved.status, 303);
 
     await withBrowserPage(async (page) => {
-      await followGoogleInBrowser(page, subject);
+      await app.followGoogleInBrowser(page, subject);
       const settings = `${app.origin}/settings`;
       const address = `${app.origin}/p/2612.00001`;
       const root = page.locator("html");

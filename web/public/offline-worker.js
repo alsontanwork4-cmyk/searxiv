@@ -3,7 +3,7 @@ const cachePrefix = "searxiv-offline-";
 const cacheName = cachePrefix + worker.searxivRelease;
 const shell = [
   "/shell.css", "/carousel.css", "/cover.css", "/rich-slides.css", "/text-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
-  "/likes.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js", "/offline-theme.js",
+  "/likes.js", "/saves.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js", "/offline-theme.js",
   "/fonts/besley.woff2", "/fonts/besley-italic.woff2", "/fonts/archivo.woff2", "/fonts/jetbrains-mono.woff2",
   "/icons/searxiv.svg", "/reader-sheets.css", "/reader-sheets.js", "/quiet-states.css",
 ];

@@ -1,6 +1,7 @@
 import { html } from "hono/html";
 import { renderCover } from "./cover.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
+import { saveControl } from "./reading-list.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 import { renderSlideFrame } from "./slide-frame.js";
 
@@ -39,12 +40,13 @@ export const carouselAssets = html`
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
  * @typedef {{paperVersion: number, summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
  * @typedef {ReturnType<typeof html>} Markup
- * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup }} DeckActions
+ * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup, save: Markup }} DeckActions
  * @typedef {{
  *   header: Markup,
  *   footer: (actions: DeckActions) => Markup,
  *   likeIcon: Markup,
  *   shareIcon: Markup,
+ *   saveIcon: Markup,
  * }} PostChrome
  */
 
@@ -181,6 +183,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
       <span role="alert"></span>
     </div>
   `;
+  const save = saveControl(paper.arxivId, post ? { buttonClass: "feed-icon-button feed-save", icon: post.saveIcon } : undefined);
   const shareId = `share-${paper.arxivId}`;
   const share = html`
     <div data-paper-share>
@@ -196,6 +199,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
         </button>
         <p class="sheet-note" role="status"></p>
       `)}
+      ${post ? "" : save}
     </div>
   `;
   return html`
@@ -219,7 +223,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
             ${index + 1 === current ? "" : "hidden"}>${content}</div>
         `;
       })}
-      ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share }) : html`${like}${share}<p>${arxivLink}</p>`}
+      ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share, save }) : html`${like}${share}<p>${arxivLink}</p>`}
       <p role="status" data-offline-deck></p>`}
     </section>
   `;

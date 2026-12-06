@@ -1075,6 +1075,29 @@ when it is available through the Worker assets binding.
 - Issue 31 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 32 Save and library (stories 55, 57, 61)
+
+- Feed, Flow and paper pages share a Save button and the S shortcut. A
+  guest's Save opens Google sign-in and returns to the paper with the save
+  completed. Signed-in readers can save or unsave directly.
+- Migration `0032_reading_list.sql` stores saves against the account and
+  adds the pending paper to the existing Google sign-in attempt. The
+  session and pending save commit together in `web/account.js`. Deleting
+  the account cascades to its saved papers.
+- `web/reading-list.js` owns save operations and `web/library.js` serves
+  private save state and the Library. Accounts open on Reading List and
+  guests open on Liked papers. Recently read stays available for guests.
+  Feed and Library share keyboard navigation in `web/public/tabs.js`.
+  Browser tests wait for the tab script after navigation before pressing keys.
+- `web/deck.js`, `web/shortcuts.js` and the browser carousel wire the
+  control to `web/public/saves.js`. Save shares the action row with Share
+  so the phone Flow swipe can still advance to the next paper. Offline
+  snapshots stay public.
+- `web/test/save-and-library.test.js` uses real HTTP, local D1 and Chromium
+  with a Google fixture at the edge. It checks the resumed save, one-tap
+  toggling, private state and all three tabs across two sign-ins. The 49
+  related Node tests passed. Run `make lint`, `make typecheck`, and
+  `make test`. Issue 32 is in `done/`.
 ## 54 Feed post in the look (decision 9, parent 13)
 
 - `web/feed-card.js` renders the affiliation, linked Code tag, topic byline,
@@ -1165,6 +1188,24 @@ when it is available through the Worker assets binding.
 - Issue 59 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 32 Save and library merge with account deletion (stories 55, 57, 61, 63)
+
+- `web/deck.js` keeps the credited cover and Share sheet alongside the
+  Save bookmark. The bookmark and guest sign-in prompt reuse the shared
+  reader sheet styles. Feed keeps the Sort and filter sheet and shares
+  keyboard tab navigation with the Library. The offline shell caches the
+  Save module alongside the cover and sheet assets.
+- `web/test/account-deletion.test.js` registers `reading_list_saves.guest_id`
+  in the account ownership inventory. Migration `0032_reading_list.sql` already
+  cascades account deletion to the Reading List. The HTTP regression proves a
+  new sign-in starts with an empty Reading List and another account keeps its
+  saves. Removing the cascade temporarily made the regression fail on deletion.
+- `web/test/save-and-library.test.js` checks the phone sign-in sheet with the
+  shared browser assertions. The Save shortcut test waits for the control
+  to become enabled before pressing S.
+- `make lint` and `make typecheck` passed. Both `make test` runs passed with
+  47 Python tests and 200 Node tests per run. Issue 32 is already in `done/`.
+  The orchestrator stages the resolved files and commits the merge.
 ## 52 Text slides in the look (decision 9, parent 13)
 
 - Contrast, steps, limitations and outro use the cover's 4:5 frame, wordmark,
@@ -1229,6 +1270,33 @@ when it is available through the Worker assets binding.
   `make lint`, `make typecheck`, and `make test` for the merge gate.
   Issue 38 is already in `done/`. The orchestrator stages and commits.
 
+## 32 Save and library merge with review queue and approval (stories 55, 57, 61)
+
+- `web/account.js` keeps the verified Google email refresh and completes the
+  pending Reading List save in the account transaction. The reviewer allowlist
+  continues to use the verified email.
+- `web/google-sign-in.js` returns to the paper path for the published paper
+  recorded on the sign-in attempt, with `/settings` as the fallback.
+- `web/test/save-and-library.test.js` checks that a sign-in can both save the
+  paper and grant reviewer access. It supplies an outside address in the form
+  and callback and verifies the local paper and Settings destinations.
+- Run `make lint`, `make typecheck`, and `make test` twice for the merge gate.
+  Issue 32 is already in `done/`. The orchestrator stages and commits.
+
+## 32 Save and library merge with the designed Feed (stories 55, 57, 61)
+
+- `web/deck.js`, `web/feed-card.js`, `web/reading-list.js` and
+  `web/public/feed.css` put the Reading List bookmark in the designed post
+  footer and reuse the existing action row and error styles.
+- `web/feed.js` keeps the designed heading and toolbar and enables keyboard
+  navigation on the Feed tabs. The carousel and shortcuts use the same Save
+  button for clicks and S. Guests open Google sign-in with the current paper
+  selected. Account holders toggle the save directly.
+- The new browser test in `web/test/save-and-library.test.js` reproduced the
+  signed-in Feed shortcut regression before the fix. All 20 focused tests
+  passed afterward. `make lint`, `make typecheck` and the first `make test`
+  passed with 47 Python tests and 212 Node tests. Issue 32 is already in
+  `done/`. The orchestrator stages the resolved files and commits the merge.
 ## 39 Review actions (stories 81, 82, 83, 87, 89)
 
 - `web/review.js`, `web/review-editor.js` and `web/review-actions.js` add
