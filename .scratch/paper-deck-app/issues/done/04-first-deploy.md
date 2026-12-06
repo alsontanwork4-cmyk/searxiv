@@ -8,12 +8,12 @@
 
 **Spec reference:** 73, 102 (user story numbers unless stated)
 
-- [ ] The skeleton is reachable at a public address on Cloudflare
-- [ ] The database and file storage exist on Cloudflare and the seeded deck is served from them
+- [x] The skeleton is reachable at a public address on Cloudflare
+- [x] The database and file storage exist on Cloudflare and the seeded deck is served from them
 - [x] Deploying is one repeatable command
 - [x] Secrets live in Cloudflare's secret store, not in project files
 - [x] The not-found page and security headers behave as they do locally
-- [ ] A smoke test can be pointed at the deployed address and passes
+- [x] A smoke test can be pointed at the deployed address and passes
 
 ## Ralph pass
 
@@ -29,3 +29,7 @@ make smoke URL="$SEARXIV_URL"
 ```
 
 Commands run in this pass include `make setup`, `node --test web/test/first-deploy.test.js web/test/smoke.test.js`, `make lint`, `make typecheck`, and `make test`. The first full test run hit a timeout in the existing Feed figure browser test. The full rerun passed all 10 contract tests and 156 Node tests.
+
+## Live release (orchestrator, 2026-12-06)
+
+The owner chose the Cloudflare account and the workers.dev name. The orchestrator stored `PIPELINE_INGEST_TOKEN` in Cloudflare's secret store, then ran `make deploy`: it created the `searxiv` D1 database and the `searxiv-preview-images` R2 bucket, applied 11 migrations, seeded the sample deck and published the Worker at https://searxiv.searxiv.workers.dev. A second `make deploy` applied no migrations, wrote no rows and printed the same address. `make smoke URL=https://searxiv.searxiv.workers.dev` passed. A new workers.dev name needs a few minutes before its certificate is issued; until then the address refuses connections.

@@ -743,3 +743,8 @@ when it is available through the Worker assets binding.
   and `make deploy`. Set `SEARXIV_URL` to the printed public address and run
   `make smoke URL="$SEARXIV_URL"`. The Cloudflare deployment section in
   `README.md` records the one-time account setup.
+- Live release done by the orchestrator on 2026-12-06: `make deploy` created the
+  hosted D1 database and R2 bucket, applied 11 migrations, seeded the sample
+  deck and published https://searxiv.searxiv.workers.dev. A second run changed
+  nothing. `make smoke` passed against the live address. A newly registered
+  workers.dev name takes a few minutes before its certificate is issued.
