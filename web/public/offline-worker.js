@@ -79,6 +79,7 @@ async function trimRecentDecks(cache) {
 /** @param {Cache} cache @param {string} paper */
 async function rememberDeck(cache, paper) {
   const response = await fetch(publicRequest(`/offline/decks${paper.slice(2)}`));
+  if (response.status === 404 && await cache.delete(paper)) await trimRecentDecks(cache);
   if (!response.headers.has("X-Searxiv-Deck-Title") || !allowsOfflineCopy(response)) return false;
 
   const figures = figurePaths(response);
@@ -164,7 +165,20 @@ worker.addEventListener("fetch", (event) => {
   if (origin !== worker.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () => {
+    event.respondWith(fetch(request).then(async (response) => {
+      if (response.headers.get("X-Searxiv-Deck-Unavailable") === "true") {
+        const paper = paperPath.test(pathname) ? pathname : pathname.slice(0, pathname.lastIndexOf("/"));
+        if (paperPath.test(paper)) {
+          pendingSave = pendingSave.then(async () => {
+            const cache = await caches.open(cacheName);
+            if (await cache.delete(paper)) await trimRecentDecks(cache);
+            return false;
+          }).catch(() => false);
+          await pendingSave;
+        }
+      }
+      return response;
+    }).catch(async () => {
       const cache = await caches.open(cacheName);
       const reading = request.method === "GET";
       return (reading && await readCachedDeck(cache, pathname))

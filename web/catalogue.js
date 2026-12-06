@@ -88,7 +88,10 @@ catalogueRoutes.get("/p/:arxivId/text", async (c) => {
 
 catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
   const paper = await readPublishedPaper(c.env.DB, c.req.param("arxivId"));
-  if (!paper) return c.notFound();
+  if (!paper) {
+    c.header("X-Searxiv-Deck-Unavailable", "true");
+    return c.notFound();
+  }
 
   const deck = /** @type {Deck} */ (JSON.parse(paper.content));
   const firstSlide = deck.slides[0];
