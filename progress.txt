@@ -543,6 +543,23 @@ request until the count or loading message appears, then let the local Worker re
 - Issue 28 is already in `done/`. Verify with `make lint`, `make typecheck`,
   and two runs of `make test`. The orchestrator stages and commits the merge.
 
+## 34 Share (story 51)
+
+- `web/deck.js`, `web/public/carousel.js`, and `web/public/share.js` use the
+  current carousel position to share an absolute `/p/:arxivId/:slide` link.
+  The Share button offers the device share sheet when available and copies
+  the link otherwise. A live status confirms success or reports cancellation
+  or failure. `web/public/offline-worker.js` caches the share script with the
+  rest of the carousel.
+- `web/app.js`, `web/sharing.js`, and `web/migrations/0034_shares.sql` record
+  successful online shares through a protected guest POST. One atomic update
+  increments the aggregate for the published paper across its slides and deck
+  versions. The client leaves unsuccessful shares and offline actions out of
+  this count.
+- `web/test/share.test.js` uses Chromium's clipboard, the browser boundary
+  for native share handoff and cancellation, and HTTP against local D1 for
+  concurrent per-paper counts. Run `node --test web/test/share.test.js` for the
+  feature or `make lint`, `make typecheck`, and `make test` for the full checks.
 ## 21 Flow merge with main
 
 - `web/feed.js` and `web/flow.js` share Feed ranking and filters, including
