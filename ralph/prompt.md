@@ -79,6 +79,10 @@ the download caches already set in your environment (npm, uv, bun, Playwright br
 other file the tools create (virtual environments, node_modules, test databases) inside the worktree
 or the system temporary directory.
 
+The only browser is Playwright's headless Chromium shell, which `make setup` installs and the tests
+already use. Never install or launch Firefox or WebKit, in a test or in a one-off probe: Firefox
+cannot start inside this sandbox, and every attempt puts a crash dialog on the owner's screen.
+
 Installed here: Node 26, npm 11, bun 1.3, Python 3.15, uv. Not installed globally: pnpm, ruff (use
 them through npx or uv if you want them).
 
