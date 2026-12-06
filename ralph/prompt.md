@@ -75,7 +75,7 @@ them through npx or uv if you want them).
 # RULES FOR WORKING IN PARALLEL
 
 - Stay in this worktree. Never touch another worktree or the main checkout. Never switch branches,
-  rebase, push, or open pull requests. The orchestrator merges and pushes.
+  commit, rebase, push, or open pull requests. The orchestrator commits, merges and pushes.
 - Tests must choose a free port and a temporary database or directory, never fixed ones, so several
   worktrees can run tests at once.
 - Lint, typecheck and test tools must ignore `.claude/`, `.scratch/` and `ralph/logs/`.
@@ -95,22 +95,27 @@ decision), do not fake it or stub your way to a tick. Finish what can be finishe
 
 # WHEN THE ISSUE IS COMPLETE
 
+The sandbox does not let you write git's own data, so you never run `git add`, `git mv`, `git commit`
+or anything else that changes the index or history. The orchestrator commits for you.
+
 1. Tick every acceptance criterion in the issue file (`- [x]`). Tick only what you verified.
-2. Move the issue file into the `done/` folder next to it, with `git mv`.
+2. Move the issue file into the `done/` folder next to it, with plain `mv`.
 3. Append to `progress.txt`: the issue number and title, key decisions, files changed, and notes
    for later passes (commands, conventions, traps).
 4. Run `make lint`, `make typecheck` and `make test` one last time.
-5. Commit everything on this branch. The message says what now works, the key decisions, and any
-   notes for the next pass. Leave the working tree clean.
+5. Write the commit message to a file named `.ralph-commit-message` at the top of the worktree: a
+   short subject line, a blank line, then what now works, the key decisions, and notes for the next
+   pass. Leave every change in the working tree.
 
 # IF THE ISSUE IS NOT COMPLETE
 
 Add a note to the issue file with the current status, the blocker, the commands you ran and the next
-concrete step. Append the same to `progress.txt`. Commit what is sound, with checks passing.
+concrete step. Append the same to `progress.txt`. Leave what is sound in the working tree with checks
+passing, and write `.ralph-commit-message` as above, starting the subject with "WIP:".
 
 # FINAL RESPONSE
 
-Report: what now works, the test and lint results with their commands, the commit hash, and anything
+Report: what now works, the test and lint results with their commands, and anything
 the orchestrator must know. End with exactly one of these lines:
 
 <promise>ISSUE COMPLETE</promise>

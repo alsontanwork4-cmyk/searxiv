@@ -54,5 +54,18 @@ $commits
 
 $prompt" > "ralph/logs/$slug.log" 2>&1 || echo "codex exited with $? for issue $nn" >> "ralph/logs/$slug.log"
 
+# Codex cannot write git's data from inside its sandbox, so the commit is made here.
+msg="$wt/.ralph-commit-message"
+if [ -f "$msg" ]; then
+  body="$(cat "$msg")"; rm -f "$msg"
+  if [ -n "$(git -C "$wt" status --porcelain)" ]; then
+    git -C "$wt" add -A
+    git -C "$wt" commit -q -m "$body"
+    echo "committed $(git -C "$wt" rev-parse --short HEAD) on $branch"
+  fi
+elif [ -n "$(git -C "$wt" status --porcelain)" ]; then
+  echo "WARNING: changes left in the worktree with no commit message; nothing committed"
+fi
+
 echo "=== issue $nn ($slug) pass finished"
 tail -c 1500 "ralph/logs/$slug.last.md" 2>/dev/null || echo "(no final message; see ralph/logs/$slug.log)"

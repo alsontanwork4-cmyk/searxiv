@@ -2,3 +2,4 @@
 .claude/worktrees/
 .claude/cache/
 ralph/logs/
+.ralph-commit-message
