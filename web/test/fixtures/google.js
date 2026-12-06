@@ -20,7 +20,8 @@ const { unstable_startWorker: startWorker } = createRequire(import.meta.url)("wr
 const clientId = "searxiv-fixture.apps.googleusercontent.com";
 const clientSecret = "fixture-secret";
 
-export async function startGoogleApp() {
+/** @param {Record<string, string>} [vars] */
+export async function startGoogleApp(vars = {}) {
   const directory = await mkdtemp(join(tmpdir(), "searxiv-google-"));
   process.env.WRANGLER_LOG_PATH = join(directory, "wrangler.log");
   process.env.WRANGLER_SEND_METRICS = "false";
@@ -42,7 +43,7 @@ export async function startGoogleApp() {
     assert.equal(redirect, `${origin}/auth/google/callback`);
     assert.equal(params.get("client_id"), clientId);
     assert.equal(params.get("response_type"), "code");
-    assert.equal(params.get("scope"), "openid");
+    assert.equal(params.get("scope"), "openid email");
     assert.equal(params.get("code_challenge_method"), "S256");
     const challenge = params.get("code_challenge");
     const nonce = params.get("nonce");
@@ -97,6 +98,7 @@ export async function startGoogleApp() {
     bindings: {
       GOOGLE_CLIENT_ID: { type: "secret_text", value: clientId },
       GOOGLE_CLIENT_SECRET: { type: "secret_text", value: clientSecret },
+      ...Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { type: "secret_text", value }])),
     },
     dev: { server: { hostname: "127.0.0.1", port: 0 }, inspector: false, watch: false,
       persist: directory, outboundService: outbound, logLevel: "error" },

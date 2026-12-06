@@ -89,10 +89,10 @@ googleSignInRoutes.get("/google/callback", async (c) => {
     RETURNING verifier, nonce
   `).bind(guest.id, state).first();
   if (!attempt || !code || error) return signInFailed(c);
-  const subject = await exchangeGoogleCode(client, callbackUrl(c), code, attempt);
-  if (!subject) return signInFailed(c);
+  const identity = await exchangeGoogleCode(client, callbackUrl(c), code, attempt);
+  if (!identity) return signInFailed(c);
 
-  if (!await openAccount(c, guest.id, guestToken, subject)) return signInFailed(c);
+  if (!await openAccount(c, guest.id, guestToken, identity)) return signInFailed(c);
   clearGuestCookie(c);
   return c.redirect("/settings", 303);
 });
