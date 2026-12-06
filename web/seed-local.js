@@ -40,4 +40,9 @@ runWrangler(["d1", "execute", ...localDb, "--command", `
   VALUES (${sqlText(deck.arxivId)}, ${deck.paperVersion},
     ${sqlText(JSON.stringify(deck))}, 'published', '[]', 0)
   ON CONFLICT (arxiv_id, paper_version) DO NOTHING;
+
+  INSERT INTO paper_metadata (arxiv_id, paper_version, primary_topic, abstract)
+  VALUES (${sqlText(deck.arxivId)}, ${deck.paperVersion}, 'Efficient inference',
+    'We compare selective retention with a cache that retains every result.')
+  ON CONFLICT (arxiv_id, paper_version) DO NOTHING;
 `]);

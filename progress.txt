@@ -168,3 +168,31 @@ with ingest registered before guest identity and Settings registered alongside t
 - `web/test/reader-shell.test.js` waits for Chromium's first-paint entry before checking the
   theme because the entry can arrive after the screenshot during concurrent test runs.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 11 is already in `done/`.
+
+## 15 Feed
+
+The home page renders the latest published version of each paper, newest paper date
+first. Readers get six cards at a time, with the carousel, paper metadata, expandable
+summary and abstract, and source links. Scrolling loads more cards with loading and
+retry feedback. The end of the feed states the weekday publication schedule.
+
+- `web/feed.js` handles paging and the status line. `GET /api/feed` returns
+  `{items: [{arxivId, html}], nextCursor}` with a 30-second shared cache lifetime.
+  The route runs before guest identification. Guest profiles stay private at
+  `GET /api/me`. Issue 39 needs to address feed cache invalidation when a deck is
+  edited or unpublished.
+- `web/migrations/0015_feed.sql` adds versioned paper metadata and stores randomly
+  issued cursor tokens for the last paper date and arXiv id of a page. Apply the
+  migration before deploying the Worker. Ingest accepts optional `paperMetadata`
+  through `web/ingest.js` and `pipeline/ingest.py`. `web/catalogue.js` joins metadata
+  only for the published version. Existing decks fall back to the AI topic and
+  show an unavailable abstract when source metadata is absent.
+- `web/public/feed.js` appends cards and initializes their controls through
+  `web/public/carousel.js`. `web/public/feed.css` supplies the column spacing.
+  `web/deck.js` shares source link rendering between cards and outros, and
+  `web/seed-local.js` adds metadata for the local sample.
+- `web/test/feed.test.js` exercises the running Worker through HTTP and Chromium,
+  including forged cursors, private versions, cache headers, and offline retry.
+  `web/test/carousel.test.js` scopes existing navigation checks to the sample deck
+  now that the feed displays multiple cards. Run `make lint`, `make typecheck`,
+  and `make test`.

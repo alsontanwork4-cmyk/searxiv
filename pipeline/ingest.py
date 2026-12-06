@@ -10,6 +10,11 @@ class Evidence(TypedDict):
     passage: str
 
 
+class PaperMetadata(TypedDict):
+    primaryTopic: str
+    abstract: str
+
+
 type RunOutcome = Literal["succeeded", "failed", "stopped"]
 
 
@@ -19,13 +24,18 @@ class IngestClient:
         self._token = token
 
     def submit_deck(
-        self, deck: object, evidence: list[Evidence], *, cost_usd_micros: int
+        self,
+        deck: object,
+        evidence: list[Evidence],
+        *,
+        cost_usd_micros: int,
+        paper_metadata: PaperMetadata | None = None,
     ) -> dict[str, object]:
         """Return the receipt for this paper version."""
-        return self._post(
-            "decks",
-            {"deck": deck, "evidence": evidence, "costUsdMicros": cost_usd_micros},
-        )
+        payload = {"deck": deck, "evidence": evidence, "costUsdMicros": cost_usd_micros}
+        if paper_metadata is not None:
+            payload["paperMetadata"] = paper_metadata
+        return self._post("decks", payload)
 
     def report_run(
         self, run_id: str, outcome: RunOutcome, *, message: str | None = None

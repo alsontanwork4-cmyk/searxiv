@@ -20,7 +20,7 @@ export const carouselAssets = html`
  * links: {pdf: string, arxiv: string, code?: string, project?: string, model?: string}}} OutroSlide
  * @typedef {{type: "figure" | "equation" | "results_table", number: number}} OtherSlide
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | OtherSlide} Slide
- * @typedef {{slides: Slide[]}} Deck
+ * @typedef {{summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
  */
 
 /** @param {CoverSlide} slide @param {string} [paperHref] */
@@ -76,9 +76,8 @@ function renderLimitations(slide) {
   `;
 }
 
-/** @param {OutroSlide} slide */
-function renderOutro(slide) {
-  const { pdf, arxiv, code, project, model } = slide.links;
+/** @param {OutroSlide["links"]} links */
+export function renderPaperLinks({ pdf, arxiv, code, project, model }) {
   const links = [
     ["Read the PDF", pdf],
     ["arXiv page", arxiv],
@@ -86,10 +85,15 @@ function renderOutro(slide) {
     ["Project", project],
     ["Model", model],
   ];
+  return html`<ul>${links.map(([label, url]) => url ? html`<li><a href="${url}">${label}</a></li>` : "")}</ul>`;
+}
+
+/** @param {OutroSlide} slide */
+function renderOutro(slide) {
   return html`
     <h2>Takeaways</h2>
     <ul>${slide.takeaways.map((takeaway) => html`<li>${takeaway}</li>`)}</ul>
-    <ul>${links.map(([label, url]) => url ? html`<li><a href="${url}">${label}</a></li>` : "")}</ul>
+    ${renderPaperLinks(slide.links)}
     <div data-bibtex-citation>
       <h3>BibTeX</h3>
       <button type="button" hidden>Copy BibTeX</button>
@@ -111,9 +115,9 @@ function renderSlide(slide, paperHref) {
   }
 }
 
-/** @param {StoredDeck} paper @param {string} [paperHref] */
-export function renderDeck(paper, paperHref) {
-  const { slides } = /** @type {Deck} */ (JSON.parse(paper.content));
+/** @param {StoredDeck} paper @param {string} [paperHref] @param {Deck} [deck] */
+export function renderDeck(paper, paperHref, deck = JSON.parse(paper.content)) {
+  const { slides } = deck;
   const total = slides.length;
   return html`
     <section data-carousel aria-label="${paper.title}" aria-roledescription="carousel">

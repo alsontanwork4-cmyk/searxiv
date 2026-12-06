@@ -30,11 +30,18 @@ function seedUnknownSlideFixture(directory) {
   });
 }
 
+/** @param {import("playwright").Page} page */
+function sampleCarousel(page) {
+  return page.getByRole("region", { name: "Selective Caching for Repeated Requests" }).filter({
+    has: page.getByRole("link", { name: "arXiv:2612.00001", exact: true }),
+  });
+}
+
 test("the feed and paper show a carousel cover with the paper details and credit", async () => {
   await withBrowserPage(async (page) => {
     for (const path of ["/", "/p/2612.00001"]) {
       await page.goto(`${baseUrl}${path}`);
-      const deck = page.getByRole("region", { name: "Selective Caching for Repeated Requests" });
+      const deck = sampleCarousel(page);
       assert.ok(await deck.isVisible(), path);
       assert.equal(await deck.getAttribute("aria-roledescription"), "carousel");
       assert.ok(await deck.getByRole("heading", { name: headline }).isVisible());
@@ -53,26 +60,27 @@ test("the feed and paper show a carousel cover with the paper details and credit
 test("named arrow buttons move one slide at a time and update reading progress", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/`);
-    const previous = page.getByRole("button", { name: "Previous slide" });
-    const next = page.getByRole("button", { name: "Next slide" });
-    const progress = page.getByRole("progressbar", { name: "Deck progress" });
+    const deck = sampleCarousel(page);
+    const previous = deck.getByRole("button", { name: "Previous slide" });
+    const next = deck.getByRole("button", { name: "Next slide" });
+    const progress = deck.getByRole("progressbar", { name: "Deck progress" });
     assert.ok(await previous.isVisible());
     assert.ok(await previous.isDisabled());
-    assert.ok(await page.getByText("Slide 1 of 8", { exact: true }).isVisible());
+    assert.ok(await deck.getByText("Slide 1 of 8", { exact: true }).isVisible());
     assert.equal(await progress.getAttribute("value"), "1");
     assert.equal(await progress.getAttribute("max"), "8");
 
     await next.click();
-    assert.ok(await page.getByRole("group", { name: "2 of 8" }).isVisible());
-    assert.equal(await page.getByRole("heading", { name: headline }).count(), 0);
-    assert.ok(await page.getByText("Slide 2 of 8", { exact: true }).isVisible());
+    assert.ok(await deck.getByRole("group", { name: "2 of 8" }).isVisible());
+    assert.equal(await deck.getByRole("heading", { name: headline }).count(), 0);
+    assert.ok(await deck.getByText("Slide 2 of 8", { exact: true }).isVisible());
     assert.equal(await progress.getAttribute("value"), "2");
     await previous.click();
-    assert.ok(await page.getByRole("heading", { name: headline }).isVisible());
+    assert.ok(await deck.getByRole("heading", { name: headline }).isVisible());
 
     for (let step = 1; step < 8; step++) await next.click();
     assert.ok(await next.isDisabled());
-    assert.ok(await page.getByText("Slide 8 of 8", { exact: true }).isVisible());
+    assert.ok(await deck.getByText("Slide 8 of 8", { exact: true }).isVisible());
     assert.equal(await progress.getAttribute("value"), "8");
   });
 });
