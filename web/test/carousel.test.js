@@ -122,7 +122,9 @@ test("a reader can swipe in both directions on a phone", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/p/2612.00001`);
     const touch = await page.context().newCDPSession(page);
-    const frame = await page.getByRole("group", { name: "1 of 8" }).boundingBox();
+    const slide = page.getByRole("group", { name: "1 of 8" });
+    await slide.scrollIntoViewIfNeeded();
+    const frame = await slide.boundingBox();
     assert.ok(frame);
     const y = Math.round(frame.y + frame.height / 2);
 

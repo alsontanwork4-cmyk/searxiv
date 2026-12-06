@@ -38,7 +38,7 @@ test("a reader can return from a not-found page to the feed and open a paper", a
 
     await page.getByRole("link", { name: headline }).click();
     assert.equal(page.url(), `${baseUrl}/p/2612.00001`);
-    assert.ok(await page.getByRole("heading", { name: headline, level: 1 }).isVisible());
+    assert.ok(await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 }).isVisible());
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
 

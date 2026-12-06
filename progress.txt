@@ -228,3 +228,23 @@ and wide slide content and open figure dialogs can handle their own input.
   adds a Chromium regression for opening a figure on a later card, closing it
   with Escape, and restoring focus without advancing either card.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.
+
+## 17 Paper page and slide links
+
+`/p/:arxivId` renders the title, authors, summary and deck server-side. The page labels
+the shared paper and links to up to six other published papers, newest first. A link
+to `/p/:arxivId/:slide` opens on the specified one-based slide. Use the URL-encoded
+arXiv id as a single path segment, including for legacy ids.
+
+- `web/catalogue.js` reads the latest published deck for both HTML and
+  `/p/:arxivId/text`. The paper and slide pages share a canonical URL and
+  `ScholarlyArticle` JSON-LD, and advertise the plain text version as an alternate.
+  Unknown papers, unpublished decks and invalid slide numbers return the HTML 404.
+- `web/deck-text.js` renders all slide types as text, using the same results direction
+  labels as `web/rich-slides.js`. `web/deck.js` renders the initial slide and progress.
+  `web/public/carousel.js` uses that progress as the starting position.
+- `web/test/paper-page.test.js` checks HTTP and Chromium through the local Worker
+  and temporary D1 database. The app and ingest browser tests expect the paper
+  title as the main heading. The mobile swipe test scrolls the slide into view
+  before dispatching the touch gesture. Run `make lint`, `make typecheck`, and
+  `make test`.

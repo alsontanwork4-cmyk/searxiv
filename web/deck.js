@@ -31,9 +31,7 @@ export const carouselAssets = html`
 function renderCover(slide, paperHref) {
   return html`
     <p>${slide.kicker}</p>
-    ${paperHref
-      ? html`<h2><a href="${paperHref}">${slide.headline}</a></h2>`
-      : html`<h1>${slide.headline}</h1>`}
+    <h2>${paperHref ? html`<a href="${paperHref}">${slide.headline}</a>` : slide.headline}</h2>
     ${slide.heroStat ? html`
       <p><strong>${String(slide.heroStat.value)}</strong> <span>${slide.heroStat.label}</span></p>
     ` : ""}
@@ -122,21 +120,25 @@ function renderSlide(slide, paperHref) {
   }
 }
 
-/** @param {StoredDeck} paper @param {string} [paperHref] @param {Deck} [deck] */
-export function renderDeck(paper, paperHref, deck = JSON.parse(paper.content)) {
+/**
+ * @param {StoredDeck} paper
+ * @param {Deck} deck
+ * @param {{ paperHref?: string, initialSlide?: number }} [options]
+ */
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1 } = {}) {
   const { slides } = deck;
   const total = slides.length;
   return html`
     <section data-carousel aria-label="${paper.title}" aria-roledescription="carousel">
-      <progress aria-label="Deck progress" value="1" max="${total}"></progress>
+      <progress aria-label="Deck progress" value="${initialSlide}" max="${total}"></progress>
       <div data-slide-controls hidden>
-        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="true">←</button>
-        <button type="button" data-next-slide aria-label="Next slide">→</button>
+        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(initialSlide === 1)}">←</button>
+        <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(initialSlide === total)}">→</button>
       </div>
-      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide 1 of ${total}</p>
+      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide ${initialSlide} of ${total}</p>
       ${slides.map((slide, index) => html`
         <div data-slide tabindex="0" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}"
-          ${index === 0 ? "" : "hidden"}>
+          ${index + 1 === initialSlide ? "" : "hidden"}>
           ${renderSlide(slide, paperHref)}
         </div>
       `)}

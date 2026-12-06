@@ -1,9 +1,11 @@
 import { Hono } from "hono";
-import { html } from "hono/html";
+import { html, raw } from "hono/html";
+import { renderDeckText } from "./deck-text.js";
 import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
 import { page } from "./reader-shell.js";
 
 /** @typedef {import("./deck.js").StoredDeck} StoredDeck */
+/** @typedef {import("./deck.js").Deck} Deck */
 /** @typedef {StoredDeck & { primaryTopic: string | null, abstract: string | null }} PublishedCard */
 /** @typedef {{ Bindings: { DB: import("@cloudflare/workers-types").D1Database } }} CatalogueEnv */
 
@@ -22,20 +24,34 @@ export const selectDeck = `
     ON metadata.arxiv_id = deck.arxiv_id AND metadata.paper_version = deck.paper_version
 `;
 
+/** @param {string} arxivId */
+function paperPath(arxivId) {
+  return `/p/${encodeURIComponent(arxivId)}`;
+}
+
+/**
+ * @param {CatalogueEnv["Bindings"]["DB"]} db
+ * @param {string} arxivId
+ * @returns {Promise<PublishedCard | null>}
+ */
+function readPublishedPaper(db, arxivId) {
+  return db.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`).bind(arxivId).first();
+}
+
 /** @param {PublishedCard} paper */
 export function renderCard(paper) {
-  const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content));
+  const deck = /** @type {Deck} */ (JSON.parse(paper.content));
   const cover = deck.slides[0];
   const outro = deck.slides.at(-1);
   const readTime = deck.readTimeSeconds < 60
     ? `${deck.readTimeSeconds} sec read` : `${Math.ceil(deck.readTimeSeconds / 60)} min read`;
-  const href = `/p/${encodeURIComponent(paper.arxivId)}`;
+  const href = paperPath(paper.arxivId);
   return html`
     <article aria-label="${paper.title}">
       <h2><a href="${href}">${paper.title}</a></h2>
       ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
-      ${renderDeck(paper, href, deck)}
+      ${renderDeck(paper, deck, { paperHref: href })}
       <details>
         <summary>Summary and abstract</summary>
         <h3>Summary</h3>
@@ -48,12 +64,65 @@ export function renderCard(paper) {
   `;
 }
 
-catalogueRoutes.get("/p/:arxivId", async (c) => {
-  /** @type {StoredDeck | null} */
-  const deck = await c.env.DB.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`)
-    .bind(c.req.param("arxivId"))
-    .first();
-  if (!deck) return c.notFound();
+catalogueRoutes.get("/p/:arxivId/text", async (c) => {
+  const paper = await readPublishedPaper(c.env.DB, c.req.param("arxivId"));
+  if (!paper) return c.notFound();
 
-  return page(c, deck.title, renderDeck(deck), { head: carouselAssets });
+  const deck = /** @type {Deck} */ (JSON.parse(paper.content));
+  return c.text(renderDeckText(paper.title, deck), 200, { "Cache-Control": "private, no-store" });
+});
+
+catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
+  const paper = await readPublishedPaper(c.env.DB, c.req.param("arxivId"));
+  if (!paper) return c.notFound();
+
+  const deck = /** @type {Deck} */ (JSON.parse(paper.content));
+  const firstSlide = deck.slides[0];
+  const cover = firstSlide.type === "cover" ? firstSlide : undefined;
+  const slide = c.req.param("slide") ?? "1";
+  const initialSlide = Number(slide);
+  if (!/^[1-9][0-9]*$/.test(slide) || initialSlide > deck.slides.length) return c.notFound();
+
+  /** @type {import("@cloudflare/workers-types").D1Result<Pick<PublishedCard, "arxivId" | "title">>} */
+  const { results: morePapers } = await c.env.DB.prepare(`
+    WITH cards AS (${selectDeck})
+    SELECT arxivId, title FROM cards WHERE arxivId != ?
+    ORDER BY paperDate DESC, arxivId DESC LIMIT 6
+  `).bind(paper.arxivId).all();
+  const canonical = new globalThis.URL(paperPath(paper.arxivId), c.req.url).href;
+  const textPath = `${paperPath(paper.arxivId)}/text`;
+  const metadata = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    url: canonical,
+    headline: paper.title,
+    description: deck.summary,
+    author: cover?.authors,
+    datePublished: cover?.date,
+    identifier: `arXiv:${paper.arxivId}`,
+  }).replaceAll("<", "\\u003c");
+  return page(c, paper.title, html`
+    <article aria-labelledby="paper-title">
+      <p>Shared paper</p>
+      <h1 id="paper-title">${paper.title}</h1>
+      ${cover ? html`<p>${cover.authors}</p>` : ""}
+      <p>${deck.summary}</p>
+      ${renderDeck(paper, deck, { initialSlide })}
+      <p><a href="${textPath}">Read deck as plain text</a></p>
+    </article>
+    ${morePapers.length ? html`
+      <section aria-labelledby="more-papers">
+        <h2 id="more-papers">More papers</h2>
+        <ul>${morePapers.map((paper) => html`
+          <li><a href="${paperPath(paper.arxivId)}">${paper.title}</a></li>
+        `)}</ul>
+      </section>
+    ` : ""}
+  `, { head: html`
+    ${carouselAssets}
+    <link rel="canonical" href="${canonical}">
+    <link rel="alternate" type="text/plain" href="${textPath}">
+    <meta name="description" content="${deck.summary}">
+    <script type="application/ld+json">${raw(metadata)}</script>
+  ` });
 });
