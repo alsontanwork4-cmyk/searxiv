@@ -118,6 +118,7 @@ body > main:has(> .feed-toolbar) {
 }
 
 .feed-byline {
+  flex: 1;
   min-inline-size: 0;
 }
 
@@ -230,6 +231,11 @@ body > main:has(> .feed-toolbar) {
 
 .feed-caption p {
   margin: 0;
+}
+
+.feed-board-date {
+  color: var(--muted);
+  font-size: var(--size-small);
 }
 
 .feed-caption-meta,

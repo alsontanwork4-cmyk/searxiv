@@ -111,8 +111,9 @@ libraryRoutes.get("/library", async (c) => {
     const empty = !account && selected.id === "reading-list"
       ? "Your Reading List is available when you're signed in." : selected.empty;
     results = papers.length ? html`
-      <ul>${papers.map(({ arxivId, title }) => html`
-        <li><a href="/p/${encodeURIComponent(arxivId)}">${title}</a></li>
+      <ul>${papers.map((paper) => html`
+        <li><a href="/p/${encodeURIComponent(paper.arxivId)}">${paper.title}</a>${"finished" in paper
+          ? html` <small>${paper.finished ? "Read" : "In progress"}</small>` : ""}</li>
       `)}</ul>
     ` : html`<p>${empty}</p>`;
   } else {

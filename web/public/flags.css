@@ -1,0 +1,33 @@
+:root:not([data-flags-ready]) [data-flag-trigger] {
+  display: none;
+}
+
+.flag-row {
+  color: var(--danger);
+}
+
+.flag-form {
+  display: grid;
+  gap: var(--space-md);
+  margin-inline: var(--space-10);
+}
+
+.flag-form label {
+  display: grid;
+  gap: var(--space-6);
+  color: var(--ink-2);
+  font-size: var(--size-support);
+  font-weight: var(--weight-medium);
+}
+
+.flag-form textarea {
+  padding-block: var(--space-sm);
+}
+
+.flag-form button {
+  justify-self: start;
+}
+
+.flag-form p {
+  margin: 0;
+}

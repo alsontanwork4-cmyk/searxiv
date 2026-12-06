@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import { collectionPickerButton } from "./collection-controls.js";
+import { renderFlagAction } from "./flags.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 
 /** @param {import("./catalogue.js").PublishedCard} paper
@@ -30,17 +31,16 @@ export function renderCardOptions(paper, outro, actions, { paperHref, flowHref }
     <a class="sheet-row" href="https://arxiv.org/abs/${paper.arxivId}">${sheetRow("link", `arXiv:${paper.arxivId}`)}</a>
     <hr class="sheet-rule">
     ${collectionPickerButton(true)}
-    ${actions}
   `;
   return html`
     <div class="feed-more">
       <button type="button" class="sheet-icon-button" data-show-sheet="${id}" aria-haspopup="dialog"
         aria-label="More options">${sheetIcon("more")}</button>
-      ${readerSheet(id, paper.title, rows)}
+      ${readerSheet(id, paper.title, html`${rows}${renderFlagAction(paper.arxivId)}${actions}`)}
       <noscript>
         <details class="feed-disclosure">
           <summary class="feed-icon-button" aria-label="More options">${sheetIcon("more")}</summary>
-          <div class="feed-disclosure-panel">${rows}</div>
+          <div class="feed-disclosure-panel">${rows}${actions}</div>
         </details>
       </noscript>
     </div>

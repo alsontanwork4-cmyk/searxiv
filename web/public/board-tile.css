@@ -1,0 +1,100 @@
+.board-tile[data-palette="cobalt"] {
+  --board-field: var(--cobalt-field);
+  --board-on: var(--cobalt-on);
+  --board-read-paper: var(--cobalt-read-paper);
+  --board-read-ink: var(--cobalt-read-ink);
+}
+
+.board-tile[data-palette="coral"] {
+  --board-field: var(--coral-field);
+  --board-on: var(--coral-on);
+  --board-read-paper: var(--coral-read-paper);
+  --board-read-ink: var(--coral-read-ink);
+}
+
+.board-tile[data-palette="fern"] {
+  --board-field: var(--fern-field);
+  --board-on: var(--fern-on);
+  --board-read-paper: var(--fern-read-paper);
+  --board-read-ink: var(--fern-read-ink);
+}
+
+.board-tile[data-palette="lilac"] {
+  --board-field: var(--lilac-field);
+  --board-on: var(--lilac-on);
+  --board-read-paper: var(--lilac-read-paper);
+  --board-read-ink: var(--lilac-read-ink);
+}
+
+.board-tile[data-palette="petrol"] {
+  --board-field: var(--petrol-field);
+  --board-on: var(--petrol-on);
+  --board-read-paper: var(--petrol-read-paper);
+  --board-read-ink: var(--petrol-read-ink);
+}
+
+.board-tile[data-palette="graphite"] {
+  --board-field: var(--graphite-field);
+  --board-on: var(--graphite-on);
+  --board-read-paper: var(--graphite-read-paper);
+  --board-read-ink: var(--graphite-read-ink);
+}
+
+.board-tile[data-palette="rose"] {
+  --board-field: var(--rose-field);
+  --board-on: var(--rose-on);
+  --board-read-paper: var(--rose-read-paper);
+  --board-read-ink: var(--rose-read-ink);
+}
+
+.board-tile[data-palette="tangerine"] {
+  --board-field: var(--tangerine-field);
+  --board-on: var(--tangerine-on);
+  --board-read-paper: var(--tangerine-read-paper);
+  --board-read-ink: var(--tangerine-read-ink);
+}
+
+.board-tile[data-palette="lime"] {
+  --board-field: var(--lime-field);
+  --board-on: var(--lime-on);
+  --board-read-paper: var(--lime-read-paper);
+  --board-read-ink: var(--lime-read-ink);
+}
+
+.board-tile {
+  --tile-size: var(--board-size);
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  inline-size: var(--tile-size);
+  aspect-ratio: var(--board-ratio);
+  padding: calc(var(--tile-size) * 0.14);
+  border-radius: calc(var(--tile-size) * 0.09);
+  background: var(--board-field);
+  color: var(--board-on);
+  font: var(--weight-medium) max(var(--size-small), calc(var(--tile-size) * 0.32)) / 1 var(--font-mono);
+}
+
+.board-tile[data-board-size="post"] {
+  aspect-ratio: 1;
+}
+
+.board-tile[data-board-size="panel"] {
+  --tile-size: var(--board-panel-size);
+}
+
+.board-tile[data-board-size="list"] {
+  --tile-size: var(--board-list-size);
+}
+
+.board-tile[data-read="true"] {
+  background: var(--board-read-paper);
+  color: var(--board-read-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor var(--board-ring-alpha), transparent);
+}
+
+[aria-current="true"] > .board-tile,
+.session-tile-link:focus-visible > .board-tile {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}

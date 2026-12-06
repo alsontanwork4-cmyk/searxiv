@@ -1,0 +1,203 @@
+main:has(.session-strip, .session-intro) > .feed-toolbar {
+  padding-block: var(--space-7);
+}
+
+.session-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-13);
+  margin-inline: calc(-1 * var(--phone-gutter));
+  padding: var(--space-9) 0 var(--space-9) var(--phone-gutter);
+  border-block-end: var(--hairline);
+}
+
+.session-strip-label {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--size-meta);
+  line-height: var(--leading-meta);
+}
+
+.session-strip .session-count {
+  display: block;
+  color: var(--ink);
+  font-size: var(--size-chip);
+  font-weight: var(--weight-semibold);
+}
+
+.session-strip .session-tiles {
+  display: flex;
+  min-inline-size: 0;
+  overflow-x: auto;
+  padding: var(--space-xs) var(--phone-gutter) var(--space-xs) 0;
+}
+
+.session-tile-link,
+main .session-tile-link {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--touch);
+  min-block-size: var(--touch);
+  text-decoration: none;
+}
+
+.session-tile-link:focus-visible {
+  outline: none;
+}
+
+.session-panel h2 {
+  margin: 0;
+  color: var(--ink);
+  font: var(--weight-medium) var(--size-panel-title) / var(--leading-panel-title) var(--font-display);
+  letter-spacing: var(--tracking-panel-title);
+}
+
+.session-panel p {
+  margin: var(--space-sm) 0 var(--space-lg);
+  font-size: var(--size-chip);
+}
+
+.session-panel-card {
+  padding: var(--space-14) var(--space-lg) 0;
+  border: var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.session-panel .session-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, var(--touch));
+  justify-content: center;
+  row-gap: var(--space-hair);
+}
+
+.session-panel-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--touch);
+  margin-block-start: calc(-1 * var(--space-xs));
+  font-size: var(--size-body-small);
+}
+
+.session-panel-count a:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  text-underline-offset: var(--focus-offset);
+}
+
+.session-intro {
+  margin-inline: calc(-1 * var(--phone-gutter));
+  padding: var(--space-26) var(--phone-gutter) var(--space-22);
+  border-block-end: var(--hairline);
+}
+
+.session-intro h2 {
+  margin: 0;
+  font: var(--weight-medium) var(--size-panel-title) / var(--leading-panel-title) var(--font-display);
+  letter-spacing: var(--tracking-panel-title);
+}
+
+.session-intro p {
+  margin: var(--space-sm) 0 0;
+  color: var(--ink-2);
+}
+
+.session-primary {
+  justify-content: center;
+  inline-size: 100%;
+  margin-block-start: var(--space-lg);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--ground);
+  font: var(--weight-semibold) var(--size-control) / var(--leading-control) var(--font-body);
+  text-align: center;
+  text-decoration: none;
+}
+
+.session-list h3 {
+  margin: var(--space-lg) 0 var(--space-6);
+  font-size: var(--size-body);
+  font-weight: var(--weight-semibold);
+}
+
+.session-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-list a[href] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding-block: var(--space-10);
+  border-block-end: var(--hairline);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.session-list strong {
+  display: block;
+  font: var(--weight-medium) var(--size-card-title) / var(--leading-sheet-title) var(--font-display);
+}
+
+.session-list small {
+  display: block;
+  margin-block-start: var(--space-hair);
+  color: var(--muted);
+  font-size: var(--size-meta);
+}
+
+.session-preview a[href] {
+  align-items: center;
+}
+
+.session-list .cover-topic-square {
+  flex: none;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  margin-block-start: var(--space-sm);
+}
+
+@media (width < 820px) {
+  .feed-session-description {
+    display: none;
+  }
+
+  .feed-cards > article {
+    scroll-margin-block-start: var(--top-bar-height);
+  }
+}
+
+@media (min-width: 820px) {
+  main:has(.session-strip, .session-intro) > .feed-toolbar {
+    padding-block: var(--space-9);
+  }
+
+  .feed-session-description {
+    padding-block-start: var(--space-10);
+    line-height: var(--leading-tab);
+  }
+
+  .session-intro {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .session-strip {
+    margin-inline: 0;
+    padding-inline-start: 0;
+  }
+}
+
+@media (min-width: 1088px) {
+  .session-strip {
+    display: none;
+  }
+}
