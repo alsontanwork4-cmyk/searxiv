@@ -122,15 +122,15 @@ test("the reader can override the tab order by paper date, recent likes or deck 
     // Start from the Topics tab so its default does not mask the explicit sort options.
     await page.goto(`${baseUrl}/?tab=fresh`);
     for (const [label, order, firstPage] of /** @type {const} */ ([
-      ["Newest", "newest", ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]],
+      ["Newest first", "newest", ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]],
       ["Most trending", "trending", ["Paper 4", "Paper 6", "Paper 3", "Paper 2", "Paper 5", "Paper 7"]],
-      ["Shortest", "shortest", ["Paper 2", "Paper 6", "Paper 5", "Paper 3", "Paper 8", "Paper 4"]],
-      ["Longest", "longest", ["Paper 7", "Paper 4", "Paper 8", "Paper 3", "Paper 5", "Paper 6"]],
+      ["Shortest first", "shortest", ["Paper 2", "Paper 6", "Paper 5", "Paper 3", "Paper 8", "Paper 4"]],
+      ["Longest first", "longest", ["Paper 7", "Paper 4", "Paper 8", "Paper 3", "Paper 5", "Paper 6"]],
     ])) {
-      await page.getByLabel("Sort and filter", { exact: true }).click();
-      await page.getByRole("combobox", { name: "Sort by" }).selectOption({ label });
+      await page.getByRole("button", { name: "Sort and filter" }).click();
+      await page.getByRole("radio", { name: label, exact: true }).check();
       await Promise.all([page.waitForURL((url) => url.searchParams.get("sort") === order),
-        page.getByRole("button", { name: "Apply" }).click()]);
+        page.getByRole("button", { name: "Done" }).click()]);
       await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "fresh");
       await expect.poll(() => visiblePapers(page), label).toEqual(firstPage);
     }
@@ -144,21 +144,21 @@ test("the reader can override the tab order by paper date, recent likes or deck 
 test("the time window includes the current UTC date and excludes papers outside the chosen days", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/?tab=fresh`);
-    const window = page.getByRole("combobox", { name: "Time window" });
-    const filter = page.getByLabel("Sort and filter", { exact: true });
+    const open = page.getByRole("button", { name: "Sort and filter" });
     for (const [value, label, papers] of /** @type {const} */ ([
       ["today", "Today", ["Paper 2"]],
       ["7d", "7 days", ["Paper 2", "Paper 3", "Paper 4"]],
       ["30d", "30 days", ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6"]],
       ["all", "All time", ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]],
     ])) {
-      await filter.click();
-      await window.selectOption({ label });
+      const window = page.getByRole("radio", { name: label, exact: true });
+      await open.click();
+      await window.check();
       await Promise.all([page.waitForURL((url) => url.searchParams.get("window") === value),
-        page.getByRole("button", { name: "Apply" }).click()]);
-      await filter.click();
-      await expect(window).toHaveValue(value);
-      await filter.click();
+        page.getByRole("button", { name: "Done" }).click()]);
+      await open.click();
+      await expect(window).toBeChecked();
+      await page.keyboard.press("Escape");
       await expect.poll(() => visiblePapers(page)).toEqual(papers);
     }
   });
@@ -170,17 +170,16 @@ test("code only shows published papers with a code link and explains an empty re
 
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/?tab=fresh&window=7d`);
-    const filter = page.getByLabel("Sort and filter", { exact: true });
-    const codeOnly = page.getByRole("checkbox", { name: "Papers with code only" });
-    const apply = page.getByRole("button", { name: "Apply" });
-    await filter.click();
+    const codeOnly = page.getByRole("checkbox", { name: "Only papers with code" });
+    const apply = page.getByRole("button", { name: "Done" });
+    await page.getByRole("button", { name: "Sort and filter" }).click();
     await codeOnly.check();
     await Promise.all([page.waitForURL((url) => url.searchParams.get("codeOnly") === "true"), apply.click()]);
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 4"]);
     await expect(page.getByRole("article").getByRole("link", { name: "Code", exact: true })).toHaveCount(2);
 
-    await filter.click();
-    await page.getByRole("combobox", { name: "Time window" }).selectOption({ label: "Today" });
+    await page.getByRole("button", { name: "Sort and filter" }).click();
+    await page.getByRole("radio", { name: "Today", exact: true }).check();
     await Promise.all([page.waitForURL((url) => url.searchParams.get("window") === "today"), apply.click()]);
     await page.getByText("No papers match these filters.", { exact: true }).waitFor();
     await expect.poll(() => visiblePapers(page)).toEqual([]);
@@ -214,16 +213,16 @@ test("a shared feed address restores every choice on reload, in a fresh browser 
   let sharedUrl = "";
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    const sort = page.getByRole("combobox", { name: "Sort by" });
-    const timeWindow = page.getByRole("combobox", { name: "Time window" });
-    const codeOnly = page.getByRole("checkbox", { name: "Papers with code only" });
-    const filter = page.getByLabel("Sort and filter", { exact: true });
+    const open = page.getByRole("button", { name: "Sort and filter" });
+    const longest = page.getByRole("radio", { name: "Longest first" });
+    const month = page.getByRole("radio", { name: "30 days" });
+    const codeOnly = page.getByRole("checkbox", { name: "Only papers with code" });
 
-    await filter.click();
-    await sort.selectOption("longest");
-    await timeWindow.selectOption("30d");
+    await open.click();
+    await longest.check();
+    await month.check();
     await codeOnly.check();
-    await page.getByRole("button", { name: "Apply" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("sort") === "longest"
       && url.searchParams.get("window") === "30d" && url.searchParams.get("codeOnly") === "true");
     const filtered = page.url();
@@ -236,37 +235,38 @@ test("a shared feed address restores every choice on reload, in a fresh browser 
     await page.reload();
     const selected = page.getByRole("tab", { selected: true });
     await expect.poll(() => selected.textContent()).toBe("Trending");
-    await filter.click();
-    await expect(sort).toHaveValue("longest");
-    await expect(timeWindow).toHaveValue("30d");
+    await open.click();
+    await expect(longest).toBeChecked();
+    await expect(month).toBeChecked();
     await expect(codeOnly).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 4", "Paper 3", "Paper 6"]);
 
     await page.goBack();
     await expect(page).toHaveURL(filtered);
     await expect.poll(() => selected.textContent()).toBe("For you");
-    await filter.click();
-    await expect(sort).toHaveValue("longest");
-    await expect(timeWindow).toHaveValue("30d");
+    await open.click();
+    await expect(longest).toBeChecked();
+    await expect(month).toBeChecked();
     await expect(codeOnly).toBeChecked();
+    await page.keyboard.press("Escape");
 
     await page.goBack();
     await expect(page).toHaveURL((url) => url.search === "");
-    // Back can restore a document with its disclosure already open.
-    if (!await sort.isVisible()) await filter.click();
-    await expect(sort).toHaveValue("default");
-    await expect(timeWindow).toHaveValue("all");
+    await open.click();
+    await expect(page.getByRole("radio", { name: "Default for this tab" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "All time" })).toBeChecked();
     await expect(codeOnly).not.toBeChecked();
+    await page.keyboard.press("Escape");
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 5", "Paper 2", "Paper 3", "Paper 4", "Paper 6", "Paper 7"]);
   });
 
   await withBrowserPage(async (page) => {
     await page.goto(sharedUrl);
     await expect.poll(() => page.getByRole("tab", { selected: true }).textContent()).toBe("Trending");
-    await page.getByLabel("Sort and filter", { exact: true }).click();
-    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("longest");
-    await expect(page.getByRole("combobox", { name: "Time window" })).toHaveValue("30d");
-    await expect(page.getByRole("checkbox", { name: "Papers with code only" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Longest first" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "30 days" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Only papers with code" })).toBeChecked();
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 4", "Paper 3", "Paper 6"]);
   }, { javaScriptEnabled: false });
 });

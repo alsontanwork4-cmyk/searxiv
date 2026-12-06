@@ -4,10 +4,12 @@ import { html, raw } from "hono/html";
 import { selectDeck } from "./catalogue.js";
 import { carouselAssets } from "./deck.js";
 import { renderCard } from "./feed-card.js";
+import { renderFeedFilter, renderFilterButton, windowOptions } from "./feed-filters.js";
 import { findGuest, sortOptions, tabOptions } from "./identity.js";
 import { protectGuestWrite } from "./protection.js";
 import { hiddenPaper, protectHideWrite, setPaperHidden, setTopicChoice, topicChoices } from "./reactions.js";
-import { page, shellIcon } from "./reader-shell.js";
+import { page } from "./reader-shell.js";
+import { sheetRow } from "./reader-sheets.js";
 
 /** @typedef {import("./identity.js").GuestEnv} FeedEnv */
 /** @typedef {FeedEnv["Bindings"]["DB"]} Database */
@@ -25,13 +27,8 @@ import { page, shellIcon } from "./reader-shell.js";
 const pageSize = 6;
 const weekdaySchedule = "New papers are added on weekdays after review.";
 const tabs = /** @type {[FeedSelection["tab"], string][]} */ (Object.entries(tabOptions));
-const windowOptions = { today: "Today", "7d": "7 days", "30d": "30 days", all: "All time" };
 const daysBeforeToday = { today: 0, "7d": 6, "30d": 29 };
 const feedOrderBy = "sortKey, paperDate DESC, arxivId DESC";
-const filterIcon = shellIcon(html`
-  <path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/>
-  <circle cx="15" cy="8" r="2.3"/><circle cx="9" cy="16" r="2.3"/>
-`);
 
 /**
  * @param {Record<string, string>} query
@@ -251,7 +248,17 @@ async function readFeed(db, selection, guestId, position) {
       query.set("id", card.arxivId);
       if (useReadingOrder && cursor) query.set("cursor", cursor);
       const flowHref = card.muted ? undefined : `/flow?${query}`;
-      return { arxivId: card.arxivId, html: renderCard(card, flowHref, hideForm(card.arxivId, selection)).toString() };
+      return { arxivId: card.arxivId, html: renderCard(card, flowHref, html`
+        ${hideForm(card.arxivId, selection)}
+        ${card.primaryTopic && !card.muted ? html`
+          <form method="post" action="/feed/topics?${feedQuery(selection)}">
+            <input type="hidden" name="topic" value="${card.primaryTopic}">
+            <button class="sheet-row" name="state" value="muted" aria-label="Mute ${card.primaryTopic}">
+              ${sheetRow("mute", `Mute ${card.primaryTopic}`, "Change this any time in Topics")}
+            </button>
+          </form>
+        ` : ""}
+      `).toString() };
     }),
     nextCursor: hasNextPage ? cursor : null,
   };
@@ -284,7 +291,7 @@ async function findFeedCursor(db, selection, token) {
 export const publicFeedRoutes = new Hono();
 
 const cacheAnonymousFeed = cache({
-  cacheName: "searxiv-feed-v4",
+  cacheName: "searxiv-feed-v5",
   cacheControl: "public, max-age=0, s-maxage=30",
   vary: "Cookie",
   keyGenerator: (c) => {
@@ -336,7 +343,11 @@ function hideForm(arxivId, selection, undo = false) {
   return html`
     <form method="post" action="/feed/hides?${feedQuery(selection)}">
       <input type="hidden" name="paper" value="${arxivId}">
-      <button name="action" value="${undo ? "undo" : "hide"}">${undo ? "Undo" : "See fewer like this"}</button>
+      ${undo ? html`<button name="action" value="undo">Undo</button>` : html`
+        <button class="sheet-row" name="action" value="hide" aria-label="Not interested">
+          ${sheetRow("hide", "Not interested", "Hide this paper and show fewer like it")}
+        </button>
+      `}
     </form>
   `;
 }
@@ -392,44 +403,6 @@ function topicControls(choices, selection) {
   `;
 }
 
-/** @param {string} name @param {string} label @param {Record<string, string>} options @param {string} selected */
-function feedSelect(name, label, options, selected) {
-  return html`
-    <label>${label}
-      <select name="${name}">
-        ${Object.entries(options).map(([value, option]) => html`
-          <option value="${value}" ${value === selected ? "selected" : ""}>${option}</option>
-        `)}
-      </select>
-    </label>
-  `;
-}
-
-/** @param {FeedSelection} selection */
-function feedFilter(selection) {
-  const active = selection.sort !== "default" || selection.window !== "all" || selection.codeOnly || selection.hideRead;
-  return html`
-    <details class="feed-disclosure feed-filter">
-      <summary class="feed-icon-button" aria-label="Sort and filter"
-        ${active ? raw('aria-description="Filters active"') : ""}>${filterIcon}</summary>
-      <form class="feed-controls feed-disclosure-panel" action="/" method="get" autocomplete="off">
-        <input type="hidden" name="tab" value="${selection.tab}">
-        ${feedSelect("sort", "Sort by", sortOptions, selection.sort)}
-        ${feedSelect("window", "Time window", windowOptions, selection.window)}
-        <label>
-          <input type="checkbox" name="codeOnly" value="true" ${selection.codeOnly ? "checked" : ""}>
-          Papers with code only
-        </label>
-        <label>
-          <input type="checkbox" name="hideRead" value="true" ${selection.hideRead ? "checked" : ""}>
-          Hide read papers
-        </label>
-        <button class="button-primary" type="submit">Apply</button>
-      </form>
-    </details>
-  `;
-}
-
 feedRoutes.get("/", async (c) => {
   const guest = c.get("guest");
   const selection = feedSelection(c.req.query(), guest);
@@ -446,12 +419,13 @@ feedRoutes.get("/", async (c) => {
       ? "No papers match these filters." : "No papers to show.";
   const results = html`
     ${hidden && canUndo ? html`
-      <div id="paper-hidden" tabindex="-1">
-        <p role="status">Paper hidden.</p>
+      <div class="reader-toast" id="paper-hidden" role="status" tabindex="-1">
+        <span>Paper hidden.</span>
         ${hideForm(hidden, selection, true)}
       </div>
     ` : ""}
     ${selection.tab === "topics" ? topicControls(choices, selection) : ""}
+    ${renderFeedFilter(selection)}
     <p class="feed-description">${items.length ? feedOrder(selection).description : emptyMessage}</p>
     <div class="feed-cards" data-feed-cards>${items.map((item) => raw(item.html))}</div>
     <footer id="feed-end" data-feed-cursor="${nextCursor ?? ""}" data-feed-end="${weekdaySchedule}"
@@ -471,7 +445,7 @@ feedRoutes.get("/", async (c) => {
             tabindex="${tab === selection.tab ? 0 : -1}"><span>${label}</span></a>
         `)}
       </div>
-      ${feedFilter(selection)}
+      ${renderFilterButton(selection)}
     </div>
     ${tabs.map(([tab]) => html`
       <section id="feed-panel-${tab}" role="tabpanel" aria-labelledby="feed-tab-${tab}"
@@ -483,6 +457,7 @@ feedRoutes.get("/", async (c) => {
     <meta name="referrer" content="same-origin">
     ${carouselAssets}
     <link rel="stylesheet" href="/feed.css">
+    <link rel="stylesheet" href="/feed-filters.css">
     <script type="module" src="/feed.js"></script>
   ` });
 });

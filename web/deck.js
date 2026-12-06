@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import { renderCover } from "./cover.js";
+import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 
 export const carouselAssets = html`
@@ -31,7 +32,7 @@ export const carouselAssets = html`
  * @typedef {ReturnType<typeof html>} Markup
  * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup }} DeckActions
  * @typedef {{
- *   header: (flowLink: Markup, arxivLink: Markup) => Markup,
+ *   header: Markup,
  *   footer: (actions: DeckActions) => Markup,
  *   likeIcon: Markup,
  *   shareIcon: Markup,
@@ -74,7 +75,7 @@ function renderLimitations(slide) {
 }
 
 /** @param {OutroSlide["links"]} links */
-export function renderPaperLinks({ pdf, arxiv, code, project, model }) {
+function renderPaperLinks({ pdf, arxiv, code, project, model }) {
   const links = [
     ["arXiv page", arxiv],
     ["Code", code],
@@ -145,17 +146,28 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
       <span role="alert"></span>
     </div>
   `;
+  const shareId = `share-${paper.arxivId}`;
   const share = html`
     <div data-paper-share>
-      <button type="button" aria-label="Share" hidden>${post?.shareIcon ?? "Share"}</button>
-      <span role="status"></span>
+      <button type="button" class="sheet-icon-button" data-show-sheet="${shareId}" aria-haspopup="dialog"
+        aria-label="Share" hidden>${post?.shareIcon ?? sheetIcon("share")}</button>
+      ${readerSheet(shareId, "Share", html`
+        <p class="sheet-note" data-share-slide>Slide ${current} of ${total}. Links open on this slide.</p>
+        <button type="button" class="sheet-row" data-copy-slide-link>
+          ${sheetRow("link", "Copy link to this slide")}
+        </button>
+        <button type="button" class="sheet-row" data-native-share disabled>
+          ${sheetRow("share", "Share to an app")}
+        </button>
+        <p class="sheet-note" role="status"></p>
+      `)}
     </div>
   `;
   return html`
     <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
       data-paper="/p/${encodeURIComponent(paper.arxivId)}"
       aria-label="${paper.title}" aria-roledescription="carousel">
-      ${post ? post.header(flowLink, arxivLink) : ""}
+      ${post?.header ?? ""}
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       ${post ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
       ${slides.map((slide, index) => html`

@@ -1,0 +1,598 @@
+{
+  "listingDate": "2026-12-04",
+  "selectionListed": 285,
+  "seconds": {
+    "selectPapers": 0.015,
+    "restoreOfflinePdf": 0.0,
+    "readClosestAbstracts": 5.622,
+    "writeReviewPack": 0.005
+  },
+  "generationRequests": 0,
+  "generationRequestsTotal": 10,
+  "generationRequestLimit": 14,
+  "papers": [
+    {
+      "versionedId": "2612.05292v1",
+      "directory": "2612.05292v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05292v1",
+      "title": "DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting",
+      "score": 6,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "+1: The abstract mentions a limitation.",
+        "Selected at rank 1 of 285 for 10 places."
+      ],
+      "arxivId": "2612.05292",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 7.012,
+        "writeDeck": 26.067,
+        "attachFigure": 5.276,
+        "checkContract": 0.001,
+        "checkNumbers": 0.004,
+        "writeReviewFiles": 0.001
+      },
+      "status": "ready",
+      "inputTokens": 11456,
+      "outputTokens": 982,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "arXiv HTML",
+      "figureNote": "The paper licence is on the prototype allowlist and the figure credits were checked.",
+      "numberCheck": {
+        "checked": 20,
+        "unsupported": 5
+      }
+    },
+    {
+      "versionedId": "2612.05668v1",
+      "directory": "2612.05668v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05668v1",
+      "title": "Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning",
+      "score": 6,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "+1: The abstract mentions a limitation.",
+        "Selected at rank 2 of 285 for 10 places."
+      ],
+      "arxivId": "2612.05668",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 13.975,
+        "writeDeck": 28.751,
+        "attachFigure": 5.773,
+        "checkContract": 0.001,
+        "checkNumbers": 0.009,
+        "writeReviewFiles": 0.001
+      },
+      "status": "ready",
+      "inputTokens": 20706,
+      "outputTokens": 1237,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "arXiv HTML",
+      "figureNote": "The paper licence is on the prototype allowlist and the figure credits were checked.",
+      "numberCheck": {
+        "checked": 34,
+        "unsupported": 4
+      }
+    },
+    {
+      "versionedId": "2612.06141v1",
+      "directory": "2612.06141v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.06141v1",
+      "title": "USC AIHub: Design and Empirical Characterization of Shared Generative AI Infrastructure for Higher Education",
+      "score": 6,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "+1: The abstract mentions a limitation.",
+        "Selected at rank 3 of 285 for 10 places."
+      ],
+      "arxivId": "2612.06141",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 9.74,
+        "writeDeck": 33.963,
+        "attachFigure": 0.001,
+        "checkContract": 0.002,
+        "checkNumbers": 0.007,
+        "writeReviewFiles": 0.001
+      },
+      "status": "ready",
+      "inputTokens": 9671,
+      "outputTokens": 1397,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "Illustration",
+      "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+      "numberCheck": {
+        "checked": 40,
+        "unsupported": 7
+      }
+    },
+    {
+      "versionedId": "2612.04464v1",
+      "directory": "2612.04464v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.04464v1",
+      "title": "ORGWorld: Benchmarking AI Agents as Collaborative Coworkers in Realistic Company Environments",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Selected at rank 4 of 285 for 10 places."
+      ],
+      "arxivId": "2612.04464",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 9.264,
+        "writeDeck": 24.806,
+        "attachFigure": 6.032,
+        "checkContract": 0.003,
+        "checkNumbers": 0.025,
+        "writeReviewFiles": 0.005
+      },
+      "status": "ready",
+      "inputTokens": 30094,
+      "outputTokens": 1055,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "arXiv HTML",
+      "figureNote": "The paper licence is on the prototype allowlist and the figure credits were checked.",
+      "numberCheck": {
+        "checked": 37,
+        "unsupported": 8
+      }
+    },
+    {
+      "versionedId": "2612.04538v1",
+      "directory": "2612.04538v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.04538v1",
+      "title": "BankGateBench: A Regulation-Grounded Benchmark for Human Escalation in Banking Agents",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Selected at rank 5 of 285 for 10 places."
+      ],
+      "arxivId": "2612.04538",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 9.828,
+        "writeDeck": 31.956,
+        "attachFigure": 0.001,
+        "checkContract": 0.001,
+        "checkNumbers": 0.007,
+        "writeReviewFiles": 0.001
+      },
+      "status": "ready",
+      "inputTokens": 20268,
+      "outputTokens": 1134,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "Illustration",
+      "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+      "numberCheck": {
+        "checked": 35,
+        "unsupported": 9
+      }
+    },
+    {
+      "versionedId": "2612.04598v1",
+      "directory": "2612.04598v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.04598v1",
+      "title": "AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Selected at rank 6 of 285 for 10 places."
+      ],
+      "arxivId": "2612.04598",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 6.83,
+        "writeDeck": 31.031,
+        "attachFigure": 0.001,
+        "checkContract": 0.002,
+        "checkNumbers": 0.01,
+        "writeReviewFiles": 0.002
+      },
+      "status": "ready",
+      "inputTokens": 16084,
+      "outputTokens": 1359,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "Illustration",
+      "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+      "numberCheck": {
+        "checked": 39,
+        "unsupported": 12
+      }
+    },
+    {
+      "versionedId": "2612.04820v1",
+      "directory": "2612.04820v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.04820v1",
+      "title": "MARPA: A Multi-Agent Large Language Model Framework Grounding Personalised Physical Activity Recommendations in Temporal Wearable Data",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Selected at rank 7 of 285 for 10 places."
+      ],
+      "arxivId": "2612.04820",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 7.081,
+        "writeDeck": 26.388,
+        "attachFigure": 5.612,
+        "checkContract": 0.002,
+        "checkNumbers": 0.018,
+        "writeReviewFiles": 0.001
+      },
+      "status": "ready",
+      "inputTokens": 26191,
+      "outputTokens": 1088,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "arXiv HTML",
+      "figureNote": "The paper licence is on the prototype allowlist and the figure credits were checked.",
+      "numberCheck": {
+        "checked": 16,
+        "unsupported": 1
+      }
+    },
+    {
+      "versionedId": "2612.04831v1",
+      "directory": "2612.04831v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.04831v1",
+      "title": "LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Selected at rank 8 of 285 for 10 places."
+      ],
+      "arxivId": "2612.04831",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 9.343,
+        "writeDeck": 28.02,
+        "attachFigure": 5.209,
+        "checkContract": 0.002,
+        "checkNumbers": 0.006,
+        "writeReviewFiles": 0.001
+      },
+      "status": "ready",
+      "inputTokens": 12899,
+      "outputTokens": 1176,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "arXiv HTML",
+      "figureNote": "The paper licence is on the prototype allowlist and the figure credits were checked.",
+      "numberCheck": {
+        "checked": 35,
+        "unsupported": 2
+      }
+    },
+    {
+      "versionedId": "2612.04936v1",
+      "directory": "2612.04936v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.04936v1",
+      "title": "Copanion: Towards a Trustworthy Autonomous Research Agent",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Selected at rank 9 of 285 for 10 places."
+      ],
+      "arxivId": "2612.04936",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 14.588,
+        "writeDeck": 25.752,
+        "attachFigure": 0.0,
+        "checkContract": 0.001,
+        "checkNumbers": 0.041,
+        "writeReviewFiles": 0.001
+      },
+      "status": "ready",
+      "inputTokens": 25194,
+      "outputTokens": 1102,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "Illustration",
+      "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+      "numberCheck": {
+        "checked": 17,
+        "unsupported": 1
+      }
+    },
+    {
+      "versionedId": "2612.05074v1",
+      "directory": "2612.05074v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05074v1",
+      "title": "TraceWitness: Evidence-Grounded Evaluation of Chain-of-Thought Reconstructions",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Selected at rank 10 of 285 for 10 places."
+      ],
+      "arxivId": "2612.05074",
+      "paperVersion": 1,
+      "seconds": {
+        "fetchPaper": 6.805,
+        "writeDeck": 25.901,
+        "attachFigure": 0.001,
+        "checkContract": 0.003,
+        "checkNumbers": 0.017,
+        "writeReviewFiles": 0.003
+      },
+      "status": "ready",
+      "inputTokens": 19579,
+      "outputTokens": 1128,
+      "costUsd": null,
+      "costNote": "Unknown: no price is configured for the writing model.",
+      "figureSource": "Illustration",
+      "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+      "numberCheck": {
+        "checked": 30,
+        "unsupported": 1
+      }
+    }
+  ],
+  "nearby": [
+    {
+      "versionedId": "2612.05143v1",
+      "directory": "2612.05143v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05143v1",
+      "title": "COMICA: A System for Collaborative Multimodal Iteration in Computer-Aided Design",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 11 of 285."
+      ],
+      "abstract": "We study the problem of collaborative design creation on 2D computer-aided design (CAD). A human designer starts with a target design in mind. The designer then communicates to an AI agent over multiple iteration rounds on how to edit the design, using both freehand drawings and text, until it matches the target design. Analyzing 2,415 rounds of human-human collaborative design iteration from an existing corpus, mrCAD, reveals that humans often (88.2% of the time) only explicitly communicate how to change part of the design, while implicitly assuming that the changes will not break existing geometric relationships between parts. Building on this observation, we develop COMICA, a collaborative agent for 2D CAD capable of grounding multi-modal (drawing and text) edits while maintaining consistent geometric relationships across iterations. COMICA represents a design in two parts: a hierarchical tree consisting of low-level primitives (e.g., circles, arcs, lines) and high-level structures (e.g., repetitions, mirroring), and a constraint set over the nodes of the tree (e.g., alignment, concentricity). In each round, COMICA grounds the editing instruction by first using a VLM to generate a set of patches that alter the tree and the constraint set, then runs a differential constraint solver to align the geometries of the updated tree to match the constraints. In two user studies (n=80), COMICA reduced the time humans spent per successful design creation by about 20% against a baseline that uses a VLM to directly edit the design. In an offline evaluation, COMICA reduces rounds with structural, constraint, or unintended-edit failures from 31.7% to 19.3% with GPT-6 Astra and from 23.7% to 12.2% with Claude Opus 5.5."
+    },
+    {
+      "versionedId": "2612.05184v1",
+      "directory": "2612.05184v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05184v1",
+      "title": "RubricRobustness: Evaluating the Sensitivity of Rubrics-Based Benchmarks to Simple Perturbations",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 12 of 285."
+      ],
+      "abstract": "The advancement of Large Language Models (LLMs) into higher-level reasoning domains has rendered traditional heuristic evaluators insufficient for long-form open-ended responses, precipitating the widespread adoption of rubric-based benchmarks. While these frameworks utilize expert-curated criteria and LLM-as-a-judge to assess open-ended generation, the intrinsic robustness of these evaluation harnesses to fundamental validity assessments remains critically under-investigated. To bridge this gap, we introduce RubricRobustness, a systematic sensitivity analysis framework that subjects these benchmarks to three common sense perturbations: semantic negation, stochastic deletion and irrelevant addition. We investigate the extent to which manipulating the semantic veracity of a model's response impacts its resulting score by applying the robustness framework to two of the most popular rubrics-based benchmarks: HealthBench and WildBench. Our findings reveal systematic vulnerabilities: while both benchmarks respond sharply to semantic negation (e.g., degradation slopes of approximately -0.38 on HealthBench and -0.55 on WildBench), they are substantially less responsive to irrelevant addition, often requiring over 35% of sentences to be perturbed before inducing even a 25% score drop. We argue that perturbation-based sensitivity analyses of this form are a necessary prerequisite for validating rubric coverage, ensuring that automated evaluation frameworks reliably penalize basic semantic failures. We will release our framework as an open-source tool for building more resilient benchmarks."
+    },
+    {
+      "versionedId": "2612.05227v1",
+      "directory": "2612.05227v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05227v1",
+      "title": "PandaProbe: Agents That Learn from Mistakes by Revising Their Own Rules",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 13 of 285."
+      ],
+      "abstract": "As frontier models grow more capable, AI agents carry out longer workflows, use a wider range of tools, and read or modify critical data. In settings such as health care, defense, and finance, a single wrong action can be costly, and interactions across steps can produce failures that developers did not anticipate. We present PandaProbe, an open-source platform that combines tracing, evaluation, and reflection to help agents learn from such failures. When an evaluation flags a failure, the PandaProbe SDK returns the evidence to the same agent, which can examine its actions and propose a revision to its operating rules. The agent cannot approve its own revisions. A revision reaches later executions only after validation, which compares verified outcomes from matched executions with and without the change or, through forward validation, how often subsequent sessions are flagged. Accepted rules remain available for retrieval and can themselves be revised when new failures expose their limits, so the agent refines its guidance across sessions without retraining the model. We compare a baseline agent with the same agent using PandaProbe across four open-weight models, all three $τ^2$-bench domains, and a 10-task Terminal-Bench sample, with four trials per task, relying primarily on forward validation to preserve each benchmark's original setup. In all 16 paired comparisons, PandaProbe achieved a higher mean benchmark score than the baseline and solved a larger fraction of tasks on all four trials ($\\mathrm{pass}^4$). First-trial success improved in eight comparisons. On $τ^2$-bench retail, Kimi K2.5's $\\mathrm{pass}^4$ rose from 7.9% to 21.1%. On the Terminal-Bench sample, GPT-OSS 20B's mean score rose from 0.2360 to 0.3148, a 33.4% relative gain. These gains came with 2.81x the baseline's reported model spend and a median 7.22x increase in time per trial."
+    },
+    {
+      "versionedId": "2612.05290v1",
+      "directory": "2612.05290v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05290v1",
+      "title": "ExAb-OPT: Reducing Exact-Payload Exposure in LLM-Based Optimization through Executable Abstraction",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 14 of 285."
+      ],
+      "abstract": "Automating the translation of operational requirements into executable optimization programs can reduce the expert effort required to deploy decision models across supply chains, production, and resource allocation. Frontier LLMs provide strong formulation and code-generation capability, but self-hosting them can impose substantial serving and maintenance costs, while sending raw problems to hosted services exposes exact costs, capacities, demands, and entity names. We introduce ExAb-OPT, a model-adaptation-free inference-time framework that splits these responsibilities. A locally deployable model performs the narrower task of factoring numeric and entity payloads into modality-distinct symbolic references while keeping their concrete mappings local. An external frontier LLM writes solver code over the abstracted representation, and the client binds the required numeric values only during local execution. We evaluate ExAb-OPT on operations research (OR) problems using six hosted models. In a controlled comparison with one hosted model, replacing direct prompts with ExAb-OPT prompts reduces objective accuracy by only 2.78 percentage points, from 81.60% to 78.82%. Under the same change, a fixed attacker recovers 24.03% of exact numeric targets, down from 77.38% with direct prompts. At similar numeric recovery rates, programs generated with ExAb-OPT reach the benchmark objective more often than those generated with generic or rule-based masking. These results suggest that a hosted model can write optimization code using the roles and relationships of parameters, even when the client supplies their exact values only at execution time."
+    },
+    {
+      "versionedId": "2612.05356v1",
+      "directory": "2612.05356v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05356v1",
+      "title": "Counterexample-Aware Influence Routing for Budgeted LLM Reasoning",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 15 of 285."
+      ],
+      "abstract": "Test-time reasoning methods usually spend additional computation by sampling more complete solutions or repeatedly rewriting an entire chain of thought. This allocation is wasteful when a small number of intermediate claims dominate the final answer. We introduce CAIR, a test-time algorithm that represents a draft solution as a directed acyclic claim graph, estimates both the probability that each claim is wrong and its downstream influence, and routes a limited verification budget toward claims with the largest expected error reduction per token. Instead of asking a model whether a step \"looks correct,\" CAIR generates a targeted counterexample probe. A failed claim triggers local rollback and regeneration of only its dependent subgraph; a surviving claim receives a Bayesian confidence update. We show that the idealized budget-allocation objective is monotone submodular, giving greedy routing a (1-1/e) approximation under uniform probe costs. A model-free simulation over 20,000 latent-fault graphs supports the mechanism: CAIR recovers 17.4% of initially incorrect output mass, compared with 14.8% for influence-only routing and 12.4% for uncertainty-only routing. Without training, CAIR reaches 76.4% macro-average accuracy with Qwen2.5-14B-Instruct on four reasoning benchmarks, 0.5 points above Graph of Verification while generating 14% fewer tokens, and the gain is consistent across model scales."
+    },
+    {
+      "versionedId": "2612.05484v1",
+      "directory": "2612.05484v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05484v1",
+      "title": "Can LLM Agents Program Model Safety? Exploring Autonomous Safety Control in Weight Space",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 16 of 285."
+      ],
+      "abstract": "Safety alignment in large language models remains fragile under parameter changes. While existing weight interventions rely on researcher-designed procedures, open weights and code execution enable LLM agents to autonomously explore target-specific edits. We investigate whether general-purpose agents can autonomously modify a model's safety behavior via gradient-free weight interventions while preserving normal task capabilities. We propose Autonomous Safety Control, a reusable framework built around a closed-loop hypothesize-experiment-analyze-decide cycle in weight space. Guided by development and validation feedback, agents formulate testable hypotheses, select parent checkpoints across a branching candidate lineage, construct targeted edits alongside matched random controls, and iteratively revise strategies before freezing a final candidate. We evaluate our framework across multiple agent harnesses, editing LLMs, and target models on standard safety and utility benchmarks. Applied to safety-alignment weakening on Qwen3.5-2B, our framework raises HarmBench harmfulness from 8.81% to 85.53% with only a 0.85% mean capability drop, outperforming static baselines, while process ablations confirm closed-loop iteration surpasses open-loop editing and matched random controls. The same workflow weakens alignment on the masked-diffusion LLM LLaDA-8B-Instruct, compromises adversarial concept erasure on Stable Diffusion v1.4, and restores safety on weakened models without original weights or edit diffs, demonstrating effective bidirectional safety control with limited capability loss."
+    },
+    {
+      "versionedId": "2612.05497v1",
+      "directory": "2612.05497v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05497v1",
+      "title": "VeilGRPO: Observation-Masked GRPO for Robust Multi-Turn LLM Agents",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 17 of 285."
+      ],
+      "abstract": "Omission, truncation, and compression of historical tool results alter the decision basis of LLM agents in multi-turn interaction tasks, whereas GRPO training under full observation does not optimize for these conditions. We propose VeilGRPO, which samples full-context trajectories and, at the update stage, randomly masks input tool observations and excludes the immediately following response from the loss---without extra environment interaction. A gradient decomposition of the masked-view update explains the complementarity of observation masking and next-response filtering, and ablations confirm that only their combination is best or tied-best under every condition. On WebShop, ALFWorld, ScienceWorld, and DeepSearch multi-hop QA, VeilGRPO outperforms the baseline under full observation in most cases and substantially improves robustness under missing history: retaining only the latest tool observation, WebShop's 3-seed mean success rate rises from 4.60% to 43.87%; retaining only the latest interaction step, ALFWorld rises from 16.42% to 63.43%. The gains also generalize to perturbation unseen during training---summary compression and missing newly-arrived feedback. In all 40 conditions where the baseline drops $\\geq 10$ percentage points, VeilGRPO drops less."
+    },
+    {
+      "versionedId": "2612.05535v1",
+      "directory": "2612.05535v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05535v1",
+      "title": "Beyond Character Accuracy: Rewarding Complete Text in Infographic Image Generation",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 18 of 285."
+      ],
+      "abstract": "Reliable infographic generation requires each requested text item to be rendered exactly as specified, with the correct number of occurrences and no extra text. Yet high character-level scores can conceal failures to meet these requirements in individual images. We propose TextFulfill, a post-training reward that combines character-level accuracy, exact text-item completion with equal weight per item, and image-level text compliance. It prioritizes fully compliant outputs while providing graded feedback for partial progress. We also introduce InfoGraphBench, which comprises 200 paired Chinese-English functional-page scenarios. Its evaluation protocol measures character-level matching (NCM-F1), exact text-item completion (NSEM), and image-level text compliance (NIEC) separately. We combine TextFulfill with style and palette rewards to post-train SenseNova-U1.5, yielding InfoNet, which raises the image-level text compliance rate on InfoGraphBench from 31.25% to 37.50% for Chinese prompts and from 22.50% to 35.00% for English prompts. InfoNet also achieves leading or competitive results on every reported metric across seven public text-rendering benchmarks, supporting the approach's effectiveness in diverse text-rendering settings, including dense layouts and bilingual long text. Controlled reward comparisons and ablations demonstrate the benefit of explicitly rewarding image-level text compliance, and experiments on additional generation backbones support the transferability of TextFulfill."
+    },
+    {
+      "versionedId": "2612.05567v1",
+      "directory": "2612.05567v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05567v1",
+      "title": "Online Active Testing: Adaptive Importance Sampling for Unbiased Risk Estimation in Data Streams",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 19 of 285."
+      ],
+      "abstract": "We address the problem of evaluating machine learning models under a limited labelling budget in streaming environments, where data arrive sequentially. This setting is particularly critical for embedded and continuously deployed systems, such as autonomous driving or computer-aided diagnosis, where models must reliably assess their own performance online. We focus on a constrained online setting, where labelling decisions must be made immediately, and data cannot be stored. We introduce an online active testing (OAT) framework based on an adaptive importance sampling estimator that provides unbiased risk estimation for both regression and classification tasks. While importance sampling has been extensively studied in pool-based settings, we establish novel theoretical ground for the fully online setting, including deviation bounds and consistency guarantees. We derive an optimal sampling strategy in order to minimise the estimator's variance, which is driven by the expected second moment of the loss. This strategy is expressed for common loss functions, including mean squared error, mean absolute error, 0-1 loss, and log-loss, and analysed from a statistical perspective. We empirically demonstrate the effectiveness of OAT on synthetic benchmarks, deep learning tasks, and a real-world application involving the evaluation of machine learning models for molecular simulations, where data are generated sequentially and labels require expensive quantum chemistry computations, showing improved efficiency and reliable performance estimation under limited labelling budgets. In particular, on the real-world task, OAT requires only $\\sim$35% of labels to match the accuracy of a na{ï}ve uniform baseline, compared to $\\sim$20% for an oracle method that has access to the labels."
+    },
+    {
+      "versionedId": "2612.05687v1",
+      "directory": "2612.05687v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05687v1",
+      "title": "Search Pathology Diagnosis for Automated Discovery",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 20 of 285."
+      ],
+      "abstract": "Automated Discovery Systems (ADSes) search for solution artifacts that optimize a task-specific metric. They are usually compared on the score of their best artifact, which reveals little about pathologies in the search. Reading the search trace can motivate targeted fixes and explain whether a change helped. We therefore introduce the provenance hypergraph, a system-agnostic abstraction for ADS search traces. A node is a generated solution; a directed hyperedge points from a set of prior solutions to the new solution they could have influenced. On this hypergraph, we define detectors that locate and count two search pathologies: redundant rediscovery (RR), an exploration failure, and poorly grounded next steps (PGNS), an exploitation failure. We release five meta-evaluation datasets for grading detector implementations, and nanodiscover, an open re-implementation of TTT-Discover. On the Erdős minimum overlap problem, the detector readings helped us design a memory intervention that reaches the baseline's final score with 28% fewer solutions on the mean curve of three runs, and diagnose a second intervention that failed."
+    },
+    {
+      "versionedId": "2612.05769v1",
+      "directory": "2612.05769v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05769v1",
+      "title": "Agentic AI over Edge-Cloud Networks: Task-Centric Microservice Orchestration under Communication Constraints",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 21 of 285."
+      ],
+      "abstract": "Agentic artificial intelligence (AI) is reshaping intelligent services from single-step inference into multi-step workflows, where a high-level user intent is decomposed into a series of interdependent service requests. Since these requests differ in latency, computation, and tool-access requirements, edge--cloud cooperation is needed to combine low-latency edge execution for user interaction with cloud-side execution for stronger models and richer tools. However, as each request relies on the outputs and contextual information generated by previous requests, the amount of information to exchange grows throughout the workflow. As a result, orchestrating these dependent requests to edge--cloud interfaces may incur substantial communication overhead due to repeated transfer of accumulated workflow context. To address this challenge, we propose an edge--cloud cooperative microservice framework for agentic workflows. The framework maps interdependent service requests to heterogeneous edge and cloud microservices, while considering accumulated context transfer via cross-tier communication. Based on this framework, we formulate a reliability-oriented scheduling problem that maximizes end-to-end workflow success probability under latency and energy constraints. To solve it, we develop Agentic Reliability-aware Edge-cloud Scheduling (ARES), which optimizes a lower bound of workflow reliability and transforms the resulting formulation into a mixed-integer linear program(MILP) that can be solved to global optimality. Experiments show that ARES improves workflow reliability by at least 50\\% on average relative to the baseline methods in large-scale instances, while remaining close to exhaustive search."
+    },
+    {
+      "versionedId": "2612.05802v1",
+      "directory": "2612.05802v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05802v1",
+      "title": "Beyond Joint Angles: Exploring Structured Kinematic Representations for LLM-Based Motion Understanding",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 22 of 285."
+      ],
+      "abstract": "Effective human motion understanding with large language models (LLMs) requires representations that capture meaningful kinematic information in textual form. Existing Structured Motion Descriptions (SMD) primarily describe individual joint-angle changes and global movement, leaving open how multi-joint relationships and temporal organization contribute to motion understanding. Inspired by biomechanics, we investigate three complementary kinematic representations: inter-joint coordination, shared motion phases with regional activity, and proximal-distal chain relations. Under a common LoRA adaptation protocol using Qwen2.5-7B-Instruct, we evaluate eight representation configurations that vary information content, token budget, and record organization across 926 test questions covering 321 motions from BABEL-QA and HuMMan-QA. In an exploratory analysis of 230 body-part questions, all seven variants outperform the Compact SMD baseline. Joint Phases achieves the largest improvement, increasing accuracy from 66.09% to 75.22% (unadjusted 95% motion-cluster bootstrap CI for the difference: 4.37-14.09 percentage points), with gains on both datasets. Notably, 16 of the 21 net additional correct answers concern body-part involvement before or after a reference event. Action and direction accuracy show no consistent improvement across representations. These findings highlight the importance of aligning kinematic representation design with the semantic and temporal information requirements of motion understanding tasks."
+    },
+    {
+      "versionedId": "2612.05882v1",
+      "directory": "2612.05882v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.05882v1",
+      "title": "Who Stole My Gravity? Probing Frontier Models Beyond Conventional Play",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract mentions a limitation.",
+        "Outside the 10 places at rank 23 of 285."
+      ],
+      "abstract": "As frontier models become increasingly capable agents, how far can they adapt through interaction when task demands or world dynamics change? Existing benchmarks reveal both progress and limitations, but scores on familiar tasks alone do not distinguish strategy reuse from adaptation through interaction. To probe this distinction, we introduce CounterPlay, an interaction benchmark of 615 tasks across 108 video games. Its diagnostic subset pairs changes to mechanics, goals, and constraints within visually and operationally complex games. Here, matched comparisons connect performance changes to task conditions, available feedback, and response time, providing a basis for diagnosing failures. Among six frontier models, GPT-6 Astra leads overall, yet even the strongest models remain far below human performance in counterfactual adaptation, rapid reaction, and long-term memory. Yet these gaps conceal retained abilities: with prior context available, leading models follow early requirements despite intervening tasks. Moreover, slowdown, feedback-retaining retries, and exploration-refined code recover some initial failures. Together, these findings make capability boundaries testable under changing conditions, connecting failure diagnosis to concrete targets for improving interactive intelligence."
+    },
+    {
+      "versionedId": "2612.06015v1",
+      "directory": "2612.06015v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.06015v1",
+      "title": "CADAgentBench: Benchmarking LLM Agents on End-to-End Mechanical Engineering Workflows",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 24 of 285."
+      ],
+      "abstract": "Large language model (LLM) agents show strong promise for automating mechanical part development, from reading drawings and standards to computer-aided design and physics simulation. However, existing benchmarks remain fragmented, mostly testing single-turn shape generation without structural physics or relying on model-based judges. We introduce CADAgentBench, an agentic benchmark for end-to-end mechanical engineering workflows across closed-ended reconstruction and open-ended structural design optimization. Each task provides an interactive sandbox with 3D rendering and an in-loop solver, while an isolated rule-based verifier grades true-scale geometry and unseen load checks. We ground 200 public tasks in real industrial parts and published standards, perturbing dimensions to limit reliance on prior knowledge and verifying task solvability. We benchmark 11 frontier LLM agents, finding that the strongest achieves 75.0% overall and different model families lead two different tracks. Trajectory analysis further reveals that dense drawings remain hard despite 3D rendering, whereas design agents overfit in-loop checks and fail the final judge. These findings provide practical guidance for the broader research community."
+    },
+    {
+      "versionedId": "2612.06029v1",
+      "directory": "2612.06029v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.06029v1",
+      "title": "Multi-Hop Attention Graph Sampling for Masked Diffusion LLMs",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 25 of 285."
+      ],
+      "abstract": "Masked Diffusion LLMs can accelerate language generation through parallel decoding, but unmasking incompatible token combinations can degrade quality. Recent attention-based dependency-aware samplers construct a graph where the masked positions are nodes and the edges correspond to direct attention map weights. Though achieving impressive acceleration, these consider only direct or single-hop relations in the graph, disregarding multi-hop connectivity. We introduce GRID -- Graph Resistance Independent Decoding -- a training-free sampler that replaces the direct-edge coupling score with effective resistance, a parameter-free connectivity measure that aggregates both direct and indirect routes between masked positions. To analyze how samplers perform on complex multi-hop graph structures, we introduce Dep-Bench, a controlled benchmark with five datasets spanning four graph structures and known dependencies at varying depths. On Dep-Bench, GRID's advantage over direct-edge methods grows consistently with depth. On ParallelBench, a public benchmark focused on parallel decoding, GRID achieves up to 2x decoding-step speedup over the fastest competing sampler, for a given quality threshold of 95% of the category-level top-1 score. Finally, across 16 leading model and LLM reasoning benchmark combinations, GRID achieves 3-10x speedup over top-1 decoding and 7-11% improvement over the fastest competing sampler, at comparable accuracy. The combined results validate that multi-hop connectivity is a valuable and underutilized signal for dependency-aware parallel decoding."
+    },
+    {
+      "versionedId": "2612.06078v1",
+      "directory": "2612.06078v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.06078v1",
+      "title": "HealthOpsBench: Administrative Work in Outpatient Neurology",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 26 of 285."
+      ],
+      "abstract": "Agent benchmarks in healthcare have focused largely on clinical work, yet much of what lets a practice treat and bill its patients is administrative. We introduce HealthOpsBench, 40 administrative tasks from US outpatient neurology built from de-identified records of real practices: 6 prior authorizations by fax, 13 by payer portal, 12 claim decisions and 9 referral intakes. To finish a task, an agent must find and reconcile evidence across visit notes, administrative notes, scanned documents and billing history, then deliver the output the next person needs, such as a payer form ready for submission or a justified decision to file or hold a claim. Agents work through a file system, a FHIR-compatible server, and a simulated EHR and payer portal that they operate by computer use. Six frontier models each made three attempts on every task. Gemini 4 Neon had the highest combined completion rate (46.7%), followed by Claude Opus 5.5 (42.1%), but no model led everywhere: Neon was strongest at finding the evidence that matters, Opus at resolving conflicting records and GPT-6.2 Astra on the tasks that require computer use. In an ablation that replaces the EHR screens with API access to the same charts, the models weakest at computer use improved the most, but other failures remained and the best completion rate on these tasks reached 56%."
+    },
+    {
+      "versionedId": "2612.06134v1",
+      "directory": "2612.06134v1",
+      "arxivUrl": "https://arxiv.org/abs/2612.06134v1",
+      "title": "StageGate-RSI: Stage-Decoupled Attribution and Statistically Gated Recursive Self-Improvement for Agentic Vulnerability Discovery",
+      "score": 5,
+      "reasons": [
+        "+2: arXiv lists AI as the primary category.",
+        "+2: The abstract mentions a benchmark or baseline.",
+        "+1: The abstract reports a percentage.",
+        "Outside the 10 places at rank 27 of 285."
+      ],
+      "abstract": "Autonomous vulnerability discovery agents powered by large language models (LLMs) hold promise for auditing production codebases, yet enabling them to recursively self-improve (RSI) from their own execution trajectories faces three obstacles: (i) historical benchmark contamination that leaks ground-truth labels or inverts pre/post-fix polarity; (ii) a post-fix specificity collapse, where end-to-end agents achieve high pre-fix recall (74.84%-76.96%) but near-random post-fix specificity (39.22%-43.12%); and (iii) high-variance stochastic optimization, where a 14%-15% per-sample trajectory flip rate causes naive reflective evolution to overfit validation noise or trade recall for specificity. We introduce StageGate-RSI, a framework for evaluating and recursively self-improving such agents. First, we construct two zero-leakage paired benchmarks (PairVuln-Multi, 203 commit pairs; PairVuln-Single, 1,241 commit pairs) via a five-stage automated curation pipeline. Second, we decouple Stage-1 hypothesis generation from Stage-2 agentic verification using Teacher-Forced Hypothesis Cards. Third, we design a seven-slot RSI outer loop featuring four-quadrant contrastive pair reflection and a pre-registered multi-gate statistical defense protocol. Stage-decoupled attribution reveals that 56.9% of end-to-end post-fix false positives on PairVuln-Single stem from Stage-1 post-fix topic shift; pre-fix hypothesis forcing lifts post-fix specificity by 32.36 percentage points to 75.48% and paired accuracy by 14.25 points to 73.23%. Under location-only cards, about 70% of Stage-2 post-fix false alarms pivot to unrelated secondary code smells. Finally, our gated RSI outer loop neutralizes the Winner's Curse and threshold shifts, achieving a confirmed 2.26 percentage point search gain and a 1.83 point held-out validation gain (6.67 points specificity) via section-bounded base rubric evolution."
+    }
+  ]
+}

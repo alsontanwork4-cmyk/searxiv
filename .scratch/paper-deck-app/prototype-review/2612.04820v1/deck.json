@@ -1,0 +1,155 @@
+{
+  "summary": "MARPA combines hourly wearable activity, dietary records, and user context to suggest when physical activity might fit into someone’s routine, earning higher expert ratings than an aggregate-only baseline without testing whether users became more active.",
+  "readTimeSeconds": 150,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "MARPA · Wearables and multi-agent AI",
+      "headline": "When could exercise fit into your day?",
+      "heroStat": {
+        "value": "+34.7%",
+        "label": "Higher mean expert-rated report quality than the aggregate-only baseline"
+      },
+      "number": 1,
+      "originalTitle": "MARPA: A Multi-Agent Large Language Model Framework Grounding Personalised Physical Activity Recommendations in Temporal Wearable Data",
+      "authors": "Xiaotong Yu, Joshua Y. Kim, HaeJin Lee, Xumou Zhang, Corinne Caillaud, Kalina Yacef",
+      "date": "2026-12-03"
+    },
+    {
+      "type": "figure",
+      "heading": "How MARPA routes requests",
+      "caption": "The framework screens a user profile before routing the request to specialist agents.",
+      "figureReference": "Figure 1",
+      "image": "figure.png",
+      "aspectRatio": 1.7838060008220304,
+      "source": {
+        "type": "paper",
+        "licence": "http://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Xiaotong Yu, Joshua Y. Kim, HaeJin Lee, Xumou Zhang, Corinne Caillaud, Kalina Yacef, MARPA: A Multi-Agent Large Language Model Framework Grounding Personalised Physical Activity Recommendations in Temporal Wearable Data, Figure 1. https://arxiv.org/abs/2612.04820v1"
+      },
+      "number": 2
+    },
+    {
+      "type": "contrast",
+      "heading": "Daily averages hide timing",
+      "before": {
+        "label": "Aggregate metrics",
+        "text": "Average daily activity tells you how much someone moves, but can hide a gap between quieter weekdays and more active weekends."
+      },
+      "after": {
+        "label": "Hourly patterns and user context",
+        "text": "Hourly records show when someone has been active. Goals, preferences, and constraints help the system judge whether a similar time might work for another session."
+      },
+      "takeaway": "An hour that stands out in the wearable record is a candidate, not proof that the person is free.",
+      "number": 3
+    },
+    {
+      "type": "steps",
+      "heading": "From wearable data to a plan",
+      "steps": [
+        {
+          "title": "Screen first",
+          "body": "Before calling any language model, a rule-based gate checks pre-exercise answers. A flagged response triggers a referral instead of an activity plan."
+        },
+        {
+          "title": "Summarise context and diet",
+          "body": "Parallel agents interpret goals, preferences, and constraints. A diet agent then reviews reported food-group frequencies without inferring portion sizes or nutrient totals."
+        },
+        {
+          "title": "Check candidate times",
+          "body": "HealthCAT, a time-series Transformer, highlights hours that influenced its body-composition classification. An evaluator checks those hours against observed activity and available context, then accepts, qualifies, or rejects them."
+        },
+        {
+          "title": "Write and review",
+          "body": "A synthesis agent describes activity patterns and proposes what to do, when, how often, and for how long. A final evaluator checks safety and quality and can request one rewrite."
+        }
+      ],
+      "number": 4
+    },
+    {
+      "type": "results_table",
+      "heading": "How experts scored the reports",
+      "columns": [
+        {
+          "label": "Mean quality score (out of 5)",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "A · Aggregate-only baseline",
+          "values": [
+            "3.20"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "B · A + temporal analysis",
+          "values": [
+            "3.56"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "C · B + dietary analysis",
+          "values": [
+            "3.41"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "D · B + user context",
+          "values": [
+            "4.03"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "E · Full MARPA",
+          "values": [
+            "4.31"
+          ],
+          "proposed": true
+        }
+      ],
+      "footnote": "Twenty experts each scored five GPT-generated reports for one profile, in random order without configuration labels. The primary score averaged 17 rubric items and excluded diet interpretation. Holm-adjusted paired sign tests: B vs. A, p = .047; E vs. A, p < .001. Adding the diet agent improved diet interpretation, but neither comparison that isolated its addition showed a significant overall gain.",
+      "number": 5
+    },
+    {
+      "type": "limitations",
+      "heading": "Better reports, untested outcomes",
+      "caveats": [
+        {
+          "title": "No behaviour test",
+          "detail": "Experts rated reports, not whether adolescents understood, followed, or benefited from them. The full reports were longer and had a higher reading-grade estimate; length was not controlled."
+        },
+        {
+          "title": "Partly simulated profiles",
+          "detail": "Wearable and diet records came from an adolescent cohort, but goals, constraints, and screening answers were simulated. The gate used an adult screening tool, so routing flagged test cases does not establish safety for adolescents."
+        },
+        {
+          "title": "Small, sensitive comparisons",
+          "detail": "One expert rated each profile, so agreement between experts could not be estimated. The temporal-only gain was sensitive to which profiles were included, and the separate comparison of GPT, Claude, and Gemini used only three profiles."
+        }
+      ],
+      "number": 6
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "Hourly wearable data helped reports say when to be active; user context helped make those suggestions fit a routine.",
+        "The full system earned the highest mean quality score, but adding more information also made reports harder to read.",
+        "The next test is whether real users can act on these suggestions and become more active."
+      ],
+      "number": 7,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.04820v1",
+        "arxiv": "https://arxiv.org/abs/2612.04820v1"
+      },
+      "bibtex": "@misc{arxiv:2612.04820,\n  title = {MARPA: A Multi-Agent Large Language Model Framework Grounding Personalised Physical Activity Recommendations in Temporal Wearable Data},\n  author = {Xiaotong Yu and Joshua Y. Kim and HaeJin Lee and Xumou Zhang and Corinne Caillaud and Kalina Yacef},\n  year = {2026},\n  eprint = {2612.04820v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.04820v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.04820",
+  "paperVersion": 1
+}

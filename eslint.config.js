@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
+import { URL } from "node:url";
 import eslint from "@eslint/js";
 import css from "@eslint/css";
 import { defineConfig } from "eslint/config";
 
-const shellStyles = readFileSync(new globalThis.URL("./web/public/shell.css", import.meta.url), "utf8").trimEnd() + "\n";
-const shellLines = shellStyles.split("\n").length - 1;
+// ESLint validates CSS variables file by file. Supply the shell's shared tokens
+// when linting a screen stylesheet so cross-file references are validated too.
+const shell = readFileSync(new URL("./web/public/shell.css", import.meta.url), "utf8");
+const sharedTokens = shell.match(/^:root \{\n[^}]*^\}/m)?.[0];
+if (!sharedTokens) throw new Error("Expected the shared tokens in shell.css");
+const tokenLines = sharedTokens.split("\n").length;
 
 export default defineConfig([
   { ignores: ["**/.wrangler/"] },
@@ -16,18 +21,18 @@ export default defineConfig([
     extends: ["css/recommended"],
   },
   {
-    files: ["web/public/{cover,feed}.css"],
-    // Resolve shared custom properties when linting separate reader stylesheets.
+    files: ["web/public/**/*.css"],
+    ignores: ["web/public/shell.css"],
     processor: {
-      preprocess(text) {
-        return [shellStyles + text];
+      preprocess(source) {
+        return [`${sharedTokens}\n${source}`];
       },
       postprocess([messages]) {
-        return messages.map((message) => message.line > shellLines ? {
+        return messages.map(({ line, endLine, ...message }) => ({
           ...message,
-          line: message.line - shellLines,
-          endLine: message.endLine === undefined ? undefined : message.endLine - shellLines,
-        } : message);
+          line: Math.max(1, line - tokenLines),
+          endLine: endLine ? Math.max(1, endLine - tokenLines) : undefined,
+        }));
       },
     },
   },

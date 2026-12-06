@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>Long-term agent memory</p>
+<h1 id="slide-1">LongMemOS remembers without asking an LLM what to keep</h1>
+<p>LongMemOS stores agent history verbatim without calling a model at write time, but benchmarks of the full retrieval-and-answer pipeline show a sharp gap between resolving single-hop and multi-hop conflicts.</p>
+<p>0 LLM or learned embedding calls per write</p>
+<p><cite>LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents</cite><br>
+Yi Wang · <time datetime="2026-12-03">2026-12-03</time></p>
+<p><a href="https://arxiv.org/abs/2612.04831v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.04831v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>Long-horizon enterprise AI agents must preserve evolving facts, implicit preferences, and policy revisions across extended multi-session histories. Existing agent memory pipelines often invoke LLMs and dense embeddings at write time to extract facts or rewrite summaries, adding per-turn inference costs, endpoint coupling, and provenance loss. We present LongMemOS, a single-executable Rust deterministic memory operating system with a zero-LLM, zero-learned-embedding write path. Incoming turns are persisted offline in an encrypted, append-only local store split at 32 KiB UTF-8 boundaries, with server-assigned monotonic sequence numbers, SHA-256 verification, and an embedded lightweight graph index. Conflict tracking and multi-path retrieval are decoupled from writes via explicit supersedes chains and optional asynchronous consolidation. Using one frozen binary (SHA-256: 6fe5dc92...), we evaluate five public benchmarks across six sets (10,957 evaluations): 95.40% on LongMemEval-S (477/500), 92.40% on LongMemEval-M (462/500), 92.86% on LoCoMo Cat 1-4 (Cat 5: 65.02%), 71.22% pass on BEAM 1M/10M subsets (641/900; mean 65.24%), 75.92% mean (80.36% pass, 65.42% &gt;= 0.9) on PersonaMem-v2 128k (5,000 items), and 75.92% micro-avg (66.96% four-cap pooled; 64.75% paper-grouped R@10; 63.64% R@5; 91.00% CR-SH; 10.00% CR-MH) on MemoryAgentBench (2,071 items). Frozen 6fe5dc92 reports 167 ms cold start, ~75 MB typical RSS, and ~195 MB peak on BEAM-10M (USD 0 write-time model fee); separate v2.1 tests measure 40.3 ms (Linux/WSL2) and 59.3 ms (Windows) cold starts. We release the 10,957-record sanitized audit kit, offline verifier, UAMP v0.2.0 spec, and failure diagnostics.</p></details>
+</header>
+<section><h2 id="slide-2">How LongMemOS stores and retrieves information</h2><figure><img src="figure.svg" alt="Figure 1"><figcaption>The figure shows how local ingestion, retrieval and management use separate paths.<p>From the paper · Yi Wang, LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents, Figure 1. https://arxiv.org/abs/2612.04831v1 · <a href="http://creativecommons.org/licenses/by/4.0/">Licence</a></p></figcaption></figure></section><section><h2 id="slide-3">Store the turn, not a summary</h2><h3>Model-assisted ingestion</h3><p>Some memory systems extract facts or rewrite summaries as turns arrive. That adds model dependencies to ingestion, and repeated rewriting can lose exact wording or exceptions.</p><h3>LongMemOS</h3><p>A single Rust executable appends the original text to an encrypted local ledger. Retrieval and version resolution happen separately, and optional consolidation runs off the write path.</p><p>Zero write-time model fees do not mean zero system cost: the benchmarks still use an LLM to answer questions.</p></section><section><h2 id="slide-4">From turn to evidence</h2><ol><li><strong>Append</strong><p>Assign a server-side sequence number and store the original bytes, splitting large turns at UTF-8 character boundaries into chunks of up to 32 KiB.</p></li><li><strong>Filter and rank</strong><p>Apply access and snapshot filters before scoring candidates using lexical matches, graph anchors, cross-language concept matches, and temporal signals.</p></li><li><strong>Resolve revisions</strong><p>Follow explicit supersedes links to distinguish active records from older versions without deleting the history.</p></li><li><strong>Answer and verify</strong><p>In the benchmarks, an LLM reader answers from the selected evidence. Separately, stored byte spans can be checked against an independently retained SHA-256 digest.</p></li></ol></section><section><h2 id="slide-5">What the frozen system scored</h2><div class="table" role="region" aria-labelledby="slide-5" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">Evaluations</th><th scope="col">Reported result (higher is better)</th></tr></thead><tbody><tr><th scope="row">LongMemEval-S (proposed)</th><td>500</td><td>95.40% accuracy</td></tr><tr><th scope="row">LongMemEval-M (proposed)</th><td>500</td><td>92.40% accuracy</td></tr><tr><th scope="row">LoCoMo (proposed)</th><td>1,986</td><td>86.61% overall; 65.02% on adversarial questions</td></tr><tr><th scope="row">BEAM 1M and 10M subsets (proposed)</th><td>900</td><td>71.22% pass; 65.24% mean rubric score</td></tr><tr><th scope="row">PersonaMem-v2 128k (proposed)</th><td>5,000</td><td>75.92% mean open-ended score</td></tr><tr><th scope="row">MemoryAgentBench (proposed)</th><td>2,071</td><td>75.92% micro-average; 64.75% with paper-style subtask grouping at R@10</td></tr></tbody></table></div><p>One frozen engine covered 10,957 evaluations, with the same 500 question IDs reused across LongMemEval-S and M. These are end-to-end scores using benchmark-specific metrics, not retrieval-only measurements or matched comparisons with other systems.</p></section><section><h2 id="slide-6">Finding evidence is not enough</h2><ul><li><strong>Multi-hop conflicts</strong><p>MemoryAgentBench scored 91/100 on single-hop conflicts but 10/100 on multi-hop conflicts. The diagnostics did not isolate how much of the gap came from retrieval, version tracking, or answer synthesis.</p></li><li><strong>Reader dependence</strong><p>For 155 of 156 failed adversarial LoCoMo questions, the reader already had all annotated gold turns. In a separate paired test holding retrieval inputs fixed, switching readers changed the mean score on a 25-item long-range understanding slice by 8.16 percentage points.</p></li><li><strong>Audit scope</strong><p>The sanitized public kit lets readers recompute scores from published judgments, but not replay the original prompts. External systems were not rerun under a shared protocol.</p></li></ul></section><section><h2 id="slide-7">Takeaways</h2><ul><li>Model-free writes preserve exact source text and remove model endpoint dependencies from ingestion.</li><li>Explicit version links preserve old records, but combining several revisions into the right answer remains a weak spot.</li><li>Evaluate the memory engine and the answer reader separately: a correct retrieved passage does not guarantee a correct answer.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.04831,
+  title = {LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents},
+  author = {Yi Wang},
+  year = {2026},
+  eprint = {2612.04831v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.04831v1}
+}</pre></details></section>
+</main>
+</body>
+</html>

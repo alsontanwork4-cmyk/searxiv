@@ -1,0 +1,143 @@
+{
+  "summary": "Copanion combines experiment-guided search, structured evidence records, and human steering; in the paper’s tests, it earned higher automated review scores and made supporting artifacts easier to find.",
+  "readTimeSeconds": 125,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "Autonomous research",
+      "headline": "Copanion runs experiments and leaves an evidence trail",
+      "heroStat": {
+        "value": "51.7% fewer",
+        "label": "file reads per audited claim than Codex"
+      },
+      "number": 1,
+      "originalTitle": "Copanion: Towards a Trustworthy Autonomous Research Agent",
+      "authors": "Xiaohe Bo, Ruifeng Hu, Jianxun Lian, Haotian Li, Ji Zhu, Hao Liao, Xu Chen",
+      "date": "2026-12-03"
+    },
+    {
+      "type": "figure",
+      "heading": "Method diagram",
+      "caption": "Illustration, not from the paper. The steps are explained below.",
+      "figureReference": "Method diagram based on the paper text",
+      "image": "illustration.svg",
+      "aspectRatio": 0.7142857142857143,
+      "source": {
+        "type": "illustration"
+      },
+      "number": 2
+    },
+    {
+      "type": "steps",
+      "heading": "How Copanion improves a method",
+      "steps": [
+        {
+          "title": "Shortlist candidates",
+          "body": "Keep a tree of evaluated methods. Use Pareto ranking to favor strong trade-offs across metrics, while retaining candidates in less crowded parts of the objective space."
+        },
+        {
+          "title": "Choose a branch",
+          "body": "Recommend a parent by balancing past successes against how little a branch has been explored. Retrieve lessons from that branch and search for relevant findings elsewhere in the tree."
+        },
+        {
+          "title": "Test and learn",
+          "body": "Adapt an earlier method or start a new branch. Evaluate the result, reward new trade-offs on the Pareto frontier, and save lessons for the next iteration."
+        },
+        {
+          "title": "Register the evidence",
+          "body": "Link reported metrics to artifacts such as saved predictions, scoring code, and checkpoints. Before the workflow advances, validators check required fields and whether linked files are accessible."
+        }
+      ],
+      "number": 3
+    },
+    {
+      "type": "contrast",
+      "heading": "What steering changed",
+      "before": {
+        "label": "Without feedback",
+        "text": "In one case, the agent drifted from designing adaptive codebooks for vector compression to reranking search results with fixed codebooks."
+      },
+      "after": {
+        "label": "With feedback",
+        "text": "A natural-language correction sent the agent back to adaptive codebook design. Interactive reports give researchers a place to inspect evidence, ask follow-up questions, and redirect the run."
+      },
+      "takeaway": "The agent can also ask for input at milestones, so researchers need not monitor every experiment.",
+      "number": 4
+    },
+    {
+      "type": "results_table",
+      "heading": "What the benchmarks measured",
+      "columns": [
+        {
+          "label": "Paper review overall (out of 6)",
+          "direction": "up"
+        },
+        {
+          "label": "GPQA accuracy",
+          "direction": "up"
+        },
+        {
+          "label": "File reads per claim",
+          "direction": "down"
+        }
+      ],
+      "rows": [
+        {
+          "method": "Codex",
+          "values": [
+            "3.04",
+            "40%",
+            "5.28"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Copanion",
+          "values": [
+            "3.36",
+            "50%",
+            "2.55"
+          ],
+          "proposed": true
+        }
+      ],
+      "footnote": "ScholarPeer scored papers from five Scientist-Bench tasks; the strongest review baseline was AI-Scientist-v2 at 3.14. GPQA accuracy was measured on 50 questions after 70 hours of post-training research. Separate Codex audit sessions counted file reads for 75 sampled claims per system. The benchmark runs had no human steering.",
+      "number": 5
+    },
+    {
+      "type": "limitations",
+      "heading": "What the tests don’t establish",
+      "caveats": [
+        {
+          "title": "Files are not reruns",
+          "detail": "Validators check structure and accessibility. The audit went further by checking artifact coverage and correspondence to claims, but did not establish successful end-to-end reproduction."
+        },
+        {
+          "title": "Scores have a narrow scope",
+          "detail": "The paper-review gain comes from an automated reviewer on five selected ML research tasks. The 50 GPQA questions also supplied feedback during optimization, so the reported accuracy is not a fresh test of generalization."
+        },
+        {
+          "title": "Steering evidence is illustrative",
+          "detail": "Two cases show how feedback redirected the agent, not how often steering helps or how much researcher time it saves. Time budgets were soft, and some runs overran."
+        }
+      ],
+      "number": 6
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "Copanion searches across competing objectives and reuses lessons from earlier experiments, including failed ones.",
+        "Structured evidence records reduced the work of locating support for a claim; judging whether that support is sufficient remains a separate step."
+      ],
+      "number": 7,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.04936v1",
+        "arxiv": "https://arxiv.org/abs/2612.04936v1"
+      },
+      "bibtex": "@misc{arxiv:2612.04936,\n  title = {Copanion: Towards a Trustworthy Autonomous Research Agent},\n  author = {Xiaohe Bo and Ruifeng Hu and Jianxun Lian and Haotian Li and Ji Zhu and Hao Liao and Xu Chen},\n  year = {2026},\n  eprint = {2612.04936v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.04936v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.04936",
+  "paperVersion": 1
+}

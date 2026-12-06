@@ -105,7 +105,7 @@ test("a reader can reopen a recent deck from the offline home page and zoom its 
 
     const reloaded = await page.reload();
     assert.ok(reloaded?.fromServiceWorker());
-    await expect(page.getByText("Slide 1 of 8")).toBeVisible();
+    await expect(page.getByText("Slide 1 of 8", { exact: true })).toBeVisible();
   });
 });
 
@@ -164,7 +164,7 @@ test("liking from an open paper page explains the connection loss and can be ret
     await expect(like).toBeVisible();
     await page.context().setOffline(true);
     await like.click();
-    await expect(page.getByRole("alert").getByText("You're offline. Reconnect to continue.")).toBeVisible();
+    await expect(page.getByRole("alert").getByText("Could not update your like. Check your connection.")).toBeVisible();
     await expect(like).toBeVisible();
     await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
 

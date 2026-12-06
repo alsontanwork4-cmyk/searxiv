@@ -5,6 +5,11 @@ import { submitGuestWrite } from "./write-feedback.js";
 
 const likesPath = "/api/reactions/likes";
 const tapDelay = 350;
+const retryToast = document.querySelector("[data-like-retry-toast]");
+const retryAlert = retryToast?.querySelector("[role=alert]");
+/** @type {(() => Promise<void>) | undefined} */
+let retryLike;
+retryToast?.querySelector("button")?.addEventListener("click", () => { void retryLike?.(); });
 
 /** @param {PointerEvent} first @param {PointerEvent} second */
 function tapsAreClose(first, second) {
@@ -74,25 +79,41 @@ function enableLikes(controls, initialState) {
     if (count.textContent !== label) count.textContent = label;
   };
 
-  button.addEventListener("click", async () => {
+  const toggleLike = async () => {
     if (pending) return;
+    if (retryLike === toggleLike) {
+      if (retryToast?.contains(document.activeElement)) button.focus({ preventScroll: true });
+      retryToast?.setAttribute("hidden", "");
+      retryLike = undefined;
+    }
     pending = true;
     button.setAttribute("aria-disabled", "true");
     const liked = !state.liked;
     render({ ...state, liked, count: state.count + (liked ? 1 : -1) });
 
+    const failure = "Could not update your like. Try again.";
     const confirmed = await submitGuestWrite(
       `${likesPath}/${encodeURIComponent(state.arxivId)}`,
       { method: liked ? "PUT" : "DELETE" },
       feedback,
-      "Could not update your like. Try again.",
+      failure,
       /** @returns {Promise<LikeState>} */ (response) => response.json(),
     );
     state = confirmed ?? state;
     render(state);
     pending = false;
     button.removeAttribute("aria-disabled");
-  });
+    if (retryToast && retryAlert && (feedback.textContent === offlineMessage || feedback.textContent === failure)) {
+      retryLike = toggleLike;
+      retryToast.removeAttribute("hidden");
+      retryAlert.textContent = feedback.textContent === offlineMessage
+        ? "Could not update your like. Check your connection."
+        : failure;
+      feedback.textContent = "";
+    }
+  };
+
+  button.addEventListener("click", () => { void toggleLike(); });
 
   render(state);
   feedback.textContent = "";

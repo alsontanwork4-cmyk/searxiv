@@ -1,12 +1,12 @@
 import { html } from "hono/html";
+import { renderCardOptions } from "./card-options.js";
 import { paperPath } from "./catalogue.js";
-import { renderDeck, renderPaperLinks } from "./deck.js";
+import { renderDeck } from "./deck.js";
 import { shellIcon } from "./reader-shell.js";
 
 /** @typedef {ReturnType<typeof html>} Markup */
 /** @typedef {import("./catalogue.js").PublishedCard} PublishedCard */
 
-const moreIcon = shellIcon(html`<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4" />`);
 const likeIcon = shellIcon(html`<path d="M12 20S4 15 4 9.6a4.2 4.2 0 0 1 8-1.7 4.2 4.2 0 0 1 8 1.7C20 15 12 20 12 20Z"/>`);
 const commentIcon = shellIcon(html`<path d="M6 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>`);
 const shareIcon = shellIcon(html`<path d="M12 15V3m-4 4 4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>`);
@@ -16,17 +16,16 @@ const saveIcon = shellIcon(html`<path d="M6.5 4h11v16.4l-5.5-4.1-5.5 4.1z"/>`);
 export function renderCard(paper, flowHref, actions) {
   const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content));
   const first = deck.slides[0];
-  const last = deck.slides.at(-1);
+  const outro = deck.slides.at(-1);
   const cover = first.type === "cover" ? first : undefined;
-  const links = last?.type === "outro" ? last.links : undefined;
+  const links = outro?.type === "outro" ? outro.links : undefined;
   const topic = paper.primaryTopic ?? "AI";
   const readTime = deck.readTimeSeconds < 60
     ? `${deck.readTimeSeconds} sec` : `${Math.ceil(deck.readTimeSeconds / 60)} min`;
   const href = paperPath(paper.arxivId);
   const commentsHref = `${href}#comments`;
 
-  /** @param {Markup} flowLink @param {Markup} arxivLink */
-  const header = (flowLink, arxivLink) => html`
+  const header = html`
     <header class="feed-post-header">
       <div class="feed-byline">
         <div class="feed-publisher">
@@ -35,16 +34,7 @@ export function renderCard(paper, flowHref, actions) {
         </div>
         <p>${cover?.authors ? `${cover.authors} in ${topic}` : topic}</p>
       </div>
-      <details class="feed-disclosure">
-        <summary class="feed-icon-button" aria-label="More options">${moreIcon}</summary>
-        <div class="feed-disclosure-panel feed-more">
-          ${flowLink}
-          <a href="${href}">Open paper</a>
-          ${links ? renderPaperLinks({ pdf: links.pdf, arxiv: links.arxiv }) : ""}
-          ${arxivLink}
-          ${actions}
-        </div>
-      </details>
+      ${renderCardOptions(paper, outro, actions, { paperHref: href, flowHref })}
     </header>
   `;
 
@@ -75,7 +65,7 @@ export function renderCard(paper, flowHref, actions) {
 
   return html`
     <article aria-label="${paper.title}">
-      ${renderDeck(paper, deck, { flowHref, paperHref: href, post: { header, footer, likeIcon, shareIcon } })}
+      ${renderDeck(paper, deck, { paperHref: href, post: { header, footer, likeIcon, shareIcon } })}
     </article>
   `;
 }

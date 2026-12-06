@@ -160,8 +160,9 @@ test("unknown or unpublished papers and invalid slide addresses return the not-f
     assert.equal(response.status, 404, path);
     assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/, path);
     const document = await response.text();
-    assert.match(document, /<h1>Page not found<\/h1>/, path);
-    assert.match(document, /<a href="\/">Back to the feed<\/a>/, path);
+    assert.match(document, /<h1[^>]*>There is no deck at this address<\/h1>/, path);
+    assert.match(document, /<a[^>]* href="\/">Go to the feed<\/a>/, path);
+    assert.ok(document.includes(`Nothing is published at ${path}.`), path);
     assert.ok(!document.includes("An unpublished paper"), path);
   }
 });

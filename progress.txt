@@ -901,6 +901,27 @@ when it is available through the Worker assets binding.
   all 179 tests. Issue 05 is already in `done/`. The orchestrator stages and
   commits the merge.
 
+## 59 Sheets, toasts and quiet states (decision 9, parent 13)
+
+- `web/reader-sheets.js` and its public CSS and JS give More, Share, Comments and Sort and filter
+  one native dialog pattern. The close control, Escape, focus containment and focus return work
+  across mobile bottom sheets and centred desktop dialogs. Feed comment links keep their paper
+  address and `#comments` fragment.
+- `web/card-options.js` and `web/feed-filters.js` use the existing Feed actions and query parameters.
+  `web/deck.js` and `web/public/share.js` share the selected slide with the clipboard or the device.
+  `web/comments.js` and its public assets render the thread and composer in the sheet and update
+  its count after a write. Non-script Feed forms and paper comment threads still render.
+- `web/quiet-states.js` and its stylesheet provide the dark Undo and Try again toasts, the grey
+  offline status band and the real 404 page. Try again retries the same idempotent like action.
+  The offline worker caches the shared styles and scripts for recent decks.
+- The shared tokens live in `web/public/shell.css`. The ESLint CSS processor supplies those tokens
+  to screen styles during validation so unknown references still fail. Phone controls use 44 px
+  targets and the phone 404 uses the 30 px page title from `DESIGN.md`.
+- `web/test/sheets-and-states.test.js` exercises the local Worker and Chromium. Existing browser
+  tests follow the new controls and keep checking their previous behaviour. The 28 app screenshots
+  in `.ralph-shots/` were checked at 390×844 and 1440×900 in both themes against the phone drawings
+  and Components. The app uses its current Feed and seeded paper behind the sheets. Flagging,
+  reporting and downloads are tracked by issues 40, 41 and 61.
 ## 51 Figure-first cover (decision 9, parent 13)
 
 - `contract/deck.schema.json` requires a cover figure with an image, positive aspect ratio and
@@ -987,6 +1008,38 @@ when it is available through the Worker assets binding.
   interval without waiting. Run `make lint`, `make typecheck`, and `make test`.
   Issue 07 is in `done/`.
 
+## 59 Sheets, toasts and quiet states merge with main
+
+- `web/comments.js` imports the shared sheet and icons alongside main's usage
+  counter. The Comments sheet still updates after a post, and the accepted
+  comment and its count are written in the same D1 batch.
+- The focused Comments, Share, sheets and states, and usage figures suites
+  passed all 23 tests against the local Worker and headless Chromium shell.
+- Recaptured and compared all 28 screenshots in `.ralph-shots/` at 390×844
+  and 1440×900 in light and dark.
+- `make lint`, `make typecheck`, and `make test` passed. The full suite ran
+  37 Python tests and 178 Node tests. Issue 59 is already in `done/`. The
+  orchestrator stages and commits the merge.
+## 09 Owner prototype review preparation (deck writer acceptance)
+
+- `make prototype-review` replays the recorded 4 December listing and runs
+  the ten selected versions through the shared arXiv client, deck writer,
+  figure handler, contract checker and number verifier. It records each
+  step's seconds and token use. It reports per-paper failures and reuses
+  completed decks. The local request count caps retries at fourteen requests.
+- The [offline review index](.scratch/paper-deck-app/prototype-review/index.html)
+  and [review form](.scratch/paper-deck-app/prototype-review/review.md) are
+  linked from issue 09. Both contract checkers accepted all ten live decks.
+  There are 50 flagged numbers, five credited arXiv HTML figures, five
+  original illustrations and 17 unselected papers tied at the cutoff.
+  Chromium opened the index, all ten decks and their figures offline at
+  390 px. The PDFs are ignored by Git and can be restored by the target.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The live `make prototype-review` run made ten generation requests.
+  The repeat run reused all ten decks and made zero generation requests.
+  The personal subscription has no configured per-token dollar rate.
+- The owner or trusted reviewer now records errors and review time for
+  each deck, makes the four decisions and updates the spec's open items.
 ## 51 Figure-first cover merge gate (decision 9)
 
 - The extra evidence entry was `zero` at `/slides/0/figure/alt`. The same
@@ -1047,3 +1100,74 @@ when it is available through the Worker assets binding.
   Issue 59 covers the sheets.
 - `make setup`, `make lint`, `make typecheck` and `make test` passed.
   The full test run covered 38 Python tests and 189 Node tests.
+## 36 Account deletion (story 63)
+
+- Signed-in Settings offers a keyboard-accessible confirmation dialog using
+  `web/account-deletion.js` and its assets in `web/public/`. `DELETE /api/me`
+  requires same-origin request signals and a confirmation bound to the live
+  session. Successful deletion clears the browser's session, guest and theme
+  cookies, then Settings creates a fresh guest.
+- Apply `web/migrations/0036_account_deletion.sql` before deploying the Worker.
+  The account row, all sessions, likes, history, settings, topic choices,
+  hidden papers and write limits are removed in one statement through the
+  trigger and foreign-key cascades. It empties comments and detaches their
+  author while preserving discussion links. Existing usage totals and rotating
+  salted usage fingerprints contain no account or guest references.
+- `web/test/account-deletion.test.js` owns the account reference inventory.
+  Its schema check inspects all migrations for foreign keys to the account or
+  guest and for account or guest ID columns. At merge, register issue 32's
+  saved papers and collections and ensure dependent collection rows cascade.
+  Do the same for issue 40's slide flags when that migration lands. Any other
+  account reference needs a deletion policy or an explicit exemption with a
+  reason.
+- HTTP and headless Chromium tests cover cancellation, confirmation, forged
+  requests, removed activity, deleted comments and session revocation.
+  A populated local D1 upgrade preserved the existing discussion and likes
+  over HTTP. Run `make lint`, `make typecheck` and `make test`. Issue 36 is in
+  `done/`.
+## 59 Sheets, toasts and quiet states merge with the figure-first cover
+
+- `web/catalogue.js` keeps the More sheet and links to the paper from the
+  Feed card heading. `web/deck.js` renders the credited cover and the Share
+  sheet together. Recent decks cache the cover and sheet assets.
+- `web/reader-shell.js` renders the account-aware shortcuts and Save paper
+  dialogs alongside the retry toast. `eslint.config.js` uses the shared
+  shell tokens to validate the cover and the overlay styles.
+- All 39 focused HTTP and headless Chromium tests passed against local D1.
+  Compared 28 overlay and quiet-state screenshots and four cover captures
+  at 390×844 and 1440×900 in both themes. `.ralph-shots/` uses the current
+  Feed and seeded deck. The offline capture shows the grey band and the
+  failed-like retry. The phone 404 follows the 30 px page title and tap
+  targets follow the 44 px minimum in `DESIGN.md`.
+- `make lint`, `make typecheck`, and `make test` passed. The full suite
+  covered 38 Python tests and 191 Node tests.
+- Issue 59 is already in `done/`. The orchestrator stages the resolved files
+  and commits the merge.
+
+## 54 Feed post in the look merge with main
+
+- `web/feed-card.js`, `web/card-options.js` and `web/deck.js` keep the post
+  header, action row and caption and use the shared More and Share sheets.
+  The More sheet keeps the paper and arXiv links, the current-slide Flow link,
+  BibTeX, hide and mute. A disclosure keeps those links and forms reachable
+  without JavaScript. Both Feed comment links lead to the paper's Comments
+  sheet.
+- `web/feed.js` and `web/feed-filters.js` keep the filter at the end of the
+  tabs and submit the addressable choices from the shared sheet. The active
+  filter dot has an accessible description. The anonymous feed uses a new
+  cache key for the merged card HTML.
+- `web/public/feed.css` scopes icon styles to the action row so the Share
+  sheet uses the shared row dimensions. The phone offline band starts below
+  the top bar. `eslint.config.js` checks feed, cover and overlay CSS using
+  the shared tokens.
+- The browser tests exercise the merged sheet triggers, the filter's keyboard
+  focus, Share's current slide and the existing no-JavaScript and paging paths.
+  Compared the four captures in `.ralph-shots/` with Main, PhoneDark, DeskFeed
+  and DeskDark at 390×844 and 1440×900. They use the seeded cache deck and the
+  12 px Code tag from `DESIGN.md`. The session strip, panel and board numbers
+  are covered by issue 55.
+- Issue 54 is already in `done/`. The orchestrator stages the resolved files
+  and commits the merge.
+- `make lint`, `make typecheck` and `make test` passed with 47 Python tests
+  and 200 Node tests. A separate headless Chromium check copied BibTeX and
+  muted a topic from the More sheet.

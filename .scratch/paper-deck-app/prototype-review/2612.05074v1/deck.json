@@ -1,0 +1,164 @@
+{
+  "summary": "TraceWitness audits reconstructed chains of thought against a specific agent run, showing that an account can resemble the original reasoning while recovering few of its annotated steps.",
+  "readTimeSeconds": 135,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "TraceWitness · Auditing agent reasoning",
+      "headline": "A plausible explanation can describe the wrong run",
+      "heroStat": {
+        "value": "16.21%",
+        "label": "Annotated steps recovered by Trace Inversion on DeepSeek Web-Bench, despite 71.75/100 semantic similarity"
+      },
+      "number": 1,
+      "originalTitle": "TraceWitness: Evidence-Grounded Evaluation of Chain-of-Thought Reconstructions",
+      "authors": "Qi Wang, Han Zheng, Chengcheng Wan, YuYang Zhao",
+      "date": "2026-12-03"
+    },
+    {
+      "type": "figure",
+      "heading": "Method diagram",
+      "caption": "Illustration, not from the paper. The steps are explained below.",
+      "figureReference": "Method diagram based on the paper text",
+      "image": "illustration.svg",
+      "aspectRatio": 0.6521739130434783,
+      "source": {
+        "type": "illustration"
+      },
+      "number": 2
+    },
+    {
+      "type": "contrast",
+      "heading": "The right answer, the wrong timeline",
+      "before": {
+        "label": "Plausible account",
+        "text": "“I submitted because the tests had passed.” The tests did pass, and the final answer may be correct."
+      },
+      "after": {
+        "label": "Recorded execution",
+        "text": "The agent started the tests, submitted, and only then received the passing result. That result could not have informed the submission."
+      },
+      "takeaway": "TraceWitness asks what the agent had seen when it acted, not just whether the story fits the outcome.",
+      "number": 3
+    },
+    {
+      "type": "steps",
+      "heading": "How the audit works",
+      "steps": [
+        {
+          "title": "Freeze one run",
+          "body": "Bind the candidate to a task, public answer, and ordered tool log. Select the required tool facts and scoring items before reviewers see the reconstruction."
+        },
+        {
+          "title": "Choose the reference",
+          "body": "If the run exposes native reasoning, check which annotated steps the candidate recovers. Otherwise, check whether it links pre-action evidence to a supported inference and the action actually taken."
+        },
+        {
+          "title": "Review and verify",
+          "body": "Two model judges review independently, with disagreements sent to an adjudicator. A deterministic verifier checks exact quotations, event IDs, and timing; judges decide whether claims are supported and errors are consequential."
+        },
+        {
+          "title": "Score the reconstruction",
+          "body": "For tool-using runs, quality weights alignment, required-fact coverage, and absence of a confirmed critical error at 45/30/25. Tool-claim precision and semantic similarity are reported separately. Unresolved reviews leave the quality score missing."
+        }
+      ],
+      "number": 4
+    },
+    {
+      "type": "results_table",
+      "heading": "Similar wording, different recovery",
+      "columns": [
+        {
+          "label": "Semantic similarity (/100)",
+          "direction": "up"
+        },
+        {
+          "label": "Native-step recovery (%)",
+          "direction": "up"
+        },
+        {
+          "label": "Tool-fact coverage (%)",
+          "direction": "up"
+        },
+        {
+          "label": "Quality (/100)",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "RECAST",
+          "values": [
+            "71.64",
+            "99.47",
+            "100.00",
+            "99.76"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Trace Inversion",
+          "values": [
+            "71.75",
+            "16.21",
+            "64.93",
+            "51.32"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Global CoT",
+          "values": [
+            "58.60",
+            "12.12",
+            "53.45",
+            "44.92"
+          ],
+          "proposed": false
+        }
+      ],
+      "footnote": "Selected methods from the DeepSeek Web-Bench native-reference cohort. Quality means use 80, 46, and 84 candidates with all three components, respectively, so these are not identical task subsets.",
+      "number": 5
+    },
+    {
+      "type": "limitations",
+      "heading": "What the evidence can establish",
+      "caveats": [
+        {
+          "title": "Logs don't reveal private reasoning",
+          "detail": "Several explanations can fit the same action. The observable track tests support from the record, while the native track measures recovery of selected steps rather than every detail."
+        },
+        {
+          "title": "High agreement has a high baseline",
+          "detail": "On the observable Web-Bench retest, judges reached 95.10% weighted agreement with a model-assisted reference. On the same valid slots, always assigning full credit reached 94.76%."
+        },
+        {
+          "title": "Controlled tests have limits",
+          "detail": "The evaluator caught all 70 planted errors, including claims that used later tool results too early. That does not establish how often it catches naturally occurring errors."
+        },
+        {
+          "title": "Comparisons depend on what's scored",
+          "detail": "Missing generations and invalid reviews can change which candidates enter a method's mean. Tool-free QA also uses a different scoring formula, so its raw quality scores are not directly comparable."
+        }
+      ],
+      "number": 6
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "Treat semantic resemblance and fidelity to a specific run as separate measurements.",
+        "Report both which required facts were covered and which claims were supported: a reconstruction can do well on one and poorly on the other.",
+        "When a reconstruction explains an action, check that its evidence was available before the action happened."
+      ],
+      "number": 7,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.05074v1",
+        "arxiv": "https://arxiv.org/abs/2612.05074v1"
+      },
+      "bibtex": "@misc{arxiv:2612.05074,\n  title = {TraceWitness: Evidence-Grounded Evaluation of Chain-of-Thought Reconstructions},\n  author = {Qi Wang and Han Zheng and Chengcheng Wan and YuYang Zhao},\n  year = {2026},\n  eprint = {2612.05074v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.05074v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.05074",
+  "paperVersion": 1
+}

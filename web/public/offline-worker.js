@@ -5,7 +5,7 @@ const shell = [
   "/shell.css", "/carousel.css", "/cover.css", "/rich-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
   "/likes.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js", "/offline-theme.js",
   "/fonts/besley.woff2", "/fonts/besley-italic.woff2", "/fonts/archivo.woff2", "/fonts/jetbrains-mono.woff2",
-  "/icons/searxiv.svg",
+  "/icons/searxiv.svg", "/reader-sheets.css", "/reader-sheets.js", "/quiet-states.css",
 ];
 const paperPath = /^\/p\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?%2f\d{7})$/i;
 const recentDeckLimit = 10;
@@ -123,10 +123,12 @@ async function offlineHome(cache, home) {
         <title>Offline · searxiv</title>
         <script src="/offline-theme.js"></script>
         <link rel="stylesheet" href="/shell.css">
+        <link rel="stylesheet" href="/quiet-states.css">
       </head>
       <body class="offline-page">
         <header><a class="shell-brand" href="/"><img src="/icons/searxiv.svg" alt="">searxiv</a></header>
         <main id="main-content">
+          <p class="offline-band" role="status">You're offline. Reconnect to continue.</p>
           <h1>You're offline</h1>
           ${home ? "" : "<p>This page needs a connection. Reconnect and try again.</p>"}
           <h2>Recent decks</h2>

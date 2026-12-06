@@ -1,0 +1,224 @@
+[
+  {
+    "path": "/summary",
+    "value": "18",
+    "status": "supported",
+    "passage": "Figure 1. Full-workday success versus total API cost for 18 frontier models on 56 environments. A workday passes only when"
+  },
+  {
+    "path": "/summary",
+    "value": "69.6%",
+    "status": "supported",
+    "passage": "of 69.6%. Thirteen models complete fewer than 20% of workdays. To see how taking on a"
+  },
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "69.6%",
+    "status": "supported",
+    "passage": "69.6% · $414.40"
+  },
+  {
+    "path": "/slides/1/figureReference",
+    "value": "2",
+    "status": "supported",
+    "passage": "Figure 2. The company assistant handles a full nine-hour workday. It consults the handbook and business"
+  },
+  {
+    "path": "/slides/2/steps/0/title",
+    "value": "9",
+    "status": "supported",
+    "passage": "environments,eachafull nine‐hour workdaybuiltaroundninebusinesssystems,acompany"
+  },
+  {
+    "path": "/slides/2/steps/0/body",
+    "value": "106",
+    "status": "supported",
+    "passage": "vironment provides 106 tools across nine enterprise systems, a simulated clock, and 15 col‐"
+  },
+  {
+    "path": "/slides/2/steps/0/body",
+    "value": "nine",
+    "status": "supported",
+    "passage": "vironment provides 106 tools across nine enterprise systems, a simulated clock, and 15 col‐"
+  },
+  {
+    "path": "/slides/2/steps/3/body",
+    "value": "6",
+    "status": "supported",
+    "passage": "Figure 6. Failed checks per environment in the environments where a model does not pass both tracks. Each"
+  },
+  {
+    "path": "/slides/3/rows/0/method",
+    "value": "5.2",
+    "status": "supported",
+    "passage": "Claude Fable 5.2"
+  },
+  {
+    "path": "/slides/3/rows/0/values/0",
+    "value": "69.6%",
+    "status": "supported",
+    "passage": "69.6% · $414.40"
+  },
+  {
+    "path": "/slides/3/rows/0/values/1",
+    "value": "98.2%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/rows/1/method",
+    "value": "4",
+    "status": "supported",
+    "passage": "Gemini 4 Carbon"
+  },
+  {
+    "path": "/slides/3/rows/1/values/0",
+    "value": "55.4%",
+    "status": "supported",
+    "passage": "55.4% · $282.43"
+  },
+  {
+    "path": "/slides/3/rows/1/values/1",
+    "value": "95.8%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/rows/2/method",
+    "value": "5.1",
+    "status": "supported",
+    "passage": "Claude Fable 5.1"
+  },
+  {
+    "path": "/slides/3/rows/2/values/0",
+    "value": "48.2%",
+    "status": "supported",
+    "passage": "48.2% · $409.45"
+  },
+  {
+    "path": "/slides/3/rows/2/values/1",
+    "value": "92.9%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/rows/3/values/0",
+    "value": "48.2%",
+    "status": "supported",
+    "passage": "48.2% · $409.45"
+  },
+  {
+    "path": "/slides/3/rows/3/values/1",
+    "value": "93.2%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "18",
+    "status": "supported",
+    "passage": "Table 3. Main results for 18 models on 56 workdays with both tracks running concurrently. Pass@1 is the share"
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "one",
+    "status": "supported",
+    "passage": "run; workday Pass@1 (shaded) is the main metric. Checks passed is the share of individual checks passed, with"
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "56",
+    "status": "supported",
+    "passage": "Table 3. Main results for 18 models on 56 workdays with both tracks running concurrently. Pass@1 is the share"
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "Thirteen",
+    "status": "supported",
+    "passage": "of 69.6%. Thirteen models complete fewer than 20% of workdays. To see how taking on a"
+  },
+  {
+    "path": "/slides/3/footnote",
+    "value": "20%",
+    "status": "supported",
+    "passage": "of 69.6%. Thirteen models complete fewer than 20% of workdays. To see how taking on a"
+  },
+  {
+    "path": "/slides/4/before/text",
+    "value": "42.2%",
+    "status": "supported",
+    "passage": "180 runs per condition, the assistance pass rate falls from 42.2% in isolation to 30.6% when"
+  },
+  {
+    "path": "/slides/4/after/text",
+    "value": "30.6%",
+    "status": "supported",
+    "passage": "180 runs per condition, the assistance pass rate falls from 42.2% in isolation to 30.6% when"
+  },
+  {
+    "path": "/slides/4/takeaway",
+    "value": "six",
+    "status": "supported",
+    "passage": "In repeated runs of six models, running both tracks together lowers performance in 8 of 12"
+  },
+  {
+    "path": "/slides/4/takeaway",
+    "value": "ten",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/takeaway",
+    "value": "three",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/5/caveats/1/title",
+    "value": "One",
+    "status": "supported",
+    "passage": "run; workday Pass@1 (shaded) is the main metric. Checks passed is the share of individual checks passed, with"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "One",
+    "status": "supported",
+    "passage": "run; workday Pass@1 (shaded) is the main metric. Checks passed is the share of individual checks passed, with"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "56",
+    "status": "supported",
+    "passage": "these combined demands. We introduce ORGWorld, a benchmark of 56 simulated company"
+  },
+  {
+    "path": "/slides/6/takeaways/0",
+    "value": "98.2%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/6/takeaways/0",
+    "value": "17",
+    "status": "supported",
+    "passage": "(17). Fortheremaining10tasktypes,theagentmustcheckduedatesinexistingrecords. The"
+  },
+  {
+    "path": "/slides/6/takeaways/0",
+    "value": "56",
+    "status": "supported",
+    "passage": "Table 11. Failed workdays out of 56 per model and the root causes of all its failures on both tracks, by the six"
+  },
+  {
+    "path": "/slides/6/takeaways/1",
+    "value": "40.8%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/6/takeaways/1",
+    "value": "14.8%",
+    "status": "supported",
+    "passage": "sheet updates and due dates in existing records account for only 14.8% of assistance‐track"
+  }
+]

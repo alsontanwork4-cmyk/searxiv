@@ -46,6 +46,9 @@
   --ok: light-dark(#177A4E, #6FD3A0);
   --warn: light-dark(#9A5B00, #FFC266);
   --scrim: light-dark(rgb(20 22 26 / 50%), rgb(0 0 0 / 60%));
+  --sheet-shadow: 0 24px 64px -16px rgb(0 0 0 / 50%);
+  --toast-shadow: 0 12px 32px -8px rgb(0 0 0 / 45%);
+  --toast-outline: color-mix(in srgb, var(--ground) 55%, transparent);
 
   /* Unread tiles keep their field and on colors. Read tiles and spots follow the theme. */
   --cobalt-field: #2447D6;
@@ -164,6 +167,18 @@
   --focus-outline: 2px solid var(--ink);
   --focus-offset: 2px;
   --reading-width: 520px;
+  --sheet-width: 440px;
+  --sheet-height-phone: 86dvh;
+  --sheet-height-desktop: 84dvh;
+  --sheet-handle-width: 40px;
+  --sheet-row-height: 56px;
+  --sheet-cell-size: 38px;
+  --chip-height: 34px;
+  --switch-width: 46px;
+  --switch-height: 28px;
+  --switch-knob: 22px;
+  --switch-inset: 3px;
+  --switch-idle: color-mix(in srgb, var(--ink) 28%, transparent);
   --rail-width: 248px;
   --rail-top: 26px;
   --rail-bottom: 18px;
@@ -191,9 +206,11 @@
   --size-wordmark-phone: 21px;
   --size-section-title: 17px;
   --size-tab: 14.5px;
+  --size-comment: 14.5px;
   --size-body: 14px;
   --size-body-small: 13px;
   --size-chip: 13.5px;
+  --size-support: 13px;
   --size-meta: 12.5px;
   --size-small: 12px;
   --size-control: 15px;

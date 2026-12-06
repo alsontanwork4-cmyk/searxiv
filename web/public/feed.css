@@ -75,19 +75,6 @@ body > main:has(> .feed-toolbar) {
   display: none;
 }
 
-.feed-filter [aria-description]::after {
-  position: absolute;
-  inset-block-start: var(--space-xs);
-  inset-inline-end: var(--space-xs);
-  box-sizing: content-box;
-  inline-size: var(--space-sm);
-  block-size: var(--space-sm);
-  border: var(--space-hair) solid var(--ground);
-  border-radius: 50%;
-  background: var(--like);
-  content: "";
-}
-
 .feed-disclosure-panel {
   position: absolute;
   z-index: 1;
@@ -99,17 +86,6 @@ body > main:has(> .feed-toolbar) {
   border: var(--hairline);
   border-radius: var(--radius-control);
   background: var(--panel);
-}
-
-.feed-controls {
-  display: grid;
-  gap: var(--space-sm);
-}
-
-.feed-controls select {
-  display: block;
-  inline-size: 100%;
-  margin-block-start: var(--space-6);
 }
 
 .feed-description {
@@ -189,17 +165,8 @@ body > main:has(> .feed-toolbar) {
   font-weight: var(--weight-medium);
 }
 
-.feed-more ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.feed-more > a {
-  display: flex;
-}
-
-.feed-post-header > details {
+.feed-more {
+  flex: none;
   margin-inline-end: calc(-1 * var(--space-10));
 }
 
@@ -217,11 +184,11 @@ body > main:has(> .feed-toolbar) {
   color: var(--muted);
 }
 
-.feed-actions :is([data-paper-likes], [data-paper-share]) {
+.feed-actions > :is([data-paper-likes], [data-paper-share]) {
   display: contents;
 }
 
-.feed-actions button:not([hidden]) {
+.feed-actions > :is([data-paper-likes], [data-paper-share], [data-slide-controls]) > button:not([hidden]) {
   display: inline-grid;
   place-items: center;
   inline-size: var(--touch);
@@ -229,26 +196,27 @@ body > main:has(> .feed-toolbar) {
   border: 0;
 }
 
-.feed-actions svg {
+.feed-actions > .feed-icon-button > svg,
+.feed-actions > :is([data-paper-likes], [data-paper-share]) > button > svg {
   inline-size: var(--space-xl);
   block-size: var(--space-xl);
 }
 
-.feed-actions button[aria-pressed="true"] {
+.feed-actions > [data-paper-likes] > button[aria-pressed="true"] {
   color: var(--like);
 }
 
-.feed-actions button[aria-pressed="true"] svg {
+.feed-actions > [data-paper-likes] > button[aria-pressed="true"] > svg {
   fill: currentColor;
 }
 
-.feed-actions :is([role="alert"], [role="status"]) {
+.feed-actions > [data-paper-likes] > [role="alert"] {
   order: 1;
   flex-basis: 100%;
   margin-inline: var(--space-10);
 }
 
-.feed-actions :is([role="alert"], [role="status"]):empty {
+.feed-actions > [data-paper-likes] > [role="alert"]:empty {
   position: absolute;
 }
 
@@ -317,6 +285,10 @@ body > main:has(> .feed-toolbar) {
 }
 
 @media (width < 820px) {
+  body > main:has(> .feed-toolbar) > .offline-band:not([hidden]) {
+    margin-block-start: 0;
+  }
+
   .feed-cards [data-slide]:not(.cover-slide) {
     inline-size: min(var(--reading-width), calc(100% + 2 * var(--phone-gutter)));
     margin-inline: calc((100% - min(var(--reading-width), 100% + 2 * var(--phone-gutter))) / 2);

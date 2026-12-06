@@ -1,0 +1,98 @@
+[
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "+34.7%",
+    "status": "supported",
+    "passage": "multi-agent integration of temporal, dietary and context agents increased quality by 34.7% (Holm-adjustedp < .001). These findings"
+  },
+  {
+    "path": "/slides/1/figureReference",
+    "value": "1",
+    "status": "supported",
+    "passage": "wearable records, while dietary intake and user context agents add information about the user (Figure 1). For example,"
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "one",
+    "status": "supported",
+    "passage": "quality check triggered one rewrite with the combined feedback, and remaining issues were recorded."
+  },
+  {
+    "path": "/slides/4/columns/0/label",
+    "value": "5",
+    "status": "supported",
+    "passage": "Table 3. PA experts’ evaluations of report quality in Experiment 1 ( 𝑛 = 20 UPs; 5-point Likert scale). (a) Quality score (mean of Q1-Q6,"
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "3.20",
+    "status": "supported",
+    "passage": "responses along with main tasks (Section 3.2). An orchestrator delegated tasks to the specialist agents. It first applied the"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "3.56",
+    "status": "supported",
+    "passage": "B: Temporal PA analysis 3.56 (0.71) 3.52 (0.70) 3.56"
+  },
+  {
+    "path": "/slides/4/rows/2/values/0",
+    "value": "3.41",
+    "status": "supported",
+    "passage": "C: B + dietary intake 3.41 (0.90) 3.42 (0.90) 2.78"
+  },
+  {
+    "path": "/slides/4/rows/3/values/0",
+    "value": "4.03",
+    "status": "supported",
+    "passage": "D: B + user context 4.03 (0.58) 3.97 (0.58) 1.94"
+  },
+  {
+    "path": "/slides/4/rows/4/values/0",
+    "value": "4.31",
+    "status": "supported",
+    "passage": "E: Full framework 4.31 (0.60) 4.29 (0.61) 2.06"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "five",
+    "status": "supported",
+    "passage": "1-Not met to 5-Fully met (Appendix D). Additionally, we asked PA experts to rank the reports according to the overall"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "one",
+    "status": "supported",
+    "passage": "one user profile in our study met the World Health Organization (WHO) guideline on daily average MVPA but was"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "17",
+    "status": "supported",
+    "passage": "the mean of the 17 items Q1-Q6, Q8-Q17 and Q19, and diet interpretation (Q7) is reported separately. We compared the"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": ".047",
+    "status": "supported",
+    "passage": "CI [0.12, 0.60]); B scored higher than A in 16 of 20 UPs (Holm-adjusted sign test𝑝 = .047). The largest item-level increase"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": ".001",
+    "status": "supported",
+    "passage": "one tie; Holm-adjusted 𝑝< .001). PA experts rated the reports of the full framework as more specific about the time"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "One",
+    "status": "supported",
+    "passage": "Each UP was rated by one PA expert, the referral reports by a single PA expert, and Experiment 2 covered only three"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "three",
+    "status": "suspicious",
+    "passage": null
+  }
+]

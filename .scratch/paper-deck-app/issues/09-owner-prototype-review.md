@@ -16,3 +16,25 @@
 - [ ] Decision: where the pipeline runs
 - [ ] Decision: whether the selection scoring is accepted or what should change
 - [ ] The spec's open items are updated with the results
+
+## Owner review materials
+
+Open the [offline review index](../prototype-review/index.html) and use the
+[review form](../prototype-review/review.md) to record errors, minutes and decisions.
+
+The recorded 4 December 2026 listing produced ten decks. Both deck contract
+checkers accepted all ten. The index shows 50 flagged number occurrences,
+five credited arXiv HTML figures, five labelled illustrations and the 17
+unselected papers tied at the cutoff. The pipeline recorded tokens and timings
+per deck. The personal subscription has no configured per-token price, so the
+dollar estimates are unavailable.
+
+Commands run were `make setup`, `make prototype-review`, `make lint`,
+`make typecheck` and `make test`. The live run made ten generation requests.
+The repeat run made zero. Chromium opened the index and all ten deck pages
+with their figures at phone width while offline. The exact-version offline
+PDFs are ignored by Git. `make prototype-review` restores them if they are missing.
+
+The owner or trusted reviewer now checks the decks against their papers,
+records the time and errors, makes the four decisions and updates the spec's
+open items.

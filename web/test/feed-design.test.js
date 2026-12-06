@@ -9,8 +9,9 @@ test("the current Feed tab is yellow and the filter opens at the end of the row"
     await page.goto(baseUrl);
     const tabs = page.getByRole("tablist", { name: "Feed" });
     const selected = tabs.getByRole("tab", { name: "For you", selected: true });
-    const filter = page.getByLabel("Sort and filter", { exact: true });
-    const sort = page.getByRole("combobox", { name: "Sort by" });
+    const filter = page.getByRole("button", { name: "Sort and filter", exact: true });
+    const sheet = page.getByRole("dialog", { name: "Sort and filter" });
+    const shortest = sheet.getByRole("radio", { name: "Shortest first" });
     await expect(filter).toBeVisible();
     await expect(selected.getByText("For you", { exact: true })).toHaveCSS("background-color", "rgb(255, 210, 31)");
     await expect(tabs.getByRole("tab", { name: "Trending" })).toHaveCSS("color", "rgb(92, 98, 109)");
@@ -21,17 +22,24 @@ test("the current Feed tab is yellow and the filter opens at the end of the row"
       assert.ok(control.x >= tabRow.x + tabRow.width && control.y === current.y);
       assert.ok(control.width >= 44 && control.height >= 44 && current.height >= 44);
     });
-    await expect(sort).toBeHidden();
+    await expect(filter.locator("svg")).toHaveCSS("width", "22px");
+    await expect(sheet).toBeHidden();
     await filter.press("Enter");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Close" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(filter).toBeFocused();
     await expect(filter).toHaveCSS("outline-width", "2px");
-    await sort.selectOption("shortest");
-    await page.getByRole("button", { name: "Apply" }).click();
+    await filter.press("Enter");
+    await shortest.check();
+    await sheet.getByRole("button", { name: "Done" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("sort") === "shortest");
     await expect(filter).toHaveAccessibleDescription("Filters active");
     await expect(filter).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(sort).toBeHidden();
+    await expect(sheet).toBeHidden();
     await filter.click();
-    await expect(sort).toHaveValue("shortest");
+    await expect(shortest).toBeChecked();
   }, { viewport: { width: 390, height: 844 }, colorScheme: "light" });
 });
 
@@ -42,7 +50,8 @@ test("the paper's affiliation, code and byline sit above a 520 px deck beside th
     const affiliation = card.getByText("Example Lab", { exact: true });
     const byline = card.getByText("The Example Research Group in Efficient inference", { exact: true });
     const code = card.getByRole("link", { name: "Code", exact: true });
-    const more = card.getByLabel("More options", { exact: true });
+    const more = card.getByRole("button", { name: "More options", exact: true });
+    const sheetOptions = card.getByRole("dialog", { name: "Selective Caching for Repeated Requests" });
     const sheet = card.getByRole("group", { name: "1 of 8", exact: true });
     await expect(affiliation).toHaveCSS("font-size", "14px");
     await expect(byline).toHaveCSS("font-size", "12.5px");
@@ -60,11 +69,12 @@ test("the paper's affiliation, code and byline sit above a 520 px deck beside th
       assert.ok(control.width >= 44 && control.height >= 44);
       assert.ok(control.y + control.height < slide.y && org.x < control.x);
     });
-    await expect(card.getByRole("button", { name: "See fewer like this" })).toBeHidden();
+    await expect(sheetOptions).toBeHidden();
     await more.press("Enter");
-    await expect(card.getByRole("button", { name: "See fewer like this" })).toBeVisible();
-    await expect(card.getByRole("link", { name: "Open in Flow" })).toBeVisible();
-    await expect(card.getByRole("link", { name: "Read the PDF" })).toHaveAttribute("href", "https://arxiv.org/pdf/2612.00001v2");
+    await expect(sheetOptions.getByRole("button", { name: "Not interested" })).toBeVisible();
+    await expect(sheetOptions.getByRole("link", { name: "Open in Flow" })).toBeVisible();
+    await expect(sheetOptions.getByRole("link", { name: "Open the code" })).toHaveAttribute("href", "https://example.org/cache/code");
+    await expect(sheetOptions.getByRole("link", { name: "Read the PDF" })).toHaveAttribute("href", "https://arxiv.org/pdf/2612.00001v2");
   }, { colorScheme: "dark" });
 });
 

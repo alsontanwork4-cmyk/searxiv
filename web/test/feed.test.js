@@ -59,7 +59,7 @@ test("a feed card gives readers the deck, its caption and the paper links", asyn
     await expect(summary).toHaveCSS("-webkit-line-clamp", "none");
     await expect(abstract).toBeVisible();
 
-    await card.getByLabel("More options", { exact: true }).press("Enter");
+    await card.getByLabel("More options", { exact: true }).filter({ visible: true }).press("Enter");
     for (const [name, href] of [
       ["Read the PDF", "https://arxiv.org/pdf/2612.00001v2"],
       ["arXiv page", "https://arxiv.org/abs/2612.00001v2"],

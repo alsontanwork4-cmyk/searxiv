@@ -17,8 +17,9 @@ test("a Feed card links to the published paper's comments", async () => {
     await page.goto(baseUrl);
     await page.getByRole("link", { name: "View all 0 comments", exact: true }).click();
     await expect(page).toHaveURL(`${baseUrl}${paper}#comments`);
-    await expect(page.getByRole("heading", { name: "Comments", exact: true })).toBeVisible();
-    await expect(page.getByText("No comments yet.")).toBeVisible();
+    const discussion = page.getByRole("region", { name: "Comments", exact: true });
+    await expect(discussion.getByRole("heading", { name: "Comments", exact: true })).toBeVisible();
+    await expect(discussion.getByText("No comments yet.")).toBeVisible();
   }, { javaScriptEnabled: false });
 });
 
@@ -51,7 +52,7 @@ test("guests post plain text under their display name within the 1,000 character
   assert.equal((await post.json()).displayName, profile.displayName);
 
   await withBrowserPage(async (page) => {
-    await page.goto(`${baseUrl}${paper}`);
+    await page.goto(`${baseUrl}${paper}#comments`);
     const displayName = page.getByText(/^Posting as Guest /);
     await expect(displayName).toBeVisible();
     const author = (await displayName.innerText()).replace("Posting as ", "");
@@ -76,7 +77,7 @@ test("a guest can attach a comment to a slide and follow its link", async () => 
   assert.equal(invalid.status, 400);
 
   await withBrowserPage(async (page) => {
-    await page.goto(`${baseUrl}${paper}`);
+    await page.goto(`${baseUrl}${paper}#comments`);
     await page.getByRole("textbox", { name: "Comment", exact: true }).fill("The contrast explains the trade-off.");
     await page.getByRole("combobox", { name: /^Attach to slide/ }).selectOption({ label: "Slide 2" });
     await page.getByRole("button", { name: "Post comment" }).click();
@@ -97,7 +98,7 @@ test("replies stay under their parent and cannot have replies of their own", asy
   const parent = await post.json();
 
   await withBrowserPage(async (page) => {
-    await page.goto(`${baseUrl}${paper}`);
+    await page.goto(`${baseUrl}${paper}#comments`);
     const parentItem = page.getByRole("listitem").filter({ hasText: body });
     await parentItem.locator("summary").filter({ hasText: /^Reply$/ }).click();
     await parentItem.getByRole("textbox", { name: "Reply" }).fill(replyBody);
@@ -127,7 +128,7 @@ test("only the author can delete a comment, and a comment with replies leaves a 
   const replyBody = "A reply that stays visible";
   const standalone = "A standalone message to remove";
   await withBrowserPage(async (page) => {
-    await page.goto(`${baseUrl}${paper}`);
+    await page.goto(`${baseUrl}${paper}#comments`);
     for (const body of [original, standalone]) {
       await page.getByRole("textbox", { name: "Comment", exact: true }).fill(body);
       await page.getByRole("button", { name: "Post comment", exact: true }).click();
@@ -188,20 +189,20 @@ test("a guest can toggle a comment like and sees the shared count", async () => 
   }
 
   await withBrowserPage(async (page) => {
-    await page.goto(`${baseUrl}${paper}`);
+    await page.goto(`${baseUrl}${paper}#comments`);
     const item = page.getByRole("listitem").filter({ hasText: body });
     const like = item.getByRole("button", { name: "Like comment", pressed: false });
     const liked = item.getByRole("button", { name: "Like comment", pressed: true });
-    await expect(item.getByText("1 like", { exact: true })).toBeVisible();
+    await expect(like).toHaveAccessibleDescription("1 like");
     await like.click();
     await expect(liked).toBeEnabled();
-    await expect(item.getByText("2 likes", { exact: true })).toBeVisible();
+    await expect(liked).toHaveAccessibleDescription("2 likes");
 
     await page.reload();
     await expect(liked).toBeEnabled();
     await liked.click();
     await expect(like).toBeEnabled();
-    await expect(item.getByText("1 like", { exact: true })).toBeVisible();
+    await expect(like).toHaveAccessibleDescription("1 like");
   }, { userAgent: visitorUserAgent });
 });
 
@@ -232,7 +233,7 @@ test("the shared write protection refuses automated posts and limits each guest 
   assert.ok(!discussion.comments.some((/** @type {{ body: string }} */ item) => item.body === "Automated comment"));
 
   await withBrowserPage(async (page) => {
-    await page.goto(`${baseUrl}${paper}`);
+    await page.goto(`${baseUrl}${paper}#comments`);
     const draft = page.getByRole("textbox", { name: "Comment", exact: true });
     await draft.fill("A draft to keep");
     await page.getByRole("button", { name: "Post comment", exact: true }).click();
