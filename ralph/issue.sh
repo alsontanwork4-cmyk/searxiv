@@ -35,7 +35,7 @@ export npm_config_cache="$cache/npm" UV_CACHE_DIR="$cache/uv" \
 
 timeout -k 30 "${RALPH_TIMEOUT:-7200}" codex exec \
   -m "${RALPH_MODEL:-gpt-6.2-sol}" \
-  -c 'model_reasoning_effort="high"' \
+  -c "model_reasoning_effort=\"${RALPH_EFFORT:-xhigh}\"" \
   -c 'service_tier="fast"' \
   --sandbox workspace-write \
   -c 'sandbox_workspace_write.network_access=true' \
