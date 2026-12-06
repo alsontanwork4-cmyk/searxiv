@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { catalogueRoutes } from "./catalogue.js";
+import { commentsRoutes } from "./comments.js";
 import { exploreRoutes } from "./explore.js";
 import { feedRoutes, publicFeedRoutes } from "./feed.js";
 import { flowRoutes } from "./flow.js";
@@ -11,6 +12,7 @@ import { protectionHeaders } from "./protection.js";
 import { hideRoutes, reactionRoutes } from "./reactions.js";
 import { notFoundPage } from "./reader-shell.js";
 import { settingsRoutes } from "./settings.js";
+import { sharingRoutes } from "./sharing.js";
 import { telemetryRoutes } from "./telemetry.js";
 
 /**
@@ -28,6 +30,7 @@ app.route("/api/feed", publicFeedRoutes);
 app.route("/", offlineRoutes);
 app.use(identifyGuest);
 app.route("/api/me", profileRoutes);
+app.route("/api/papers", sharingRoutes);
 app.route("/api/reactions/likes", reactionRoutes);
 app.route("/api/reactions/hides", hideRoutes);
 app.route("/api/telemetry/reading", telemetryRoutes);
@@ -35,6 +38,7 @@ app.route("/", settingsRoutes);
 app.route("/", feedRoutes);
 app.route("/", exploreRoutes);
 app.route("/", catalogueRoutes);
+app.route("/", commentsRoutes);
 app.route("/", libraryRoutes);
 app.route("/", flowRoutes);
 app.notFound(notFoundPage);

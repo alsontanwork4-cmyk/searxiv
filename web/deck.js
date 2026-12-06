@@ -151,6 +151,10 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref 
         <span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>
         <span role="alert"></span>
       </div>
+      <div data-paper-share>
+        <button type="button" hidden>Share</button>
+        <span role="status"></span>
+      </div>
       <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
       <p role="status" data-offline-deck></p>
     </section>

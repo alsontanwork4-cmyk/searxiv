@@ -1,13 +1,14 @@
 import { Hono } from "hono";
 import { html, raw } from "hono/html";
+import { commentAssets, commentCount, readDiscussion, renderComments } from "./comments.js";
 import { renderDeckText } from "./deck-text.js";
 import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
 import { page } from "./reader-shell.js";
 
 /** @typedef {import("./deck.js").StoredDeck} StoredDeck */
 /** @typedef {import("./deck.js").Deck} Deck */
-/** @typedef {StoredDeck & { primaryTopic: string | null, abstract: string | null }} PublishedCard */
-/** @typedef {{ Bindings: { DB: import("@cloudflare/workers-types").D1Database } }} CatalogueEnv */
+/** @typedef {StoredDeck & { primaryTopic: string | null, abstract: string | null, commentCount: number }} PublishedCard */
+/** @typedef {import("./identity.js").GuestEnv} CatalogueEnv */
 
 /** @type {Hono<CatalogueEnv>} */
 export const catalogueRoutes = new Hono();
@@ -20,6 +21,7 @@ export const selectDeck = `
          json_extract(deck.content, '$.slides[0].date') AS paperDate,
          deck.content,
          ${likeCount} AS likeCount,
+         ${commentCount} AS commentCount,
          metadata.primary_topic AS primaryTopic,
          metadata.abstract
   FROM published_decks AS deck
@@ -60,6 +62,7 @@ export function renderCard(paper, flowHref, actions) {
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
       ${actions}
       ${renderDeck(paper, deck, { paperHref: href, flowHref })}
+      <p><a href="${href}#comments">${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a></p>
       <details>
         <summary>Summary and abstract</summary>
         <h3>Summary</h3>
@@ -97,6 +100,7 @@ catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
     SELECT arxivId, title FROM cards WHERE arxivId != ?
     ORDER BY paperDate DESC, arxivId DESC LIMIT 6
   `).bind(paper.arxivId).all();
+  const discussion = await readDiscussion(c.env.DB, paper.arxivId, c.get("guest").id);
   const canonical = new globalThis.URL(paperPath(paper.arxivId), c.req.url).href;
   const textPath = `${paperPath(paper.arxivId)}/text`;
   const metadata = JSON.stringify({
@@ -118,6 +122,7 @@ catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
       ${renderDeck(paper, deck, { initialSlide })}
       <p><a href="${textPath}">Read deck as plain text</a></p>
     </article>
+    ${discussion ? renderComments(discussion, paper.arxivId, c.get("guest").displayName) : ""}
     ${morePapers.length ? html`
       <section aria-labelledby="more-papers">
         <h2 id="more-papers">More papers</h2>
@@ -128,6 +133,7 @@ catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
     ` : ""}
   `, { head: html`
     ${carouselAssets}
+    ${commentAssets}
     <link rel="canonical" href="${canonical}">
     <link rel="alternate" type="text/plain" href="${textPath}">
     <meta name="description" content="${deck.summary}">
