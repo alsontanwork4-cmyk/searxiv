@@ -81,13 +81,15 @@ function renderLimitations(slide) {
 /** @param {OutroSlide["links"]} links */
 export function renderPaperLinks({ pdf, arxiv, code, project, model }) {
   const links = [
-    ["Read the PDF", pdf],
     ["arXiv page", arxiv],
     ["Code", code],
     ["Project", project],
     ["Model", model],
   ];
-  return html`<ul>${links.map(([label, url]) => url ? html`<li><a href="${url}">${label}</a></li>` : "")}</ul>`;
+  return html`<ul>
+    ${pdf ? html`<li><a href="${pdf}" data-open-pdf>Read the PDF</a></li>` : ""}
+    ${links.map(([label, url]) => url ? html`<li><a href="${url}">${label}</a></li>` : "")}
+  </ul>`;
 }
 
 /** @param {OutroSlide} slide */

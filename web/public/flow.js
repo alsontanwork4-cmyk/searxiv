@@ -43,15 +43,4 @@ function enableSwipes(stage, next) {
   stage.addEventListener("touchcancel", () => { swipe = undefined; });
 }
 
-if (main && nextPaper) {
-  enableSwipes(main, nextPaper);
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowDown" || event.defaultPrevented || event.repeat
-      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (document.activeElement?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
-
-    event.preventDefault();
-    nextPaper.click();
-  });
-}
+if (main && nextPaper) enableSwipes(main, nextPaper);

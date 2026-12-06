@@ -644,6 +644,24 @@ when it is available through the Worker assets binding.
   and two runs of `make test` using main's Makefile. The orchestrator stages
   and commits the merge.
 
+## 23 Keyboard shortcuts (stories 67, 68)
+
+- `web/public/shortcuts.js`, `web/shortcuts.js`, `web/reader-shell.js`, and
+  `web/settings.js` share the shortcut dialog and keyboard handling. The reader
+  ignores shortcuts in form fields and open dialogs. `?` opens the list, and
+  Escape returns focus to the reader.
+- `web/public/feed.js` shares the paging request with keyboard navigation. The
+  focused card takes priority while it is on screen, and scrolling can select a
+  different card. `web/feed.js` and `web/flow.js` use the same ranked selection
+  for both Flow neighbors. `web/public/flow.js` keeps the existing touch action.
+- `web/public/carousel.js`, `web/deck.js`, and `web/public/offline-worker.js`
+  reuse the existing slide, Like, figure and PDF controls, including the cached
+  carousel. `S` opens the guest sign-in prompt. Live sign-in and Reading List
+  persistence belong to issues 31 and 32.
+- `web/test/keyboard-shortcuts.test.js` uses HTTP and Chromium against a local
+  Worker and D1 database. Run `node --test web/test/keyboard-shortcuts.test.js`
+  for the focused checks, or `make lint`, `make typecheck`, and `make test` for
+  the full checks.
 ## 22 Flow music (story 37)
 
 - `web/flow.js`, `web/public/flow.css`, and `web/public/flow-music.js` add an
@@ -685,4 +703,19 @@ when it is available through the Worker assets binding.
 - The Feed, Flow, Identity, Likes, Reading History, and Topics and Hiding tests
   retain both branches' scenarios and use the shared 30-second browser waits.
   Issue 29 is already in `done/`. Verify with `make lint`, `make typecheck`, and
+  two runs of `make test`. The orchestrator stages and commits the merge.
+
+## 23 Keyboard shortcuts merge with main (stories 67, 68)
+
+- `web/feed.js` uses the same filtered ranking for both Flow neighbors. Hidden
+  and muted papers stay out of Flow, and Hide read preserves the current paper's
+  position.
+- `web/public/feed.js` uses the rendered Feed selection for private paging. An
+  in-flight request is shared by scrolling, keyboard navigation, and Retry.
+  Arrow and letter shortcuts work on newly loaded cards and after Hide or Undo.
+- `web/test/keyboard-shortcuts.test.js` covers typing in a comment, Space on
+  Flow music and Hide or Undo, and keyboard focus on a card loaded after a hide.
+  It uses the shared browser waits and holds a real paging request to check the
+  keyboard and scroll interaction. The existing tests from both sides remain.
+- Issue 23 is already in `done/`. Verify with `make lint`, `make typecheck`, and
   two runs of `make test`. The orchestrator stages and commits the merge.

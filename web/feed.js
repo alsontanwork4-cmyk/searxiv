@@ -189,20 +189,21 @@ export async function readFeedPaper(db, selection, guestId, arxivId, cursor) {
   const position = cursor && usesReadingOrder(selection)
     ? await findFeedCursor(db, cursorSelection(selection, guestId), cursor) : null;
   const { sql, bindings } = rankedFeed(selection, guestId, position?.savedScores ?? null, { flow: true, currentPaper: arxivId });
-  /** @type {(import("./catalogue.js").PublishedCard & { nextArxivId: string | null }) | null} */
+  /** @type {(import("./catalogue.js").PublishedCard & { previousArxivId: string | null, nextArxivId: string | null }) | null} */
   const paper = await db.prepare(`
     ${sql},
     ordered AS (
       SELECT arxivId, paperDate, sortKey,
+        LAG(arxivId) OVER (ORDER BY ${feedOrderBy}) AS previousArxivId,
         LEAD(arxivId) OVER (ORDER BY ${feedOrderBy}) AS nextArxivId
       FROM ranked
     ),
     chosen AS (
-      SELECT arxivId, nextArxivId FROM ordered
+      SELECT arxivId, previousArxivId, nextArxivId FROM ordered
       WHERE (? IS NULL OR arxivId = ?)
       ORDER BY ${feedOrderBy} LIMIT 1
     )
-    SELECT cards.*, chosen.nextArxivId FROM cards
+    SELECT cards.*, chosen.previousArxivId, chosen.nextArxivId FROM cards
     LEFT JOIN chosen USING (arxivId)
     WHERE cards.arxivId = COALESCE(?, chosen.arxivId)
   `).bind(...bindings, arxivId, arxivId, arxivId).first();
