@@ -45,3 +45,19 @@ The repository already had Git history, starting at `f28fdcf`.
 - The root `Makefile`, dependency locks, ESLint config and `tsconfig.json` cover the web app
   and tests alongside the contract checks. SQLFluff checks SQLite migration syntax and style.
   `README.md` records the local commands.
+
+## 25 Guest identity
+
+Added guest identity and Settings for stories 45 and 66. The first request creates a guest in
+D1 and issues a one-year, host-only, Secure, HttpOnly cookie. Later requests reuse the guest.
+The profile returns a guest ID and display name. The cookie carries a separate random token.
+
+- `web/migrations/0025_guest_identity.sql` creates the guests table. Local seeding applies the
+  migration automatically. Apply it to the hosted D1 database before running the updated Worker.
+- `web/identity.js` provides Hono's `guest` context and validates profile updates.
+  `GET /api/me` returns `{id, displayName, preferences}`. `PATCH /api/me` updates the supplied
+  display name, default tab, or default order. Settings in `web/app.js` edits the same profile
+  with a server-rendered form. Defaults are For you and Newest.
+- `web/test/app.test.js` verifies guest isolation and profile updates over HTTP and checks
+  cookie privacy, Settings, and persistence in Chromium. Run `make lint`, `make typecheck`,
+  and `make test`.
