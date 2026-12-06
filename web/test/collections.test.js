@@ -152,6 +152,24 @@ test("a phone reader creates and opens a named collection in the Library", async
   }, { userAgent: visitorUserAgent, viewport: { width: 390, height: 844 } });
 });
 
+test("a signed-in phone reader sees each of the four Library tabs on one line", async () => {
+  await withBrowserPage(async (page) => {
+    await signInInBrowser(page, "collection-tabs");
+    await page.goto(`${app.origin}/library`);
+    const tabs = page.getByRole("tablist", { name: "Library" }).getByRole("tab");
+    await expect(tabs).toHaveText(["Reading List", "Collections", "Liked", "Recently read"]);
+    const lines = await tabs.evaluateAll((all) => all.map((tab) => {
+      const label = tab.querySelector("span") ?? tab;
+      const style = getComputedStyle(label);
+      const text = label.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
+      return Math.round(text / Number.parseFloat(style.lineHeight));
+    }));
+    assert.deepEqual(lines, [1, 1, 1, 1]);
+    const [first, last] = await Promise.all([tabs.first().boundingBox(), tabs.last().boundingBox()]);
+    assert.ok(first && last && first.x >= 0 && last.x + last.width <= 390, "The tab row fits the phone.");
+  }, { userAgent: visitorUserAgent, viewport: { width: 390, height: 844 } });
+});
+
 test("a reader chooses collections while saving and removes a paper in the Library", async () => {
   await withBrowserPage(async (page) => {
     await signInInBrowser(page, "collection-picker");
