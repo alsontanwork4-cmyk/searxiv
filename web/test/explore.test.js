@@ -29,6 +29,9 @@ function seedExplore(directory) {
       ), 'published', '[]', 0
       FROM decks WHERE arxiv_id = '2612.00001' AND paper_version = 2;
 
+      UPDATE decks SET content = json_remove(content, '$.slides[0].figure')
+      WHERE arxiv_id = '2612.00002' AND paper_version = 1;
+
       INSERT INTO paper_metadata (arxiv_id, paper_version, primary_topic, abstract)
       VALUES ('2612.00002', 1, 'Reasoning & planning', 'A paper about checking answers.');
 
@@ -65,22 +68,63 @@ function seedExplore(directory) {
   });
 }
 
-test("Explore lays out deck covers side by side on a phone", async () => {
+test("Explore lays out three readable miniature covers on each phone row", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/explore`);
-    await page.getByRole("heading", { name: "Explore", exact: true }).waitFor();
     const covers = page.getByRole("list", { name: "Deck covers" });
-    await covers.waitFor();
+    const title = covers.getByRole("heading", { name: "Checking an answer twice" });
+    const legacy = covers.getByRole("link", { name: "Checking an answer twice" });
+    const current = covers.getByRole("link", { name: "Selective Caching for Repeated Requests" });
+    const third = covers.getByRole("link", { name: /^Paper 2612\.00027/ });
+    await expect(title).toBeVisible();
+    await expect(title).toHaveCSS("font-family", /Besley/);
+    await expect(title).toHaveCSS("font-size", "13px");
+    for (const tile of [legacy, current]) {
+      const thumbnail = tile.getByRole("img", { name: /cache/i });
+      await expect(thumbnail).toBeVisible();
+      await expectBrowserState(async () => {
+        assert.ok(await thumbnail.evaluate((image) => image instanceof globalThis.HTMLImageElement
+          && image.complete && image.naturalWidth > 0));
+      });
+    }
     await expectBrowserState(async () => {
-      const first = await covers.getByRole("heading", { name: "Check the answer again" }).boundingBox();
-      const second = await covers.getByRole("heading", { name: "Cache less and still reuse work" }).boundingBox();
-      assert.ok(first && second);
+      const [heading, figure, first, second, next] = await Promise.all([
+        title.boundingBox(), legacy.getByRole("img").boundingBox(),
+        legacy.boundingBox(), current.boundingBox(), third.boundingBox(),
+      ]);
+      assert.ok(heading && figure && first && second && next);
+      assert.ok(heading.y + heading.height < figure.y);
+      assert.ok(figure.y - (heading.y + heading.height) <= 22, "The figure follows just below the title.");
+      assert.ok(first.y + first.height - (figure.y + figure.height) <= 16, "The figure well fills the rest of the tile.");
       assert.equal(first.y, second.y);
+      assert.equal(first.y, next.y);
       assert.ok(first.x + first.width < second.x);
+      assert.ok(second.x + second.width < next.x);
+      assert.ok(next.x + next.width <= 390, "Three covers fit across a phone.");
+      assert.ok(Math.abs(first.width / first.height - 0.8) < 0.01);
     });
-    await expect(covers.getByText("25%").first()).toBeVisible();
+    const longTitle = third.getByRole("heading");
+    await expect(longTitle).toBeVisible();
+    await expectBrowserState(async () => {
+      const lines = await longTitle.evaluate((heading) => {
+        const lineHeight = Number.parseFloat(getComputedStyle(heading).lineHeight);
+        return [Math.round(heading.clientHeight / lineHeight), Math.round(heading.scrollHeight / lineHeight)];
+      });
+      assert.equal(lines[0], 4);
+      assert.ok(lines[1] > 4);
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expectBrowserState(async () => {
+      const [first, second, next] = await Promise.all([legacy.boundingBox(), current.boundingBox(), third.boundingBox()]);
+      assert.ok(first && second && next);
+      assert.equal(first.y, next.y);
+      assert.ok(second.x + second.width < next.x);
+      assert.equal(next.x + next.width - first.x, 520);
+    });
+    await expect(covers.getByText("25%", { exact: true })).toHaveCount(0);
     await expect(covers.getByRole("heading", { name: "What gets kept?" })).toHaveCount(0);
-  }, { viewport: { width: 320, height: 640 }, javaScriptEnabled: false });
+  }, { viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
 });
 
 test("a topic filters Explore and persists in the address across reloads", async () => {
@@ -94,12 +138,12 @@ test("a topic filters Explore and persists in the address across reloads", async
     await page.reload();
     await expect(topic).toHaveAttribute("aria-current", "page");
     const covers = page.getByRole("list", { name: "Deck covers" });
-    await expect(covers.getByRole("heading", { name: "Check the answer again" })).toBeVisible();
-    await expect(covers.getByRole("heading", { name: "Cache less and still reuse work" })).toHaveCount(0);
+    await expect(covers.getByRole("heading", { name: "Checking an answer twice" })).toBeVisible();
+    await expect(covers.getByRole("heading", { name: "Selective Caching for Repeated Requests" })).toHaveCount(0);
 
-    await topics.getByRole("link", { name: "All topics" }).click();
+    await topics.getByRole("link", { name: "Everything" }).click();
     await expect(page).toHaveURL((url) => url.search === "");
-    await expect(covers.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
+    await expect(covers.getByRole("heading", { name: "Selective Caching for Repeated Requests" })).toBeVisible();
 
     await page.goto(`${baseUrl}/explore?topic=Unknown`);
     await expect(page.getByText("No published papers in this topic.")).toBeVisible();
@@ -109,7 +153,7 @@ test("a topic filters Explore and persists in the address across reloads", async
 test("opening a cover with the keyboard takes the guest to its paper", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/explore`);
-    const cover = page.getByRole("link", { name: "Cache less and still reuse work", exact: true });
+    const cover = page.getByRole("link", { name: "Selective Caching for Repeated Requests", exact: true });
     await cover.press("Enter");
     await expect(page).toHaveURL((url) => url.pathname === "/p/2612.00001");
     await expect(page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 2 })).toBeVisible();
@@ -131,7 +175,7 @@ test("the Explore API pages through approved covers with a small response body",
   const first = JSON.parse(body);
   assert.equal(first.items.length, 24);
   assert.deepEqual(first.items.slice(0, 3).map(({ arxivId }) => arxivId), ["2612.00002", "2612.00001", "2612.00027"]);
-  assert.match(first.items[0].html, /Check the answer again/);
+  assert.match(first.items[0].html, /Checking an answer twice/);
   assert.match(first.items[2].html, /Paper 2612\.00027/);
   assert.equal(first.items.at(-1)?.arxivId, "2612.00006");
   assert.ok(first.nextCursor);
@@ -155,7 +199,7 @@ test("Explore's next page can be opened with JavaScript disabled", async () => {
     await page.getByRole("link", { name: "Load more covers" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("topic") === "Reasoning & planning");
     const covers = page.getByRole("list", { name: "Deck covers" });
-    await expect(covers.getByRole("link", { name: "Cover 2612.00004" })).toBeVisible();
+    await expect(covers.getByRole("link", { name: "Paper 2612.00004" })).toBeVisible();
     await expect(covers.getByRole("link")).toHaveCount(1);
     await expect(page.getByRole("status").getByText("No more covers.")).toBeVisible();
   }, { javaScriptEnabled: false });
@@ -168,9 +212,9 @@ test("scrolling appends covers from the selected topic and announces the end", a
     await expect(covers.getByRole("link")).toHaveCount(24);
 
     await page.keyboard.press("End");
-    await covers.getByRole("link", { name: "Cover 2612.00004" }).waitFor();
+    await covers.getByRole("link", { name: "Paper 2612.00004" }).waitFor();
     await expect(covers.getByRole("link")).toHaveCount(25);
-    await expect(covers.getByRole("link", { name: "Cover 2612.00003" })).toHaveCount(0);
+    await expect(covers.getByRole("link", { name: "Paper 2612.00003" })).toHaveCount(0);
     await expect(page.getByRole("status").getByText("No more covers.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Load more covers" })).toHaveCount(0);
     await expect(page).toHaveURL((url) => url.searchParams.get("topic") === "Reasoning & planning");
@@ -190,7 +234,7 @@ test("the guest can retry loading covers without losing the current grid", async
 
     await page.context().setOffline(false);
     await page.getByRole("link", { name: "Load more covers" }).press("Enter");
-    const firstAdded = covers.getByRole("link", { name: "Cover 2612.00005" });
+    const firstAdded = covers.getByRole("link", { name: "Paper 2612.00005" });
     await firstAdded.and(page.locator(":focus")).waitFor();
     await expect(covers.getByRole("link")).toHaveCount(27);
     await expect(page).toHaveURL(`${baseUrl}/explore`);

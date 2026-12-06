@@ -1,12 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+<svg xmlns="http://www.w3.org/2000/svg" id="thumbnail" viewBox="0 0 600 400" width="600" height="400">
   <style>
     @media (max-width: 320px) { text { font-size: 29px } }
     @media (max-width: 259px) { text { font-size: 33px } }
+    svg:target { color: #14161a }
+    svg:target text, svg:target .paper { display: none }
+    svg:target [stroke] { stroke: currentColor }
+    svg:target rect { fill: none }
+    svg:target .cache { fill: #cde04a }
+    @media (prefers-color-scheme: dark) {
+      svg:target { color: #f2f3f5 }
+    }
   </style>
-  <rect width="600" height="400" fill="#fff"/>
+  <rect class="paper" width="600" height="400" fill="#fff"/>
   <g fill="#f2f2f2" stroke="#333" stroke-width="3">
     <rect x="210" y="32" width="180" height="60"/>
-    <rect x="210" y="154" width="180" height="60"/>
+    <rect class="cache" x="210" y="154" width="180" height="60"/>
     <rect x="65" y="300" width="180" height="60"/>
     <rect x="355" y="300" width="180" height="60"/>
   </g>

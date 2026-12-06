@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190" width="320" height="190">
+<svg xmlns="http://www.w3.org/2000/svg" id="thumbnail" viewBox="0 0 320 190" width="320" height="190">
   <style>
     svg { color: #14161a }
     text { font-size: 12.5px }
+    svg:target text, svg:target .arrowheads { display: none }
     @media (max-width: 300px) {
       text { font-size: 14px }
     }
@@ -11,9 +12,10 @@
   </style>
   <g fill="none" stroke="currentColor" stroke-width="1.25">
     <rect x="100" y="13" width="120" height="34" rx="2"/>
-    <path d="M160 47v23m-4-4 4 4 4-4"/>
+    <path d="M160 47v23"/>
     <rect x="88" y="72" width="144" height="38" rx="2" fill="#cde04a"/>
-    <path d="M160 110v18H78v25m-4-4 4 4 4-4 M160 128h82v25m-4-4 4 4 4-4"/>
+    <path d="M160 110v18H78v25 M160 128h82v25"/>
+    <path class="arrowheads" d="M156 66l4 4 4-4 M74 149l4 4 4-4 M238 149l4 4 4-4"/>
     <rect x="19" y="155" width="118" height="34" rx="2"/>
     <rect x="183" y="155" width="118" height="34" rx="2"/>
   </g>
