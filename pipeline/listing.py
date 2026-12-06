@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from xml.etree.ElementTree import ParseError
 
+import httpx
+
 from pipeline.arxiv import ArxivClient
 from pipeline.selection import SelectionRecord, select_papers
 
@@ -33,7 +35,9 @@ def run_listing(
     )
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(
+    argv: list[str] | None = None, *, arxiv_transport: httpx.BaseTransport | None = None
+) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("date", type=date.fromisoformat, metavar="YYYY-MM-DD")
     parser.add_argument(
@@ -44,7 +48,8 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     try:
-        result = run_listing(args.date, ArxivClient(), limit=args.limit)
+        with ArxivClient(transport=arxiv_transport) as arxiv:
+            result = run_listing(args.date, arxiv, limit=args.limit)
     except (OSError, ParseError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(asdict(result), ensure_ascii=False, indent=2))
