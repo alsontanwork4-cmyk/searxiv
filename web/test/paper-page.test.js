@@ -46,18 +46,20 @@ test("a paper address renders the title, summary and authors on the server", asy
     const heading = page.getByRole("heading", { name: title, level: 1 });
     await expect(heading).toBeVisible();
     await expect(heading).toHaveCount(1);
-    const introduction = page.getByRole("article", { name: title }).locator(":scope > p");
-    await expect(page.getByText(summary, { exact: true }).and(introduction)).toBeVisible();
+    const summaries = page.getByRole("article", { name: title }).getByText(summary, { exact: true });
+    await expect(summaries).toHaveCount(2);
+    await expect(summaries.last()).toBeVisible();
     await expect(page.getByText(authors, { exact: true }).first()).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
 
 test("the shared paper stands above links to other published papers", async () => {
   await withBrowserPage(async (page) => {
-    await page.goto(baseUrl + paperPath);
+    await page.goto(baseUrl + paperPath + "/3");
     const shared = page.getByRole("article", { name: title });
     const more = page.getByRole("region", { name: "More papers" });
-    await expect(shared.getByText("Shared paper", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Shared slide" }))
+      .toContainText("You opened a link to slide 3 of this paper.");
     await expect(more).toBeVisible();
     await expectBrowserState(async () => {
       const sharedBounds = await shared.boundingBox();

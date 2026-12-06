@@ -232,6 +232,7 @@
   --size-page-title-phone: 30px;
   --size-panel-title: 26px;
   --size-sheet-title: 21px;
+  --size-empty-title: 22px;
   --size-card-title: 18px;
   --size-wordmark: 24px;
   --size-wordmark-phone: 21px;
@@ -282,6 +283,7 @@
   --leading-tab: 1.2;
   --leading-body: 1.45;
   --leading-chip: 1;
+  --leading-cover-tile: 1.16;
   --leading-meta: 1.4;
   --leading-small: 1.5;
   --leading-mono: 1.3;

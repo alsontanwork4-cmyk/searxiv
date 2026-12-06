@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+<svg xmlns="http://www.w3.org/2000/svg" id="thumbnail" viewBox="0 0 600 400" width="600" height="400">
   <style>
     svg { color: #14161a }
     @media (max-width: 320px) { text { font-size: 29px } }
     @media (max-width: 259px) { text { font-size: 33px } }
     @media (prefers-color-scheme: dark) { svg { color: #f2f3f5 } }
+    svg:target text { display: none }
+    svg:target .cache { fill: #cde04a }
   </style>
   <g fill="none" stroke="currentColor" stroke-width="3">
     <circle cx="100" cy="200" r="75"/>
-    <circle cx="300" cy="200" r="75"/>
+    <circle class="cache" cx="300" cy="200" r="75"/>
     <circle cx="500" cy="200" r="75"/>
     <path d="M175 200h50m-12-8 12 8-12 8 M375 200h50m-12-8 12 8-12 8"/>
   </g>

@@ -174,7 +174,7 @@ export async function mostSavedThisWeek(db) {
 }
 
 /** @param {number} slides @param {number} seconds */
-function readingTime(slides, seconds) {
+export function readingTime(slides, seconds) {
   return `${slides} slides, ${seconds < 60 ? `${seconds} sec` : `${Math.ceil(seconds / 60)} min`}`;
 }
 

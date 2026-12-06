@@ -1519,6 +1519,61 @@ when it is available through the Worker assets binding.
   full run covered 47 Python tests and 229 Node tests.
 - Issue 35 is already in `done/`. The orchestrator stages and commits.
 
+## 57 Paper page in the look (decision 9)
+
+- `web/catalogue.js` and `web/paper-page.js` render a dismissible yellow
+  notice for shared slide links, a source and abstract card, and a desktop
+  details panel with one primary PDF action. Figure sources come from the
+  deck, and the review date comes from the published version's approval.
+- The paper page reuses the Feed post controls from `web/feed-card.js`,
+  the board tiles and session data from issue 55, and the shared shell
+  tokens. The related list follows the paper's own session and board
+  order, with the existing published-paper links available for papers
+  outside a multi-board session.
+- `web/public/paper-page.css` owns the layout. The phone deck runs edge
+  to edge and the desktop details use the shell's right rail. The paper's
+  comment count stays in sync with the comments sheet after writes.
+- Compared `PhonePaper` and `DeskPaper` captures in both themes at 390×844
+  and 1440×900, using the dark drawings to check the palette. The captures
+  use the seeded cover and the phone views are scrolled to the abstract
+  and related boards. Issue 53 owns the drawn figure slide. Control
+  targets and small text follow the 44 px and 12 px minimums in
+  `DESIGN.md`.
+- `web/test/paper-page-design.test.js` drives the Worker and local D1 in
+  Chromium. The existing HTTP, carousel and flag checks cover the same
+  behavior through the paper page's new controls. `make lint`,
+  `make typecheck` and `make test` passed, with 47 Python tests and 249
+  Node tests. Issue 57 moved to `done/`.
+## 56 Explore in the look (decision 9, parent 13)
+
+- `web/explore.js`, `web/public/explore.css` and `web/public/explore.js`
+  render a title-first cover grid, the search states and the topic chips.
+  The two-column phone grid follows the issue's explicit criterion. The
+  desktop grid uses three columns. Both use 4:5 tiles and four title lines
+  at 14 px. The title opens the same paper route for browsing and search.
+- The existing cover figure helper also resolves figures for older decks
+  in Explore. The local SVGs under `web/public/figures/2612.00001/` use a
+  thumbnail fragment for their unlettered view. Embedded SVG thumbnails
+  hide vector text while their paper covers retain it.
+- Topic squares use the light and dark spot inks from `shell.css` where
+  the Explore drawings omit the squares. Search retains the topic chips
+  and keeps submitted text in the address. The count covers all pages.
+  Clearing the field keeps the topic. An arXiv link or id still opens its
+  matching published paper directly.
+- The desktop rail reuses the session panel and weekly saved ranking, and
+  offers the same topic links as the main row. The shared shell supplies
+  its heading label and search icon.
+- `web/test/explore-design.test.js`, `web/test/explore.test.js` and
+  `web/test/search.test.js` exercise local D1 through HTTP and Chromium.
+  They cover title and figure geometry, legacy and embedded figures,
+  colour and touch targets, desktop topic browsing, search and paging.
+- Compared 12 captures in `.ralph-shots/` at 390×844 and 1440×900 in both
+  themes. PhoneExplore, DeskExplore and PhoneSearch provide the layouts.
+  PhoneDark and DeskDark supply the dark chrome and palette reference.
+  The search-results subfolder shows matching decks and the result count.
+- Issue 56 moved to `done/`.
+- Final `make lint`, `make typecheck` and `make test` checks passed.
+  The full suite passed 47 Python tests and 246 Node tests.
 ## 53 Evidence slides in the look merge with main (decision 9)
 
 - `web/deck.js` uses the shared slide frame for all eight slide types and
