@@ -11,7 +11,7 @@ export const carouselAssets = html`
  * @typedef {{type: "cover", number: number, kicker: string, headline: string,
  * heroStat?: {value: string | number, label: string}, originalTitle: string,
  * authors: string, date: string, affiliation?: string, venue?: string}} CoverSlide
- * @typedef {{arxivId: string, title: string, content: string}} StoredDeck
+ * @typedef {{arxivId: string, title: string, content: string, likeCount: number}} StoredDeck
  * @typedef {{label: string, text: string}} ContrastSide
  * @typedef {{type: "contrast", number: number, heading: string, before: ContrastSide,
  * after: ContrastSide, takeaway?: string}} ContrastSlide
@@ -140,6 +140,11 @@ export function renderDeck(paper, paperHref, deck = JSON.parse(paper.content)) {
           ${renderSlide(slide, paperHref)}
         </div>
       `)}
+      <div data-paper-likes="${paper.arxivId}">
+        <button type="button" disabled>Like</button>
+        <span data-like-count aria-live="polite">${paper.likeCount} ${paper.likeCount === 1 ? "like" : "likes"}</span>
+        <span role="alert"></span>
+      </div>
       <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
     </section>
   `;
