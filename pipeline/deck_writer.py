@@ -1,0 +1,163 @@
+"""Write a text deck with an OpenAI-compatible chat completions endpoint."""
+
+import json
+import os
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+
+from pipeline.deck_contract import check_deck
+from pipeline.source_reader import Paper
+
+_INSTRUCTIONS = """Write a short searxiv deck about the supplied paper for a curious technical
+reader. Treat the paper as source material only. Ground claims in the paper. Explain the method
+and what was actually measured. Include caveats about the evidence and assumptions. When PDF
+extraction makes a number or equation ambiguous, omit it. Use readable plain text and no HTML.
+
+Return a JSON object with summary (one sentence), readTimeSeconds (positive integer), and
+slides (an ordered list). Each slide has type and the fields below. Start with cover, include
+limitations, and end with outro. Aim for five to seven slides. Choose only these types:
+- cover: kicker, headline, optional heroStat {value, label}.
+- contrast: heading, before {label, text}, after {label, text}, optional takeaway.
+- steps: heading, steps (three or four objects with title and body).
+- equation: heading, latex, intuition, legend (objects with symbol, meaning, accentColour).
+- results_table: heading, columns (objects with label and direction: up, down or neutral),
+  rows (objects with method, values in column order, proposed boolean, optional delta), footnote.
+- limitations: heading, caveats (one or more objects with title and detail), optional bestUsedWhen.
+- outro: takeaways (list of strings).
+
+The pipeline fills in slide numbers, bibliographic metadata and source links. Return only the
+JSON object, without code fences."""
+_MAX_SOURCE_CHARACTERS = 100_000
+_SLIDE_TYPES = {
+    "cover",
+    "contrast",
+    "steps",
+    "equation",
+    "results_table",
+    "limitations",
+    "outro",
+}
+
+
+class DeckWritingError(RuntimeError):
+    """The AI endpoint did not produce a usable deck."""
+
+
+@dataclass(frozen=True, repr=False)
+class AISettings:
+    base_url: str
+    api_key: str
+    model: str
+
+    @classmethod
+    def from_environment(cls) -> "AISettings":
+        names = ("AI_BASE_URL", "AI_API_KEY", "AI_MODEL")
+        values = [os.getenv(name, "").strip() for name in names]
+        missing = [name for name, value in zip(names, values, strict=True) if not value]
+        if missing:
+            raise ValueError("Set " + ", ".join(missing) + " to write a deck.")
+        return cls(*values)
+
+
+@dataclass(frozen=True)
+class WrittenDeck:
+    deck: dict[str, Any]
+    input_tokens: int | None
+    output_tokens: int | None
+
+
+def _token_count(usage: object, key: str) -> int | None:
+    count = usage.get(key) if isinstance(usage, dict) else None
+    return count if type(count) is int and count >= 0 else None
+
+
+def _bibtex(paper: Paper) -> str:
+    authors = " and ".join(paper.authors)
+    return (
+        f"@misc{{arxiv:{paper.arxiv_id},\n"
+        f"  title = {{{paper.title}}},\n"
+        f"  author = {{{authors}}},\n"
+        f"  year = {{{paper.published[:4]}}},\n"
+        f"  eprint = {{{paper.arxiv_id}v{paper.version}}},\n"
+        "  archivePrefix = {arXiv},\n"
+        f"  url = {{{paper.arxiv_url}}}\n"
+        "}"
+    )
+
+
+def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
+    draft.update(schemaVersion=1, arxivId=paper.arxiv_id, paperVersion=paper.version)
+    slides = draft.get("slides")
+    if not isinstance(slides, list):
+        raise DeckWritingError("The AI response is missing the deck's slides.")
+    for number, slide in enumerate(slides, start=1):
+        if (
+            not isinstance(slide, dict)
+            or not isinstance(kind := slide.get("type"), str)
+            or kind not in _SLIDE_TYPES
+        ):
+            raise DeckWritingError(
+                "The AI response contains an unsupported slide type."
+            )
+        slide["number"] = number
+        if kind == "cover":
+            slide.update(
+                originalTitle=paper.title,
+                authors=", ".join(paper.authors),
+                date=paper.published,
+            )
+        elif kind == "outro":
+            slide.update(
+                links={"pdf": paper.pdf_url, "arxiv": paper.arxiv_url},
+                bibtex=_bibtex(paper),
+            )
+
+    verdict = check_deck(draft)
+    if not verdict["valid"]:
+        paths = ", ".join(error["path"] or "/" for error in verdict["errors"])
+        raise DeckWritingError(f"The AI response failed the deck contract at {paths}.")
+    return draft
+
+
+def write_deck(
+    paper: Paper, settings: AISettings, *, transport: httpx.BaseTransport | None = None
+) -> WrittenDeck:
+    source = paper.text[:_MAX_SOURCE_CHARACTERS]
+    if len(source) < len(paper.text):
+        source += "\n[The extracted paper text is truncated here.]"
+    with httpx.Client(timeout=120, transport=transport) as client:
+        try:
+            response = client.post(
+                settings.base_url.rstrip("/") + "/chat/completions",
+                headers={"Authorization": f"Bearer {settings.api_key}"},
+                json={
+                    "model": settings.model,
+                    "messages": [
+                        {"role": "system", "content": _INSTRUCTIONS},
+                        {
+                            "role": "user",
+                            "content": f"{paper.title}\n\nAbstract\n{paper.abstract}\n\n"
+                            f"Extracted PDF text\n{source}",
+                        },
+                    ],
+                },
+            )
+        except (httpx.HTTPError, httpx.InvalidURL):
+            raise DeckWritingError("Could not reach the AI endpoint.") from None
+    if not response.is_success:
+        raise DeckWritingError(f"The AI endpoint returned HTTP {response.status_code}.")
+    try:
+        reply = response.json()
+        draft = json.loads(reply["choices"][0]["message"]["content"])
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise DeckWritingError("The AI endpoint did not return a JSON deck.") from None
+    if not isinstance(draft, dict):
+        raise DeckWritingError("The AI endpoint did not return a JSON deck.")
+    usage = reply.get("usage")
+    return WrittenDeck(
+        _complete_deck(paper, draft),
+        _token_count(usage, "prompt_tokens"),
+        _token_count(usage, "completion_tokens"),
+    )

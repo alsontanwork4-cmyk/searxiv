@@ -1,0 +1,8 @@
+# Estimated USD per million tokens. Add a table for a priced model:
+#
+# [models."model-id"]
+# input_usd_per_million = 2.50
+# output_usd_per_million = 10.00
+#
+# Leave out models without a known price.
+[models]

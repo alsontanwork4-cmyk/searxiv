@@ -719,3 +719,30 @@ when it is available through the Worker assets binding.
   keyboard and scroll interaction. The existing tests from both sides remain.
 - Issue 23 is already in `done/`. Verify with `make lint`, `make typecheck`, and
   two runs of `make test`. The orchestrator stages and commits the merge.
+
+## 05 Prototype one paper in, one deck out (stories 20, 90)
+
+- Run `uv run --locked --no-sync python -m pipeline.prototype 1412.6980v9 --output-dir prototype-review`.
+  The CLI reads the three AI settings from the environment or the ignored root
+  `.env`. It writes contract-checked `deck.json`, standalone `index.html`, and
+  per-deck tokens and USD cost in `run.json`.
+- `pipeline/arxiv.py` exposes `ArxivClient.get(url, params=...)` for issue 06 to
+  reuse. Share one client across listing and source requests. It uses one
+  connection at a time and waits at least three seconds before the next
+  request, including a redirect. `pipeline/source_reader.py` pins the PDF
+  to the version returned by arXiv and extracts text with pypdf.
+- `pipeline/deck_writer.py` calls chat completions once. It fills bibliographic
+  fields from arXiv metadata and runs the shared deck checker before output.
+  `pipeline/deck_page.py` renders the text slide types in one HTML document.
+  Configure USD per million tokens in `pipeline/model_prices.toml` or with
+  `--prices`. Unknown cost is recorded as null with a reason.
+- `pipeline/test_prototype.py` runs with HTTP replays at both external edges.
+  The fixtures retain the arXiv Atom response with a shortened abstract, a
+  short PDF text excerpt, the live completion content and token counts, and
+  a worked response for the pricing case. No request headers are recorded.
+  `make test` runs these alongside the contract and web tests.
+- The live Adam v9 deck is in
+  `.scratch/paper-deck-app/prototype-review/1412.6980v9/`. One AI request
+  wrote seven slides using 14,002 input tokens and 1,237 output tokens.
+  Cost is unknown for the configured model. The standalone page opened in
+  offline Chromium at a mobile viewport. Issue 05 moved to `done/`.

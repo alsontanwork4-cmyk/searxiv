@@ -1,0 +1,152 @@
+"""Exercise one pipeline run with arXiv and chat completions replayed at HTTP."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from functools import partial
+from pathlib import Path
+from time import monotonic
+from unittest.mock import patch
+
+import httpx
+
+from pipeline.deck_contract import check_deck
+from pipeline.prototype import run
+
+FIXTURES = Path(__file__).with_name("fixtures")
+PAPER_ID = "1412.6980v9"
+MODEL = "deck-replay"
+
+
+def replay_arxiv(request: httpx.Request) -> httpx.Response:
+    assert request.headers["User-Agent"] == "searxiv-pipeline/1.0"
+    assert "Authorization" not in request.headers
+    if (
+        request.url.host == "export.arxiv.org"
+        and request.url.path == "/api/query"
+        and request.url.params["id_list"] == PAPER_ID
+    ):
+        return httpx.Response(200, content=(FIXTURES / "adam.atom").read_bytes())
+    if request.url == httpx.URL(f"https://arxiv.org/pdf/{PAPER_ID}"):
+        return httpx.Response(200, content=(FIXTURES / "adam.pdf").read_bytes())
+    raise AssertionError(f"Unexpected arXiv request to {request.url}")
+
+
+def replay_ai(
+    request: httpx.Request, *, fixture: str = "adam-recorded-completion.json"
+) -> httpx.Response:
+    assert request.url == httpx.URL("https://ai.example/openai/v1/chat/completions")
+    assert request.method == "POST"
+    assert request.headers["Authorization"] == "Bearer replay-key"
+    payload = json.loads(request.content)
+    assert payload["model"] == MODEL
+    paper = payload["messages"][-1]["content"]
+    assert "Adam: A Method for Stochastic Optimization" in paper
+    assert "bias-corrected first moment estimate" in paper
+    return httpx.Response(200, content=(FIXTURES / fixture).read_bytes())
+
+
+class PrototypeTest(unittest.TestCase):
+    def test_pipeline_command_exposes_the_paper_and_output_arguments(self) -> None:
+        help_text = subprocess.run(
+            [sys.executable, "-m", "pipeline.prototype", "--help"],
+            capture_output=True,
+            check=True,
+            text=True,
+        ).stdout
+        self.assertIn("arxiv_id", help_text)
+        self.assertIn("--output-dir", help_text)
+        self.assertIn("--prices", help_text)
+
+    def test_one_paper_produces_a_contract_deck(self) -> None:
+        requests: list[float] = []
+
+        def arxiv(request: httpx.Request) -> httpx.Response:
+            requests.append(monotonic())
+            return replay_arxiv(request)
+
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(
+                "os.environ",
+                AI_BASE_URL="https://ai.example/openai/v1/",
+                AI_API_KEY="replay-key",
+                AI_MODEL=MODEL,
+            ),
+        ):
+            output = Path(temporary)
+            run(
+                PAPER_ID,
+                output,
+                arxiv_transport=httpx.MockTransport(arxiv),
+                ai_transport=httpx.MockTransport(replay_ai),
+            )
+            deck = json.loads((output / "deck.json").read_text(encoding="utf-8"))
+            usage = json.loads((output / "run.json").read_text(encoding="utf-8"))
+            page = (output / "index.html").read_text(encoding="utf-8")
+
+        first, second = requests
+        self.assertGreaterEqual(second - first, 3)
+        self.assertEqual(usage["inputTokens"], 14_002)
+        self.assertEqual(usage["outputTokens"], 1_237)
+        self.assertIsNone(usage["costUsd"])
+        self.assertIn("no price is configured", usage["costNote"])
+        self.assertIn("<main", page)
+        self.assertIn('href="https://arxiv.org/abs/1412.6980v9"', page)
+        self.assertIn('href="https://arxiv.org/pdf/1412.6980v9"', page)
+        self.assertIn("Adam: A Method for Stochastic Optimization", page)
+        self.assertIn("What the evidence does and does not show", page)
+        self.assertIn("How Adam turns a noisy gradient into a step", page)
+        self.assertIn("A smoothed gradient, scaled coordinate by coordinate", page)
+        self.assertIn("The training-loss winner depended on the task", page)
+        self.assertIn("The bias correction mattered most early on", page)
+        self.assertIn("Takeaways", page)
+
+        self.assertEqual(check_deck(deck), {"valid": True, "errors": []})
+        self.assertEqual(deck["arxivId"], "1412.6980")
+        self.assertEqual(deck["paperVersion"], 9)
+        self.assertEqual(
+            deck["slides"][0]["originalTitle"],
+            "Adam: A Method for Stochastic Optimization",
+        )
+        self.assertIn("limitations", [slide["type"] for slide in deck["slides"]])
+        self.assertNotIn("figure", [slide["type"] for slide in deck["slides"]])
+        self.assertEqual(
+            deck["slides"][-1]["links"]["pdf"], f"https://arxiv.org/pdf/{PAPER_ID}"
+        )
+
+    def test_cost_uses_input_and_output_prices_for_the_configured_model(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(
+                "os.environ",
+                AI_BASE_URL="https://ai.example/openai/v1",
+                AI_API_KEY="replay-key",
+                AI_MODEL=MODEL,
+            ),
+        ):
+            output = Path(temporary)
+            prices = output / "prices.toml"
+            prices.write_text(
+                '[models."deck-replay"]\n'
+                "input_usd_per_million = 2.50\n"
+                "output_usd_per_million = 10\n",
+                encoding="utf-8",
+            )
+            run(
+                PAPER_ID,
+                output,
+                prices_path=prices,
+                arxiv_transport=httpx.MockTransport(replay_arxiv),
+                ai_transport=httpx.MockTransport(
+                    partial(replay_ai, fixture="adam-worked-completion.json")
+                ),
+            )
+            usage = json.loads((output / "run.json").read_text(encoding="utf-8"))
+            page = (output / "index.html").read_text(encoding="utf-8")
+
+        self.assertEqual(usage["costUsd"], "0.006")
+        self.assertIn("&lt;script&gt;example&lt;/script&gt;", page)
+        self.assertNotIn("<script>", page)

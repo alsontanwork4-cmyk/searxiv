@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adam: A Method for Stochastic Optimization | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>Stochastic optimization</p>
+<h1>Adam: two moving averages, one adaptive step per parameter</h1>
+<p>Adam uses bias-corrected averages of gradients and squared gradients to set a separate update scale for each parameter, and the paper finds that it often matches or improves on tuned baselines in training loss.</p>
+
+<p><cite>Adam: A Method for Stochastic Optimization</cite><br>
+Diederik P. Kingma, Jimmy Ba · <time datetime="2014-12-22">2014-12-22</time></p>
+<p><a href="https://arxiv.org/abs/1412.6980v9">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/1412.6980v9">PDF</a></p>
+<details><summary>Paper abstract</summary><p>We introduce Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments. The method is straightforward to implement, is computationally efficient, has little memory requirements, is invariant to diagonal rescaling of the gradients, and is well suited for problems that are large in terms of data and/or parameters. The method is also appropriate for non-stationary objectives and problems with very noisy and/or sparse gradients. The hyper-parameters have intuitive interpretations and typically require little tuning. Some connections to related algorithms, on which Adam was inspired, are discussed. We also analyze the theoretical convergence properties of the algorithm and provide a regret bound on the convergence rate that is comparable to the best known results under the online convex optimization framework. Empirical results demonstrate that Adam works well in practice and compares favorably to other stochastic optimization methods. Finally, we discuss AdaMax, a variant of Adam based on the infinity norm.</p></details>
+</header>
+<section><h2 id="slide-2">How Adam turns a noisy gradient into a step</h2><ol><li><strong>Sample a gradient</strong><p>Compute the gradient at the current parameters, typically on a minibatch.</p></li><li><strong>Track direction and magnitude</strong><p>For each parameter, keep two exponential moving averages: one of the signed gradient and one of its square.</p></li><li><strong>Correct the zero start</strong><p>Divide each average by the total weight assigned to gradients seen so far. This removes the shrinkage caused by starting the averages at zero.</p></li></ol></section><section><h2 id="slide-3">A smoothed gradient, scaled coordinate by coordinate</h2><pre>\theta_t = \theta_{t-1} - \alpha\,\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}</pre><p>When recent gradients disagree in sign, they can cancel in the numerator while still contributing to the denominator, making the step smaller.</p><dl><dt><code>\hat m_t</code></dt><dd>Bias-corrected average of signed gradients</dd><dt><code>\hat v_t</code></dt><dd>Bias-corrected average of squared gradients</dd><dt><code>\alpha</code></dt><dd>Global step-size setting</dd><dt><code>\epsilon</code></dt><dd>Small constant that stabilizes the denominator</dd></dl></section><section><h2 id="slide-4">The training-loss winner depended on the task</h2><div class="table" role="region" aria-labelledby="slide-4" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">MNIST logistic regression (lower is better)</th><th scope="col">Sparse IMDB logistic regression (lower is better)</th><th scope="col">CIFAR-10 ConvNet (lower is better)</th></tr></thead><tbody><tr><th scope="row">Adam (proposed)</th><td>Similar to Nesterov SGD</td><td>Similar to AdaGrad</td><td>Slight edge over Nesterov SGD</td></tr><tr><th scope="row">Nesterov SGD</th><td>Similar to Adam</td><td>Slower than AdaGrad</td><td>Close to Adam</td></tr><tr><th scope="row">AdaGrad</th><td>Slower than Adam and SGD</td><td>Similar to Adam</td><td>Fast start, slower later</td></tr></tbody></table></div><p>Qualitative comparisons from training loss versus passes through the data. The authors used the same parameter initialization across optimizers and reported the best settings found by grid search.</p></section><section><h2 id="slide-5">The bias correction mattered most early on</h2><h3>Without correction</h3><p>In a variational autoencoder, the squared-gradient average built up slowly when its decay coefficient was close to one. The resulting small denominator could make early updates unstable.</p><h3>With correction</h3><p>Across a sweep of step sizes and decay coefficients, the corrected version trained more stably in that slow-decay regime. The paper compared loss after 10 and 100 epochs.</p></section><section><h2 id="slide-6">What the evidence does and does not show</h2><ul><li><strong>Training progress is not test performance</strong><p>The main comparisons track training loss, not held-out accuracy. They show how tuned runs behaved on the tested setups, not that Adam always wins or that its defaults remove the need for tuning.</p></li><li><strong>The theory addresses a different setting</strong><p>The paper claims a regret bound against the best fixed parameter in hindsight for online convex losses, under bounded gradients, bounded distances between iterates, and decaying step-size and momentum schedules. That analysis does not guarantee convergence for the nonconvex networks tested.</p></li></ul></section><section><h2>Takeaways</h2><ul><li>Adam uses gradient history to decide both which way to move and how far to move each parameter.</li><li>Bias correction matters when a slowly updated average starts at zero.</li><li>The paper’s strongest empirical case is competitive training loss across several setups, not a universal speed or accuracy advantage.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:1412.6980,
+  title = {Adam: A Method for Stochastic Optimization},
+  author = {Diederik P. Kingma and Jimmy Ba},
+  year = {2014},
+  eprint = {1412.6980v9},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/1412.6980v9}
+}</pre></details></section>
+</main>
+</body>
+</html>
