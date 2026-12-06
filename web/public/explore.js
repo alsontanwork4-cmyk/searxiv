@@ -40,7 +40,9 @@ function observeExplore(footer, grid, status, nextLink) {
       }
       focusTarget?.focus();
     } catch {
-      status.textContent = "Could not load more covers.";
+      status.textContent = navigator.onLine
+        ? "Could not load more covers."
+        : "Could not load more covers. You're offline. Reconnect to try again.";
     } finally {
       loading = false;
     }

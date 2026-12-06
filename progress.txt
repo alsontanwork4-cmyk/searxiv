@@ -229,6 +229,28 @@ and wide slide content and open figure dialogs can handle their own input.
   with Escape, and restoring focus without advancing either card.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.
 
+## 24 Offline and install
+
+The browser can install searxiv with its own home screen icon (story 72). The offline
+home lists the last ten public decks viewed on a paper page or in the Feed. Readers can
+turn slides and zoom figures offline. Feed paging, unavailable pages, Settings writes
+and external paper links explain when they need a connection.
+
+- `web/offline.js` serves cookie-free snapshots from the published catalogue before
+  guest identity. The service worker in `web/public/offline-worker.js` stores public
+  snapshots, their same-origin `/figures/` images and public reader assets. Settings,
+  guest profiles and the reader's theme stay outside the offline cache.
+- `web/public/offline.js` observes visible carousels and gives feedback for offline
+  actions. `web/reader-shell.js` links the manifest and icons, and the Feed reports
+  connection loss through its existing status line.
+- Wrangler's `APP_VERSION` metadata automatically versions the service worker cache.
+  A release refreshes recent snapshots from the published catalogue before activation,
+  then removes the previous cache once old tabs close. Keep any future offline figures
+  on a same-origin public route under `/figures/`.
+- `web/test/offline.test.js` verifies installability, offline reading and zoom, retention,
+  network feedback, guest privacy and a version change through HTTP and Chromium.
+  `web/test/local-app.js` can restart the local Worker on its original dynamic port.
+  The service worker has a separate TypeScript project for browser worker globals.
 ## 17 Paper page and slide links
 
 `/p/:arxivId` renders the title, authors, summary and deck server-side. The page labels
@@ -391,6 +413,27 @@ waits.
   notice. All existing tests were kept.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 17 is already in `done/`.
 
+## 24 Offline and install merge with main
+
+The manifest and service worker work with the Feed tabs, Explore, paper and slide
+links, and the protected Like controls. The offline route and carousel share the
+published-paper query and renderer with the online app.
+
+- `web/app.js` registers offline snapshots before guest identification. The public
+  snapshot in `web/offline.js` carries the aggregate like count. The service worker
+  caches the public reader scripts, decks and figures. Guest like state, the
+  Library and Settings still require a connection.
+- `web/public/offline-worker.js` and `web/public/carousel.js` reopen valid slide
+  links from the paper's one cached snapshot. `web/public/likes.js` and
+  `web/public/write-feedback.js` show reconnect feedback and recover on return online.
+- `web/public/explore.js` shows reconnect feedback when cover paging fails offline.
+  `web/test/explore.test.js` verifies the current covers remain visible and retry works.
+- `web/test/offline.test.js` covers offline slide links, like retries and guest
+  privacy through Chromium. Offline, Feed selection and paper-page browser
+  checks wait for visible content after navigation and actions. The Topics test
+  waits for the tab navigation to finish before scrolling to the paging status.
+  It selects that status by text because decks also announce offline availability.
+- Run `make lint`, `make typecheck`, and two passes of `make test`.
 ## 20 Search merge gate and browser test waits
 
 The arXiv lookup browser test checks the paper title as the main heading and the
@@ -416,3 +459,19 @@ request until the count or loading message appears, then let the local Worker re
   alert, unpressed and enabled Like button, and restored count.
 - Run `make lint`, `make typecheck`, and three consecutive runs of `make test`.
   Issue 20 is already in `done/`.
+
+## 24 Offline and install merge with 20 Search
+
+- `web/test/local-app.js` uses the shared 30-second timeout for assertions,
+  Chromium operations and Worker startup. The offline release test still
+  restarts the Worker on the original port with the same local database. Pages
+  opened in the same browser context inherit the timeout.
+- `web/test/explore.test.js` checks the full offline message and retries cover
+  paging. `web/test/feed-selection.test.js` waits for the Topics tab before
+  scrolling to the paging status, identified by its text because cards also
+  announce offline availability. `web/test/paper-page.test.js` keeps the heading
+  and layout checks with waiting assertions.
+- `web/test/offline.test.js` keeps all existing checks and uses the shared waits
+  for reader state and for activation of the new service-worker version. Verify
+  with `make lint`, `make typecheck`, and two runs of `make test`. Issue 24 is
+  already in `done/`.

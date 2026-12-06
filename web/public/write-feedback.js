@@ -1,3 +1,5 @@
+import { offlineMessage } from "./offline.js";
+
 /**
  * Report rejected writes in the supplied alert. An undefined result lets the caller restore its previous state.
  * @template T
@@ -9,6 +11,10 @@
  * @returns {Promise<T | undefined>}
  */
 export async function submitGuestWrite(url, request, feedback, fallbackMessage, readResult) {
+  if (!navigator.onLine) {
+    feedback.textContent = offlineMessage;
+    return;
+  }
   feedback.textContent = "";
   try {
     const response = await globalThis.fetch(url, request);
@@ -23,5 +29,5 @@ export async function submitGuestWrite(url, request, feedback, fallbackMessage, 
   } catch {
     // A network error or unreadable response still needs a visible message.
   }
-  feedback.textContent = fallbackMessage;
+  feedback.textContent = navigator.onLine ? fallbackMessage : offlineMessage;
 }

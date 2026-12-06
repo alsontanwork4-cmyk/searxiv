@@ -43,7 +43,9 @@ test("a paper address renders the title, summary and authors on the server", asy
     const response = await page.goto(baseUrl + paperPath);
     assert.equal(response?.status(), 200);
     await expect(page).toHaveTitle(`${title} · searxiv`);
-    await expect(page.getByRole("heading", { name: title, level: 1 })).toHaveCount(1);
+    const heading = page.getByRole("heading", { name: title, level: 1 });
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveCount(1);
     await expect(page.getByText(summary, { exact: true })).toBeVisible();
     await expect(page.getByText(authors, { exact: true }).first()).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
@@ -55,6 +57,7 @@ test("the shared paper stands above links to other published papers", async () =
     const shared = page.getByRole("article", { name: title });
     const more = page.getByRole("region", { name: "More papers" });
     await expect(shared.getByText("Shared paper", { exact: true })).toBeVisible();
+    await expect(more).toBeVisible();
     await expectBrowserState(async () => {
       const sharedBounds = await shared.boundingBox();
       const moreBounds = await more.boundingBox();

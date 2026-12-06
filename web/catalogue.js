@@ -36,7 +36,7 @@ function paperPath(arxivId) {
  * @param {string} arxivId
  * @returns {Promise<PublishedCard | null>}
  */
-function readPublishedPaper(db, arxivId) {
+export function readPublishedPaper(db, arxivId) {
   return db.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`).bind(arxivId).first();
 }
 

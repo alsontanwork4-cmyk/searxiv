@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "searxiv",
+  "short_name": "searxiv",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/icons/searxiv-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/searxiv-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

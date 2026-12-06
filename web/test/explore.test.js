@@ -183,7 +183,9 @@ test("the guest can retry loading covers without losing the current grid", async
     const covers = page.getByRole("list", { name: "Deck covers" });
     await page.context().setOffline(true);
     await page.keyboard.press("End");
-    await page.getByRole("status").getByText("Could not load more covers.").waitFor();
+    await expect(page.getByRole("status").getByText(
+      "Could not load more covers. You're offline. Reconnect to try again.", { exact: true },
+    )).toBeVisible();
     await expect(covers.getByRole("link")).toHaveCount(24);
 
     await page.context().setOffline(false);

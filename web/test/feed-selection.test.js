@@ -183,14 +183,16 @@ test("the Topics tab groups published papers by topic and Fresh leads with the n
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     await page.getByRole("tab", { name: "Topics" }).click();
+    await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "topics");
     await expect(page.getByText("Papers grouped by topic.")).toBeVisible();
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4"]);
-    await page.getByRole("status").scrollIntoViewIfNeeded();
+    await page.getByRole("status").getByText("Scroll for more papers.", { exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole("article", { name: "Paper 7" }).waitFor();
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4", "Paper 7"]);
 
     await page.getByRole("tab", { name: "Fresh" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "fresh");
+    await expect(page.getByRole("tabpanel", { name: "Fresh" })).toBeVisible();
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]);
   });
 });
