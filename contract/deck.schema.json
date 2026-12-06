@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "searxiv deck",
+  "type": "object",
+  "required": ["schemaVersion", "arxivId", "paperVersion", "summary", "readTimeSeconds", "slides"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "arxivId": {
+      "type": "string",
+      "pattern": "^(?:[0-9]{2}(?:0[1-9]|1[0-2])[.][0-9]{4,5}|[a-z-]+(?:[.][A-Z]{2})?/[0-9]{2}(?:0[1-9]|1[0-2])[0-9]{3})$(?![\\s\\S])"
+    },
+    "paperVersion": {"$ref": "#/$defs/positiveInteger"},
+    "summary": {"$ref": "#/$defs/text"},
+    "readTimeSeconds": {"$ref": "#/$defs/positiveInteger"},
+    "slides": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/slide"},
+      "x-slideSequence": {
+        "firstType": "cover",
+        "lastType": "outro",
+        "firstNumber": 1,
+        "requiredType": "limitations"
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "positiveInteger": {"type": "integer", "minimum": 1},
+    "displayValue": {
+      "anyOf": [{"$ref": "#/$defs/text"}, {"type": "number"}]
+    },
+    "webLink": {
+      "type": "string",
+      "pattern": "^https?://[^/\\s?#]+(?:[/?#]\\S*)?$(?![\\s\\S])"
+    },
+    "slide": {
+      "type": "object",
+      "required": ["type", "number"],
+      "properties": {
+        "type": {
+          "enum": ["cover", "contrast", "figure", "steps", "equation", "results_table", "limitations", "outro"]
+        },
+        "number": {"$ref": "#/$defs/positiveInteger"}
+      },
+      "allOf": [
+        {"if": {"required": ["type"], "properties": {"type": {"const": "cover"}}}, "then": {"$ref": "#/$defs/cover"}},
+        {"if": {"required": ["type"], "properties": {"type": {"const": "contrast"}}}, "then": {"$ref": "#/$defs/contrast"}},
+        {"if": {"required": ["type"], "properties": {"type": {"const": "figure"}}}, "then": {"$ref": "#/$defs/figure"}},
+        {"if": {"required": ["type"], "properties": {"type": {"const": "steps"}}}, "then": {"$ref": "#/$defs/steps"}},
+        {"if": {"required": ["type"], "properties": {"type": {"const": "equation"}}}, "then": {"$ref": "#/$defs/equation"}},
+        {"if": {"required": ["type"], "properties": {"type": {"const": "results_table"}}}, "then": {"$ref": "#/$defs/resultsTable"}},
+        {"if": {"required": ["type"], "properties": {"type": {"const": "limitations"}}}, "then": {"$ref": "#/$defs/limitations"}},
+        {"if": {"required": ["type"], "properties": {"type": {"const": "outro"}}}, "then": {"$ref": "#/$defs/outro"}}
+      ]
+    },
+    "cover": {
+      "required": ["kicker", "headline", "originalTitle", "authors", "date"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "kicker": {"$ref": "#/$defs/text"},
+        "headline": {"$ref": "#/$defs/text"},
+        "heroStat": {
+          "type": "object",
+          "required": ["value", "label"],
+          "additionalProperties": false,
+          "properties": {
+            "value": {"$ref": "#/$defs/displayValue"},
+            "label": {"$ref": "#/$defs/text"}
+          }
+        },
+        "originalTitle": {"$ref": "#/$defs/text"},
+        "authors": {"$ref": "#/$defs/text"},
+        "date": {"type": "string", "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$(?![\\s\\S])"},
+        "affiliation": {"$ref": "#/$defs/text"},
+        "venue": {"$ref": "#/$defs/text"}
+      }
+    },
+    "contrast": {
+      "required": ["heading", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "heading": {"$ref": "#/$defs/text"},
+        "before": {"$ref": "#/$defs/contrastSide"},
+        "after": {"$ref": "#/$defs/contrastSide"},
+        "takeaway": {"$ref": "#/$defs/text"}
+      }
+    },
+    "contrastSide": {
+      "type": "object",
+      "required": ["label", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"$ref": "#/$defs/text"},
+        "text": {"$ref": "#/$defs/text"}
+      }
+    },
+    "figure": {
+      "required": ["heading", "figureReference", "caption", "image", "aspectRatio", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "heading": {"$ref": "#/$defs/text"},
+        "figureReference": {"$ref": "#/$defs/text"},
+        "caption": {"$ref": "#/$defs/text"},
+        "image": {"$ref": "#/$defs/text"},
+        "aspectRatio": {"type": "number", "exclusiveMinimum": 0},
+        "source": {"$ref": "#/$defs/figureSource"}
+      }
+    },
+    "figureSource": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["paper", "illustration"]},
+        "licence": {"$ref": "#/$defs/text"},
+        "attribution": {"$ref": "#/$defs/text"}
+      },
+      "if": {"required": ["type"], "properties": {"type": {"const": "paper"}}},
+      "then": {"required": ["licence", "attribution"]}
+    },
+    "steps": {
+      "required": ["heading", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "heading": {"$ref": "#/$defs/text"},
+        "steps": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["title", "body"],
+            "additionalProperties": false,
+            "properties": {
+              "title": {"$ref": "#/$defs/text"},
+              "body": {"$ref": "#/$defs/text"}
+            }
+          }
+        }
+      }
+    },
+    "equation": {
+      "required": ["heading", "latex", "intuition", "legend"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "heading": {"$ref": "#/$defs/text"},
+        "latex": {"$ref": "#/$defs/text"},
+        "intuition": {"$ref": "#/$defs/text"},
+        "legend": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["symbol", "meaning", "accentColour"],
+            "additionalProperties": false,
+            "properties": {
+              "symbol": {"$ref": "#/$defs/text"},
+              "meaning": {"$ref": "#/$defs/text"},
+              "accentColour": {"$ref": "#/$defs/text"}
+            }
+          }
+        }
+      }
+    },
+    "resultsTable": {
+      "required": ["heading", "columns", "rows", "footnote"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "heading": {"$ref": "#/$defs/text"},
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["label", "direction"],
+            "additionalProperties": false,
+            "properties": {
+              "label": {"$ref": "#/$defs/text"},
+              "direction": {"enum": ["up", "down", "neutral"]}
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["method", "values", "proposed"],
+            "additionalProperties": false,
+            "properties": {
+              "method": {"$ref": "#/$defs/text"},
+              "values": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/displayValue"}},
+              "proposed": {"type": "boolean"},
+              "delta": {"$ref": "#/$defs/displayValue"}
+            }
+          }
+        },
+        "footnote": {"$ref": "#/$defs/text"}
+      }
+    },
+    "limitations": {
+      "required": ["heading", "caveats"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "heading": {"$ref": "#/$defs/text"},
+        "caveats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["title", "detail"],
+            "additionalProperties": false,
+            "properties": {
+              "title": {"$ref": "#/$defs/text"},
+              "detail": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "bestUsedWhen": {"$ref": "#/$defs/text"}
+      }
+    },
+    "outro": {
+      "required": ["takeaways", "links", "bibtex"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {},
+        "number": {},
+        "takeaways": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}},
+        "links": {
+          "type": "object",
+          "required": ["pdf", "arxiv"],
+          "additionalProperties": false,
+          "properties": {
+            "pdf": {"$ref": "#/$defs/webLink"},
+            "arxiv": {"$ref": "#/$defs/webLink"},
+            "code": {"$ref": "#/$defs/webLink"},
+            "project": {"$ref": "#/$defs/webLink"},
+            "model": {"$ref": "#/$defs/webLink"}
+          }
+        },
+        "bibtex": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

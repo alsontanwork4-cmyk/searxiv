@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "arxivId": "2612.00001",
+  "paperVersion": 2,
+  "summary": "A selective cache reduces repeated work in a small offline benchmark.",
+  "readTimeSeconds": 120,
+  "slides": [
+    {"type": "limitations", "number": 1, "heading": "Where it might fail", "caveats": [{"title": "Changing workloads", "detail": "Past frequency can stop predicting reuse."}], "bestUsedWhen": "Requests repeat over time."},
+    {"type": "outro", "number": 2, "takeaways": ["Selective retention helps when requests repeat."], "links": {"pdf": "https://arxiv.org/pdf/2612.00001v2", "arxiv": "https://arxiv.org/abs/2612.00001v2", "code": "https://example.org/cache/code", "project": "https://example.org/cache", "model": "https://example.org/cache/model"}, "bibtex": "@misc{selective-cache, title={Selective Caching for Repeated Requests}, year={2026}}"}
+  ]
+}

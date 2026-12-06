@@ -1,0 +1,14 @@
+{
+  "name": "searxiv",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cfworker/json-schema": "4.1.8"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3"
+  }
+}
