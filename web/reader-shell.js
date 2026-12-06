@@ -1,6 +1,6 @@
-import { getCookie, setCookie } from "hono/cookie";
 import { html } from "hono/html";
 import { shortcutDialogs } from "./shortcuts.js";
+import { readerTheme, syncOfflineTheme } from "./theme.js";
 
 /** @typedef {import("hono").Context} ReaderContext */
 
@@ -23,22 +23,6 @@ const primaryLinks = [
 function shellIcon(shape) {
   return html`<svg class="shell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
-}
-
-const themeOptions = { light: "Light", dark: "Dark", system: "Match system" };
-
-/**
- * @param {unknown} value
- * @returns {value is keyof typeof themeOptions}
- */
-function isTheme(value) {
-  return typeof value === "string" && Object.hasOwn(themeOptions, value);
-}
-
-/** @param {ReaderContext} c */
-function readerTheme(c) {
-  const saved = getCookie(c, "theme");
-  return isTheme(saved) ? saved : "system";
 }
 
 const searchIcon = shellIcon(html`<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>`);
@@ -80,9 +64,11 @@ function themeToggle(address) {
  */
 export function page(c, title, content, { status = 200, head, publicContent = false, fullScreen = false } = {}) {
   c.header("Cache-Control", publicContent ? "public, max-age=0, must-revalidate" : "private, no-store");
+  const theme = publicContent ? "system" : readerTheme(c);
+  if (!publicContent && c.get("guest")?.account) syncOfflineTheme(c, theme);
   const themeSwitch = fullScreen ? "" : themeToggle(new globalThis.URL(c.req.url));
   return c.html(html`<!doctype html>
-    <html lang="en" data-theme="${publicContent ? "system" : readerTheme(c)}">
+    <html lang="en" data-theme="${theme}">
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -130,7 +116,7 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
             <p>Short slide decks explaining AI papers from arXiv.</p>
           </aside>
         `}
-        ${shortcutDialogs}
+        ${shortcutDialogs(c, publicContent)}
       </body>
     </html>`, status);
 }
@@ -141,42 +127,4 @@ export function notFoundPage(c) {
     <h1>Page not found</h1>
     <a href="/">Back to the feed</a>
   `, { status: 404 });
-}
-
-/** @param {ReaderContext} c */
-export function themeForm(c) {
-  const selected = readerTheme(c);
-  return html`
-    <form method="post" action="/settings">
-      <fieldset>
-        <legend>Theme</legend>
-        ${Object.entries(themeOptions).map(([value, label]) => html`
-          <div><label><input type="radio" name="theme" value="${value}"
-            ${value === selected ? "checked" : ""}> ${label}</label></div>
-        `)}
-      </fieldset>
-      <button type="submit">Save theme</button>
-    </form>
-  `;
-}
-
-/**
- * @param {ReaderContext} c
- * @param {unknown} theme
- */
-export function saveTheme(c, theme, /** @type {unknown} */ returnTo) {
-  if (!isTheme(theme)) return c.text("Choose Light, Dark, or Match system.", 400);
-
-  const cookieOptions = /** @type {const} */ ({
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-    sameSite: "Lax",
-    secure: c.req.url.startsWith("https://"),
-  });
-  setCookie(c, "theme", theme, { ...cookieOptions, httpOnly: true });
-  setCookie(c, "offline-theme", theme, cookieOptions);
-  const current = new globalThis.URL(c.req.url);
-  const target = typeof returnTo === "string" && returnTo.startsWith("/")
-    ? globalThis.URL.parse(returnTo, current) : null;
-  return c.redirect(target?.origin === current.origin ? target.href : "/settings", 303);
 }

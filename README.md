@@ -8,6 +8,8 @@ Run `make setup` to install the locked Python and Node dependencies and the Play
 
 Local D1 data persists in `.wrangler/state`. The D1 ID in `web/wrangler.jsonc` is a placeholder for local development.
 
+To use Google sign-in locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the git-ignored `web/.dev.vars` file and open `http://localhost:8787`. Register `http://localhost:8787/auth/google/callback` as a redirect URI on the Google **Web application** client. With either value missing, the app starts and Settings shows that Google sign-in is not configured. [Wrangler local secrets](https://developers.cloudflare.com/workers/configuration/environment-variables/#local-development-with-secrets)
+
 To open the usage report locally, set `OWNER_ACCESS_SECRET` in `web/.dev.vars`, start the Worker, and visit `/owner/usage`. Enter the secret in the form. The owner session lasts eight hours.
 
 Run `make lint`, `make typecheck`, and `make test` from the repository root. The HTTP and browser tests run against a local Worker on a port assigned by the OS and use a fresh D1 state directory on every run.
@@ -30,14 +32,18 @@ Use `--prices PATH` to supply a per-model TOML price table in the format of `pip
 
 Run `make setup`, export `CLOUDFLARE_ACCOUNT_ID` for the target account, and use an existing Wrangler sign-in. If the sign-in uses a separate configuration directory, export its `XDG_CONFIG_HOME` in the same shell. Enable R2 and register a workers.dev subdomain in the target account if this is its first use of those services.
 
-Set the pipeline token and a separate, randomly generated owner access secret with Wrangler's interactive prompts. If Wrangler offers to create the initial Worker, confirm and continue. Use the same pipeline token in the pipeline client.
+Set the pipeline token, a separate randomly generated owner access secret, and the Google client ID and secret with Wrangler's interactive prompts. If Wrangler offers to create the initial Worker, confirm and continue. Use the same pipeline token in the pipeline client.
 
 ```sh
 ./node_modules/.bin/wrangler secret put PIPELINE_INGEST_TOKEN --config web/wrangler.jsonc
 ./node_modules/.bin/wrangler secret put OWNER_ACCESS_SECRET --config web/wrangler.jsonc
+./node_modules/.bin/wrangler secret put GOOGLE_CLIENT_ID --config web/wrangler.jsonc
+./node_modules/.bin/wrangler secret put GOOGLE_CLIENT_SECRET --config web/wrangler.jsonc
 ```
 
-Run `make deploy` for the first release and subsequent updates. It checks Cloudflare's Worker secret store, finds or creates the `searxiv` D1 database and `searxiv-preview-images` R2 bucket, applies pending migrations in order, inserts the sample deck if its paper version is absent, and deploys the Worker. The hosted D1 ID goes into a temporary Wrangler configuration, and local development continues to use the checked-in placeholder.
+Register `https://searxiv.searxiv.workers.dev/auth/google/callback` as an authorised redirect URI on the Google Web application client for the live Worker. [Google OpenID Connect setup](https://developers.google.com/identity/openid-connect/openid-connect)
+
+Run `make deploy` for the first release and subsequent updates. It requires all four values in Cloudflare's Worker secret store and prints the setup command for each missing secret. Once the secrets are configured, it finds or creates the `searxiv` D1 database and `searxiv-preview-images` R2 bucket, applies pending migrations in order, inserts the sample deck if its paper version is absent, and deploys the Worker. The hosted D1 ID goes into a temporary Wrangler configuration, and local development continues to use the checked-in placeholder.
 
 Set `SEARXIV_URL` to the printed public address and check the Feed, missing page, and security headers over HTTP.
 

@@ -814,6 +814,34 @@ when it is available through the Worker assets binding.
   nothing. `make smoke` passed against the live address. A newly registered
   workers.dev name takes a few minutes before its certificate is issued.
 
+## 31 Google sign-in (stories 54, 56, 62)
+
+- Settings and the guest Save paper prompt offer Continue with Google. The
+  Worker uses the authorization-code flow with S256 PKCE, single-use
+  browser-bound state, and an OpenID Connect nonce. It verifies Google's RSA
+  signature, issuer, audience and expiry before opening an account by subject.
+- `web/migrations/0031_google_sign_in.sql`, `web/identity.js`, and
+  `web/account.js` keep the original reader ID on first sign-in. Later devices
+  merge guest activity in one D1 transaction with distinct likes, preserved
+  comment ownership and furthest reading progress. The account keeps its
+  existing Settings and topic choices where they conflict. `web/theme.js`
+  carries the first guest's theme into the account and syncs account changes.
+- Each session uses a 30-day Secure, HttpOnly, host-only cookie and a token
+  hash in D1. Sign-out revokes that browser's session and starts a fresh guest.
+  Future account-only routes can check `c.get("guest").account`.
+- `web/google-sign-in.js` owns the controls and routes.
+  `web/google-oauth.js` implements the Google protocol. `web/deploy.js`
+  checks for both Google Worker secrets before provisioning or deploying.
+  The README covers `web/.dev.vars` and the redirect URI on each origin.
+- `web/test/google-sign-in.test.js` drives HTTP and Chromium against local D1.
+  The fixture intercepts Google authorization through Chrome DevTools and
+  token and key requests through Wrangler's outbound fetch hook. Deploy tests
+  check that each missing secret gets a setup command. `make lint`,
+  `make typecheck`, and `make test` passed.
+- Before the live deploy, register
+  `https://searxiv.searxiv.workers.dev/auth/google/callback` in Google and set
+  `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with Wrangler. Issue 31 is in
+  `done/`.
 ## 48 Usage figures (story 101)
 
 - `/owner/usage` shows daily visitors, likes added, comments posted and first
@@ -896,6 +924,22 @@ when it is available through the Worker assets binding.
   `DESIGN.md` where the drawings use 11 px. The sample's illustration credit has no section citation.
 - `make setup`, `make lint`, `make typecheck` and `make test` passed. The final run passed
   11 contract tests, 13 Python pipeline tests and 166 Node tests.
+## 31 Google sign-in merge with the reader shell (stories 54, 56, 62)
+
+- `web/reader-shell.js` keeps issue 50's designed header, navigation and
+  actions. Settings shows the Google account controls using the shared
+  outlined buttons. `web/google-sign-in.js` and `web/shortcuts.js` use the
+  shared primary button for Continue with Google in the Save paper dialog.
+- `web/theme.js` handles theme changes for guests and accounts and returns
+  the reader to the same route and query when they use the shell switch.
+  Private pages copy the account theme to the browser for cached decks.
+  Signing out clears both theme cookies and restores Match system.
+- `web/test/google-sign-in.test.js` covers the Save paper sign-in path and
+  offline theme changes through sign-in and sign-out. The design tests in
+  `web/test/shell-design.test.js` use the shared browser waits for styles
+  and layout. `make lint` and `make typecheck` passed. Both `make test`
+  runs passed all 196 tests. Issue 31 is already in `done/`. The
+  orchestrator stages and commits the merge.
 ## 08 Prototype figures experiment (stories 19, 93)
 
 - The pipeline tried the LaTeX archive, arXiv HTML, and PDF for ten
@@ -963,3 +1007,17 @@ when it is available through the Worker assets binding.
   specified by `DESIGN.md`. Issue 51 is already in `done/`.
 - `make lint`, `make typecheck`, and `make test` passed. The full gate
   covered 11 contract tests, 27 pipeline tests and 175 Node tests.
+## 31 Google sign-in merge with usage figures (stories 54, 56, 62, 101)
+
+- `web/deploy.js` checks the pipeline ingest token, owner access secret,
+  Google client ID and Google client secret in one Wrangler secret-store
+  lookup before provisioning. It prints the setup command for every missing
+  value. Google account sessions use random tokens whose hashes are stored
+  in D1, so they require no separate signing secret.
+- `README.md` documents all four production setup commands and keeps the
+  local instructions for Google sign-in and the owner usage report.
+  `web/test/first-deploy.test.js` retains all five deploy tests from the two
+  branches, including both missing-secret tests, and
+  `web/test/fixtures/wrangler.js` reports all four secrets on the success path.
+- Issue 31 is already in `done/`. The orchestrator stages the resolved files
+  and commits the merge.

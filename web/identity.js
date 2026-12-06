@@ -1,16 +1,18 @@
 import { Hono } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
+import { findAccount } from "./account.js";
 
 /** @typedef {{ defaultTab: string, defaultSort: string }} Preferences */
-/** @typedef {{ id: string, displayName: string } & Preferences} Guest */
+/** @typedef {{ id: string, displayName: string, account?: true, theme?: string } & Preferences} Guest */
 /** @typedef {{
- *   Bindings: { DB: import("@cloudflare/workers-types").D1Database },
+ *   Bindings: { DB: import("@cloudflare/workers-types").D1Database } & import("./google-oauth.js").GoogleBindings,
  *   Variables: { guest: Guest, hasValidGuestCookie: boolean }
  * }} GuestEnv */
 
-const cookieName = "__Host-searxiv-guest";
+export const guestCookieName = "__Host-searxiv-guest";
 const cookieLifetime = 365 * 24 * 60 * 60;
+const guestCookieOptions = /** @type {const} */ ({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
 const guestColumns = "id, display_name AS displayName, default_tab AS defaultTab, default_sort AS defaultSort";
 export const displayNameMaxLength = 30;
 
@@ -31,10 +33,18 @@ export const sortOptions = {
 
 /** @param {import("hono").Context<GuestEnv>} c @returns {Promise<Guest | null>} */
 export async function findGuest(c) {
-  const token = getCookie(c, cookieName);
+  const account = await findAccount(c);
+  if (account) return { ...account, account: true };
+  const token = getCookie(c, guestCookieName);
   return token ? c.env.DB.prepare(
-    `SELECT ${guestColumns} FROM guests WHERE cookie_token = ?`,
+    `SELECT ${guestColumns} FROM guests WHERE cookie_token = ?
+     AND NOT EXISTS (SELECT 1 FROM google_accounts WHERE guest_id = guests.id)`,
   ).bind(token).first() : null;
+}
+
+/** @param {import("hono").Context<GuestEnv>} c */
+export function clearGuestCookie(c) {
+  deleteCookie(c, guestCookieName, guestCookieOptions);
 }
 
 /** @type {import("hono").MiddlewareHandler<GuestEnv>} */
@@ -52,13 +62,7 @@ export const identifyGuest = createMiddleware(async (c, next) => {
     `).bind(id, cookieToken, displayName).first();
     if (!guest) throw new Error("The guest could not be created.");
 
-    setCookie(c, cookieName, cookieToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "Lax",
-      path: "/",
-      maxAge: cookieLifetime,
-    });
+    setCookie(c, guestCookieName, cookieToken, { ...guestCookieOptions, maxAge: cookieLifetime });
     c.header("Cache-Control", "private, no-store");
   }
 
@@ -67,8 +71,8 @@ export const identifyGuest = createMiddleware(async (c, next) => {
 });
 
 /** @param {Guest} guest */
-export function guestProfile({ id, displayName, defaultTab, defaultSort }) {
-  return { id, displayName, preferences: { defaultTab, defaultSort } };
+export function guestProfile({ id, displayName, defaultTab, defaultSort, account }) {
+  return { id, displayName, preferences: { defaultTab, defaultSort }, ...(account ? { account } : {}) };
 }
 
 /**
@@ -142,5 +146,5 @@ profileRoutes.patch("/", async (c) => {
 
   const guest = await updateGuest(c.env.DB, c.get("guest").id, update);
   if (!guest) return c.json({ error: "Guest profile not found." }, 404);
-  return c.json(guestProfile(guest));
+  return c.json(guestProfile({ ...guest, account: c.get("guest").account }));
 });

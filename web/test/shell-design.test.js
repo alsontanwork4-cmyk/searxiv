@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -21,7 +21,7 @@ test("the current destination alone is yellow in the phone bar and desktop rail"
       await expect(page.locator("html")).toHaveCSS("background-color", ground);
       const progress = page.getByRole("progressbar", { name: "Deck progress" });
       await expect(progress).toBeVisible();
-      assert.equal(await progress.evaluate((element) => getComputedStyle(element).accentColor), ink);
+      await expect(progress).toHaveCSS("accent-color", ink);
       await expect(feed).toHaveAttribute("aria-current", "page");
       await expect(navigation.locator('[aria-current="page"]')).toHaveCount(1);
       await expect(background(feed)).toHaveCSS("background-color", "rgb(255, 210, 31)");
@@ -30,14 +30,18 @@ test("the current destination alone is yellow in the phone bar and desktop rail"
       await expect(feed.getByText("Feed")).toHaveCSS("font-size", phone ? "12px" : "15px");
       await expect(explore.getByText("Explore")).toBeVisible();
       for (const name of ["Feed", "Explore", "Flow", "Library", "Settings"]) {
-        const bounds = await navigation.getByRole("link", { name }).boundingBox();
-        assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44);
+        await expectBrowserState(async () => {
+          const bounds = await navigation.getByRole("link", { name }).boundingBox();
+          assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44);
+        });
       }
 
-      const bar = await (phone ? navigation : banner).boundingBox();
-      assert.deepEqual(bar, phone
-        ? { x: 0, y: 780, width: 390, height: 64 }
-        : { x: 0, y: 0, width: 248, height: 900 });
+      await expectBrowserState(async () => {
+        const bar = await (phone ? navigation : banner).boundingBox();
+        assert.deepEqual(bar, phone
+          ? { x: 0, y: 780, width: 390, height: 64 }
+          : { x: 0, y: 0, width: 248, height: 900 });
+      });
       if (phone) await expect(banner).toHaveCSS("height", "52px");
       await explore.click();
       await expect(page).toHaveURL(`${baseUrl}/explore`);
@@ -57,8 +61,10 @@ test("top bar and rail actions keep their targets and the page has one solid ink
     for (const control of [theme, search]) {
       await expect(control).toBeVisible();
       await expect(control).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      const bounds = await control.boundingBox();
-      assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44);
+      await expectBrowserState(async () => {
+        const bounds = await control.boundingBox();
+        assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44);
+      });
     }
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
@@ -110,7 +116,7 @@ test("a recent deck keeps its locally served type and chosen theme offline", asy
     const title = sheet.getByRole("heading", { level: 2 });
     await expect(title).toBeVisible();
     await expect(counter).toBeVisible();
-    assert.match(await title.evaluate((element) => getComputedStyle(element).fontFamily), /^Besley,/);
+    await expect(title).toHaveCSS("font-family", /^Besley,/);
     await expect(sheet).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await page.getByRole("banner").getByRole("button", { name: "Dark mode" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -149,7 +155,7 @@ test("the top bar and home-screen icons share the searxiv mark", async () => {
     const brand = page.getByRole("banner").getByRole("link", { name: "searxiv" });
     await expect(brand).toBeVisible();
     const logo = brand.locator("img");
-    assert.equal(await logo.count(), 1);
+    await expect(logo).toHaveCount(1);
     await expect(brand).toHaveCSS("font-family", /^Besley,/);
     await expect(brand).toHaveCSS("font-size", "21px");
     await expect(logo).toHaveCSS("width", "26px");
@@ -266,7 +272,7 @@ test("Flow uses a dark stage with the deck's current theme on its sheet", async 
     const main = page.getByRole("main");
     const sheet = page.getByRole("group", { name: "1 of 8", exact: true });
     await expect(sheet).toBeVisible();
-    assert.equal(await main.evaluate((element) => getComputedStyle(element).backgroundColor), "rgb(21, 23, 27)");
+    await expect(main).toHaveCSS("background-color", "rgb(21, 23, 27)");
     await expect(sheet).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(sheet).toHaveCSS("background-color", "rgb(31, 34, 39)");
@@ -283,7 +289,6 @@ test("an existing saved theme also carries over to offline reading", async () =>
     await page.context().setOffline(true);
     assert.ok((await page.reload())?.fromServiceWorker());
     await expect(page.getByRole("group", { name: "1 of 8", exact: true })).toBeVisible();
-    assert.equal(await page.locator("html").evaluate((root) => getComputedStyle(root).backgroundColor),
-      "rgb(21, 23, 27)");
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(21, 23, 27)");
   }, { colorScheme: "light" });
 });
