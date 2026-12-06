@@ -21,7 +21,8 @@ if [ ! -d "$wt" ]; then
 fi
 
 mkdir -p ralph/logs
-in_wt="$(ls "$wt/$issues/$nn"-*.md "$wt/$issues/done/$nn"-*.md 2>/dev/null | head -1)"
+in_wt="$(ls "$wt/$issues/$nn"-*.md "$wt/$issues/done/$nn"-*.md 2>/dev/null | head -1 || true)"
+[ -n "$in_wt" ] || { echo "no issue file for $nn in the worktree"; exit 1; }
 commits="$(git -C "$wt" log -n 10 --format='%h %ad %s' --date=short)"
 prompt="$(cat ralph/prompt.md)"
 
