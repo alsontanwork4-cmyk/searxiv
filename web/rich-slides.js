@@ -46,7 +46,7 @@ export function renderEquation(slide) {
   `;
 }
 
-const directions = {
+export const directions = {
   up: "Higher is better",
   down: "Lower is better",
   neutral: "No preferred direction",

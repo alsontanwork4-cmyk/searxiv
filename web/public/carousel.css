@@ -35,7 +35,7 @@
   inline-size: 100%;
 }
 
-[data-slide-controls] button {
+:is([data-slide-controls], [data-paper-likes]) button {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   font: inherit;

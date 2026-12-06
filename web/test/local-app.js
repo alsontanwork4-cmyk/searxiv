@@ -10,6 +10,13 @@ import { chromium } from "playwright";
 
 /** @type {string} */
 export let baseUrl;
+export const visitorUserAgent = "Mozilla/5.0 Chrome/159.0.0.0 Safari/537.36";
+
+/** @param {string} cookie */
+export function visitorWriteHeaders(cookie) {
+  return { cookie, origin: baseUrl, "sec-fetch-site": "same-origin", "user-agent": visitorUserAgent };
+}
+
 /** @type {string} */
 let stateDirectory;
 /** @type {import("node:child_process").ChildProcess | undefined} */

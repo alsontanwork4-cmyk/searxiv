@@ -1,3 +1,5 @@
+export const offlineMessage = "You're offline. Reconnect to continue.";
+
 const registration = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("/service-worker.js", { updateViaCache: "none" }).catch(() => undefined)
   : undefined;
@@ -38,7 +40,7 @@ const feedback = document.querySelector("[data-offline-feedback]");
 function requireConnection(event) {
   if (navigator.onLine) return;
   event.preventDefault();
-  if (feedback) feedback.textContent = "You're offline. Reconnect to continue.";
+  if (feedback) feedback.textContent = offlineMessage;
 }
 
 document.addEventListener("submit", (event) => {

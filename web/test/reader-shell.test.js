@@ -15,8 +15,8 @@ test("primary navigation reaches each reader page", async () => {
     ]) {
       const link = navigation.getByRole("link", { name, exact: true });
       await link.click();
+      await main.getByRole("heading", { name, level: 1 }).waitFor();
       assert.equal(page.url(), `${baseUrl}${path}`);
-      assert.ok(await main.getByRole("heading", { name, level: 1 }).isVisible());
       assert.equal(await link.getAttribute("aria-current"), "page");
     }
   });
@@ -161,8 +161,8 @@ test("Settings links to Privacy and Terms pages marked for the owner's review", 
       await page.getByRole("link", { name, exact: true }).click();
       assert.equal(page.url(), `${baseUrl}${path}`);
       const main = page.getByRole("main");
-      assert.ok(await main.getByRole("heading", { name, level: 1 }).isVisible());
-      assert.ok(await main.getByText("Placeholder for the owner's review.").isVisible());
+      await main.getByRole("heading", { name, level: 1 }).waitFor();
+      await main.getByText("Placeholder for the owner's review.").waitFor();
     }
   });
 });

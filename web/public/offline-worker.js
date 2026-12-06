@@ -3,6 +3,7 @@ const cachePrefix = "searxiv-offline-";
 const cacheName = cachePrefix + worker.searxivRelease;
 const shell = [
   "/shell.css", "/carousel.css", "/rich-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
+  "/likes.js", "/write-feedback.js",
 ];
 const paperPath = /^\/p\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?%2f\d{7})$/i;
 const recentDeckLimit = 10;
@@ -139,6 +140,19 @@ async function offlineHome(cache, home) {
   });
 }
 
+/** @param {Cache} cache @param {string} pathname */
+async function readCachedDeck(cache, pathname) {
+  if (paperPath.test(pathname)) return cache.match(pathname);
+
+  const separator = pathname.lastIndexOf("/");
+  const paper = pathname.slice(0, separator);
+  const slide = pathname.slice(separator + 1);
+  if (!paperPath.test(paper) || !/^[1-9][0-9]*$/.test(slide)) return;
+
+  const snapshot = await cache.match(paper);
+  if (snapshot && Number(slide) <= Number(snapshot.headers.get("X-Searxiv-Deck-Slides"))) return snapshot;
+}
+
 worker.addEventListener("fetch", (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
@@ -148,7 +162,7 @@ worker.addEventListener("fetch", (event) => {
     event.respondWith(fetch(request).catch(async () => {
       const cache = await caches.open(cacheName);
       const reading = request.method === "GET";
-      return (reading && paperPath.test(pathname) && await cache.match(pathname))
+      return (reading && await readCachedDeck(cache, pathname))
         || offlineHome(cache, reading && pathname === "/");
     }));
   } else if (request.method === "GET" &&
