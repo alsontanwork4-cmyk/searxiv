@@ -814,6 +814,27 @@ when it is available through the Worker assets binding.
   nothing. `make smoke` passed against the live address. A newly registered
   workers.dev name takes a few minutes before its certificate is issued.
 
+## 48 Usage figures (story 101)
+
+- `/owner/usage` shows daily visitors, likes added, comments posted and first
+  recorded deck completions, plus the ten most-opened decks over the last 30
+  UTC days. Collection starts when this change goes live.
+- `web/usage-figures.js` records successful browser navigations and accepted
+  reading events. Migration `0048_usage_figures.sql` uses daily salts and
+  separate fingerprints for visitors and each deck. The first eligible
+  navigation or reading event on a later UTC day replaces them.
+  Likes, comments and first finishes update daily totals in their reader
+  write transactions. The Privacy page describes the collection.
+- `web/owner-access.js` checks the owner secret in constant time and issues
+  an eight-hour signed, secure cookie. With the secret unset the report
+  returns 404. Switch this file to the signed-in owner check when roles land.
+  For local development, set `OWNER_ACCESS_SECRET` in `web/.dev.vars`.
+  Before the next deploy, set the Worker secret with
+  `./node_modules/.bin/wrangler secret put OWNER_ACCESS_SECRET --config web/wrangler.jsonc`.
+- `web/test/usage-figures.test.js` exercises the running Worker in Chromium
+  and over HTTP with temporary local D1. The deploy tests cover the Worker
+  secret check. Passed `make lint`, `make typecheck`, and `make test` with 10
+  contract tests, 9 pipeline tests, and 164 Node tests.
 ## 50 The look in the reader shell (decision 9, parent 13)
 
 - `web/public/shell.css` defines the shared light and dark colors, nine topic palettes, type,

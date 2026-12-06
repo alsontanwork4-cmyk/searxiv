@@ -9,7 +9,7 @@ import { previewMetadata } from "./sharing.js";
 /** @typedef {import("./deck.js").StoredDeck} StoredDeck */
 /** @typedef {import("./deck.js").Deck} Deck */
 /** @typedef {StoredDeck & { primaryTopic: string | null, abstract: string | null, commentCount: number }} PublishedCard */
-/** @typedef {import("./identity.js").GuestEnv} CatalogueEnv */
+/** @typedef {import("./identity.js").GuestEnv & import("./usage-figures.js").UsageVisitEnv} CatalogueEnv */
 
 /** @type {Hono<CatalogueEnv>} */
 export const catalogueRoutes = new Hono();
@@ -80,6 +80,7 @@ catalogueRoutes.get("/p/:arxivId/text", async (c) => {
   const paper = await readPublishedPaper(c.env.DB, c.req.param("arxivId"));
   if (!paper) return c.notFound();
 
+  c.set("usageDeck", paper.arxivId);
   const deck = /** @type {Deck} */ (JSON.parse(paper.content));
   return c.text(renderDeckText(paper.title, deck), 200, { "Cache-Control": "private, no-store" });
 });
@@ -94,6 +95,7 @@ catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
   const slide = c.req.param("slide") ?? "1";
   const initialSlide = Number(slide);
   if (!/^[1-9][0-9]*$/.test(slide) || initialSlide > deck.slides.length) return c.notFound();
+  c.set("usageDeck", paper.arxivId);
 
   /** @type {import("@cloudflare/workers-types").D1Result<Pick<PublishedCard, "arxivId" | "title">>} */
   const { results: morePapers } = await c.env.DB.prepare(`

@@ -14,12 +14,14 @@ import { notFoundPage } from "./reader-shell.js";
 import { settingsRoutes } from "./settings.js";
 import { previewRoutes, sharingRoutes } from "./sharing.js";
 import { telemetryRoutes } from "./telemetry.js";
+import { recordUsageVisits, usageRoutes } from "./usage-figures.js";
 
 export { PreviewRenderer } from "./sharing.js";
 
 /**
  * @typedef {import("./identity.js").GuestEnv & import("./ingest.js").IngestEnv
- *   & import("./offline.js").OfflineVersionEnv & import("./sharing.js").SharingEnv} AppEnvironment
+ *   & import("./offline.js").OfflineVersionEnv & import("./sharing.js").SharingEnv
+ *   & import("./owner-access.js").OwnerAccessEnv & import("./usage-figures.js").UsageVisitEnv} AppEnvironment
  */
 
 /** @type {Hono<AppEnvironment>} */
@@ -28,10 +30,12 @@ const app = new Hono();
 app.use(protectionHeaders);
 // Handle pipeline requests before creating a reader identity.
 app.route("/api/ingest", ingest);
+app.route("/owner", usageRoutes);
 app.route("/api/feed", publicFeedRoutes);
 app.route("/api/og", previewRoutes);
 app.route("/", offlineRoutes);
 app.use(identifyGuest);
+app.use(recordUsageVisits);
 app.route("/api/me", profileRoutes);
 app.route("/api/papers", sharingRoutes);
 app.route("/api/reactions/likes", reactionRoutes);
