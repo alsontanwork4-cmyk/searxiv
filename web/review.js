@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { html } from "hono/html";
+import { commentModerationRoutes } from "./comment-moderation.js";
 import { carouselAssets, renderDeck } from "./deck.js";
 import { markFlagsReviewed, readDeckFlags, renderReviewFlags } from "./flags.js";
 import { page } from "./reader-shell.js";
@@ -94,9 +95,9 @@ async function readReviewDeck(db, arxivId, version) {
     SELECT deck.content, deck.evidence, deck.state, deck.returned_to_review_at AS returnedAt, metadata.abstract,
            approval.reviewer_id AS reviewerId, approval.acted_at AS approvedAt,
            (deck.arxiv_id, deck.paper_version) IN (SELECT arxiv_id, paper_version FROM published_decks) AS isPublic,
-           (SELECT json_group_array(json_object(
+           (SELECT json_group_array(json_patch(json_object(
              'action', action_type, 'reviewerId', reviewer_id, 'actedAt', acted_at, 'note', note
-           ) ORDER BY id)
+           ), json_object('commentId', comment_id)) ORDER BY id)
             FROM review_actions
             WHERE arxiv_id = deck.arxiv_id AND paper_version = deck.paper_version) AS history
     FROM decks AS deck
@@ -190,7 +191,7 @@ const requireReviewOrigin = createMiddleware(async (c, next) => {
   const origin = c.req.header("Origin");
   const foreignOrigin = origin && origin !== "null" && origin !== new globalThis.URL(c.req.url).origin;
   if (c.req.header("Sec-Fetch-Site") !== "same-origin" || foreignOrigin) {
-    return c.json({ error: "Open searxiv to review a deck." }, 403);
+    return c.json({ error: "Open searxiv to take review actions." }, 403);
   }
   await next();
 });
@@ -200,6 +201,9 @@ export const reviewRoutes = new Hono();
 
 reviewRoutes.use("/review/*", requireReviewer);
 reviewRoutes.use("/api/review/*", requireReviewer);
+reviewRoutes.use("/review/comments/:id/*", requireReviewOrigin);
+reviewRoutes.use("/api/review/comments/:id/*", requireReviewOrigin);
+reviewRoutes.route("/", commentModerationRoutes);
 reviewRoutes.get("/api/review/decks", async (c) => c.json({ decks: await readQueue(c.env.DB) }));
 
 reviewRoutes.get(`/api/review/decks${detailRoute}`, async (c) => {
@@ -293,6 +297,7 @@ reviewRoutes.get("/review", async (c) => {
       </li>`)}
     </ol>` : html`<p>No decks awaiting approval.</p>`}
     <p><a href="/review/decks">Browse reviewed decks</a></p>
+    <p><a href="/review/comments">Reported comments</a></p>
   `);
 });
 

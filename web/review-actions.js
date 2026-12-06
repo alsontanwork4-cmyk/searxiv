@@ -2,8 +2,8 @@ import { html } from "hono/html";
 
 /** @typedef {import("@cloudflare/workers-types").D1Database} Database */
 /** @typedef {import("@cloudflare/workers-types").D1PreparedStatement} Statement */
-/** @typedef {{ arxivId: string, paperVersion: number }} ReviewDeckKey */
-/** @typedef {{ action: string, reviewerId: string, actedAt: string, note: string | null }} ReviewAction */
+/** @typedef {{ arxivId: string, paperVersion: number, commentId?: string }} ReviewDeckKey */
+/** @typedef {{ action: string, reviewerId: string, actedAt: string, note: string | null, commentId?: string }} ReviewAction */
 /** @typedef {"draft" | "in_review" | "published" | "needs_regeneration" | "rejected" | "unpublished"} DeckState */
 
 /**
@@ -11,14 +11,14 @@ import { html } from "hono/html";
  * @param {string} reviewerId @param {string} action @param {string | null} note
  * @param {...Statement} afterRecord
  */
-export async function recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, action, note, ...afterRecord) {
+export async function recordDeckAction(db, change, { arxivId, paperVersion, commentId }, reviewerId, action, note, ...afterRecord) {
   const [, recorded] = await db.batch([
     change,
     db.prepare(`
-      INSERT INTO review_actions (arxiv_id, paper_version, reviewer_id, action_type, note)
-      SELECT ?, ?, ?, ?, ? WHERE changes() = 1
+      INSERT INTO review_actions (arxiv_id, paper_version, reviewer_id, action_type, note, comment_id)
+      SELECT ?, ?, ?, ?, ?, ? WHERE changes() > 0
       RETURNING action_type AS action, reviewer_id AS reviewerId, acted_at AS actedAt, note
-    `).bind(arxivId, paperVersion, reviewerId, action, note),
+    `).bind(arxivId, paperVersion, reviewerId, action, note, commentId ?? null),
     ...afterRecord,
   ]);
   return /** @type {ReviewAction | undefined} */ (recorded.results[0]);
@@ -97,16 +97,19 @@ const actionLabels = {
   regeneration_requested: "Regeneration requested",
   rejected: "Deck rejected",
   unpublished: "Deck unpublished",
+  comment_removed: "Comment removed",
+  comment_reports_dismissed: "Comment reports dismissed",
 };
 
 /** @param {ReviewAction[]} history */
 export function renderReviewHistory(history) {
   return html`<section aria-labelledby="review-history">
     <h2 id="review-history">Review history</h2>
-    ${history.length ? html`<ol>${history.map(({ action, reviewerId, actedAt, note }) => html`
+    ${history.length ? html`<ol>${history.map(({ action, reviewerId, actedAt, note, commentId }) => html`
       <li>
         <strong>${actionLabels[action] ?? action}</strong>
         <p>Reviewer <code>${reviewerId}</code> · <time datetime="${actedAt}">${actedAt.replace("T", " ").replace("Z", " UTC")}</time></p>
+        ${commentId ? html`<p>Comment <code>${commentId}</code></p>` : ""}
         ${note ? html`<p>${note}</p>` : ""}
       </li>`)}
     </ol>` : html`<p>No review actions recorded.</p>`}
