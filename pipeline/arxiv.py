@@ -1,17 +1,21 @@
-"""Read the arXiv AI listing and its paper metadata."""
+"""A serial, rate-limited HTTP client shared by arXiv listing and source readers."""
 
 import re
-from collections.abc import Callable
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from threading import Lock
 from time import monotonic, sleep
-from urllib.parse import urlencode
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from types import TracebackType
+from typing import Self
 from xml.etree import ElementTree
 
+import httpx
+
+_API_HOSTS = {"arxiv.org", "export.arxiv.org", "oaipmh.arxiv.org", "www.arxiv.org"}
+_INTERVAL_SECONDS = 3
 _CATEGORY = "cs.AI"
 _RECENT_URL = "https://arxiv.org/list/cs.AI/recent"
 _OAI_URL = "https://oaipmh.arxiv.org/oai"
@@ -21,29 +25,12 @@ _LISTING_HEADING = re.compile(
     r"\((?:continued, )?showing (?:first |next |last )?\d+ of (\d+) entries\s*\)"
 )
 _LISTING_TOTAL = re.compile(r"Total of (\d+) entries")
-_REQUEST_INTERVAL = 3
 _request_lock = Lock()
 _next_request_at = 0.0
 
 
-class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl) -> None:
-        return None
-
-
-_opener = build_opener(_NoRedirect())
-
-
-def _read_arxiv(url: str) -> bytes:
-    global _next_request_at
-    request = Request(url, headers={"User-Agent": "searxiv-pipeline/0.1"})
-    with _request_lock:
-        sleep(max(0, _next_request_at - monotonic()))
-        try:
-            with _opener.open(request, timeout=60) as response:
-                return response.read()
-        finally:
-            _next_request_at = monotonic() + _REQUEST_INTERVAL
+class ArxivError(ValueError):
+    """An arXiv request could not be completed."""
 
 
 @dataclass(frozen=True)
@@ -122,8 +109,50 @@ def _paper_from_metadata(data: ElementTree.Element) -> Paper:
 
 
 class ArxivClient:
-    def __init__(self, read: Callable[[str], bytes] = _read_arxiv) -> None:
-        self._read = read
+    def __init__(self, *, transport: httpx.BaseTransport | None = None) -> None:
+        self._http = httpx.Client(
+            headers={"User-Agent": "searxiv-pipeline/1.0"},
+            limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
+            timeout=60,
+            transport=transport,
+        )
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        _type: type[BaseException] | None,
+        _error: BaseException | None,
+        _traceback: TracebackType | None,
+    ) -> None:
+        self._http.close()
+
+    def get(self, url: str, *, params: Mapping[str, str] | None = None) -> bytes:
+        """Read a listing or source, applying the interval to redirects as well."""
+        global _next_request_at
+        request = self._http.build_request("GET", url, params=params)
+        with _request_lock:
+            for _ in range(6):
+                if request.url.scheme != "https" or request.url.host not in _API_HOSTS:
+                    raise ArxivError("Expected an HTTPS arXiv URL.")
+                delay = _next_request_at - monotonic()
+                if delay > 0:
+                    sleep(delay)
+                try:
+                    response = self._http.send(request, follow_redirects=False)
+                except httpx.HTTPError:
+                    raise ArxivError("Could not reach arXiv.") from None
+                finally:
+                    _next_request_at = monotonic() + _INTERVAL_SECONDS
+
+                if response.next_request is not None:
+                    request = response.next_request
+                    continue
+                if not response.is_success:
+                    raise ArxivError(f"arXiv returned HTTP {response.status_code}.")
+                return response.content
+        raise ArxivError("arXiv returned too many redirects.")
 
     def listing(self, day: date) -> list[Paper]:
         paper_ids = self._listed_ids(day)
@@ -151,7 +180,7 @@ class ArxivClient:
         expected = None
         skip = 0
         while True:
-            html = self._read(f"{_RECENT_URL}?skip={skip}&show={_PAGE_SIZE}").decode(
+            html = self.get(f"{_RECENT_URL}?skip={skip}&show={_PAGE_SIZE}").decode(
                 "utf-8"
             )
             page = _RecentListing(day)
@@ -203,4 +232,4 @@ class ArxivClient:
             params = {"verb": "ListRecords", "resumptionToken": token}
 
     def _read_oai(self, params: dict[str, str]) -> ElementTree.Element:
-        return ElementTree.fromstring(self._read(f"{_OAI_URL}?{urlencode(params)}"))
+        return ElementTree.fromstring(self.get(_OAI_URL, params=params))

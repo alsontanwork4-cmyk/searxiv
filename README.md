@@ -12,6 +12,18 @@ To use Google sign-in locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 
 Run `make lint`, `make typecheck`, and `make test` from the repository root. The HTTP and browser tests run against a local Worker on a port assigned by the OS and use a fresh D1 state directory on every run.
 
+## One-paper pipeline prototype
+
+Set `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` in the environment or in the ignored root `.env` file. Use the OpenAI-compatible URL prefix, including any API path before `/chat/completions`. Pass an arXiv ID with a version suffix to pin the source or omit the suffix to use the current version.
+
+```sh
+uv run --locked --no-sync python -m pipeline.prototype 1412.6980v9 --output-dir prototype-review
+```
+
+Open `prototype-review/index.html` in a browser to read the deck alongside the linked arXiv paper and PDF. The directory also contains the contract-checked `deck.json` and `run.json` with input and output token counts. The prototype writes local review files.
+
+Use `--prices PATH` to supply a per-model TOML price table in the format of `pipeline/model_prices.toml`. Rates are USD per million input and output tokens. The run records a USD estimate when prices and token counts are available and reports an unknown cost otherwise.
+
 ## Cloudflare deployment
 
 Run `make setup`, export `CLOUDFLARE_ACCOUNT_ID` for the target account, and use an existing Wrangler sign-in. If the sign-in uses a separate configuration directory, export its `XDG_CONFIG_HOME` in the same shell. Enable R2 and register a workers.dev subdomain in the target account if this is its first use of those services.
