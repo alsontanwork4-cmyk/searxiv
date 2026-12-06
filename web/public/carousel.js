@@ -21,6 +21,7 @@ function initializeDeck(deck) {
   const next = deck.querySelector("[data-next-slide]");
   const progress = deck.querySelector("progress");
   const counter = deck.querySelector("[data-slide-counter]");
+  const flowLink = /** @type {HTMLAnchorElement | null} */ (deck.querySelector("a[data-open-flow]"));
   if (!controls || !previous || !next || !progress || !counter) return;
 
   /** @type {((slide: number) => void) | undefined} */
@@ -42,6 +43,11 @@ function initializeDeck(deck) {
     next.setAttribute("aria-disabled", String(position === slides.length - 1));
     progress.value = position + 1;
     counter.textContent = `Slide ${position + 1} of ${slides.length}`;
+    if (flowLink) {
+      const url = new globalThis.URL(flowLink.href);
+      url.searchParams.set("slide", String(position + 1));
+      flowLink.href = url.href;
+    }
     if (moveFocus) slides[position].focus({ preventScroll: true });
     recordSlide?.(position + 1);
   };
@@ -116,7 +122,8 @@ document.addEventListener("keydown", (event) => {
   const focus = document.activeElement;
   if (focus?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
   if (canScrollSideways(focus)) return;
-  const deck = focus === document.body ? document.querySelector("[data-carousel]") : focus?.closest("[data-carousel]");
+  const deck = focus?.closest("[data-carousel]") ??
+    (focus === document.body ? document : focus?.closest(".flow-screen"))?.querySelector("[data-carousel]");
   const move = deck && moveDeck.get(deck);
   if (!move) return;
 

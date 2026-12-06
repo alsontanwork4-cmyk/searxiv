@@ -123,24 +123,26 @@ function renderSlide(slide, paperHref) {
 /**
  * @param {StoredDeck} paper
  * @param {Deck} deck
- * @param {{ paperHref?: string, initialSlide?: number }} [options]
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string }} [options]
  */
-export function renderDeck(paper, deck, { paperHref, initialSlide = 1 } = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref } = {}) {
   const { slides } = deck;
   const total = slides.length;
+  const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
   return html`
     <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
       data-paper="/p/${encodeURIComponent(paper.arxivId)}"
       aria-label="${paper.title}" aria-roledescription="carousel">
-      <progress aria-label="Deck progress" value="${initialSlide}" max="${total}"></progress>
+      <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       <div data-slide-controls hidden>
-        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(initialSlide === 1)}">←</button>
-        <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(initialSlide === total)}">→</button>
+        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
+        <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">→</button>
       </div>
-      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide ${initialSlide} of ${total}</p>
+      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide ${current} of ${total}</p>
+      ${flowHref ? html`<p><a data-open-flow href="${flowHref}">Open in Flow</a></p>` : ""}
       ${slides.map((slide, index) => html`
         <div data-slide tabindex="0" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}"
-          ${index + 1 === initialSlide ? "" : "hidden"}>
+          ${index + 1 === current ? "" : "hidden"}>
           ${renderSlide(slide, paperHref)}
         </div>
       `)}
