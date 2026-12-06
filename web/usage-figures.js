@@ -82,6 +82,7 @@ export function countFirstFinish(db, guestId, arxivId, paperVersion, slide) {
     INSERT INTO usage_days (day, finished)
     SELECT date('now'), 1 FROM decks
     WHERE arxiv_id = ?2 AND paper_version = ?3 AND state = 'published'
+      AND arxiv_id IN (SELECT arxiv_id FROM published_decks)
       AND ?4 = json_array_length(content, '$.slides')
       AND NOT EXISTS (
         SELECT 1 FROM reading_progress WHERE guest_id = ?1 AND arxiv_id = ?2 AND finished = 1

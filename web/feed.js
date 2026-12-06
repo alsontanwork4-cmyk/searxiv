@@ -305,7 +305,13 @@ const cacheAnonymousFeed = cache({
 });
 
 publicFeedRoutes.use("/", async (c, next) => {
-  if (!c.req.header("Cookie")) return cacheAnonymousFeed(c, next);
+  if (!c.req.header("Cookie")) {
+    const cached = await cacheAnonymousFeed(c, next);
+    if (cached) c.res = cached;
+    // The Worker cache is publication-versioned. Downstream caches must ask the Worker again.
+    if (c.res.ok) c.header("Cache-Control", "public, max-age=0, must-revalidate");
+    return;
+  }
   c.header("Cache-Control", "private, no-store");
   c.header("Vary", "Cookie");
   await next();
