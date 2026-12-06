@@ -17,6 +17,7 @@ lint:
 typecheck:
 	$(UV_RUN) ty check contract pipeline
 	./node_modules/.bin/tsc --project tsconfig.json
+	./node_modules/.bin/tsc --project tsconfig.service-worker.json
 
 test:
 	$(UV_RUN) python -m unittest discover -s contract -v

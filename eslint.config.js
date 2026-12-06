@@ -20,6 +20,12 @@ export default defineConfig([
     languageOptions: { globals: { document: "readonly", navigator: "readonly" } },
   },
   {
+    files: ["web/public/offline-worker.js"],
+    languageOptions: {
+      globals: { caches: "readonly", fetch: "readonly", Request: "readonly", Response: "readonly", URL: "readonly" },
+    },
+  },
+  {
     files: ["web/test/**/*.js"],
     languageOptions: {
       globals: {

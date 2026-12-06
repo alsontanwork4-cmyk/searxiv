@@ -24,16 +24,14 @@ export const carouselAssets = html`
  * @typedef {import("./rich-slides.js").ResultsTableSlide} ResultsTableSlide
  * @typedef {import("./rich-slides.js").FigureSlide} FigureSlide
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
- * @typedef {{summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
+ * @typedef {{paperVersion: number, summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
  */
 
 /** @param {CoverSlide} slide @param {string} [paperHref] */
 function renderCover(slide, paperHref) {
   return html`
     <p>${slide.kicker}</p>
-    ${paperHref
-      ? html`<h2><a href="${paperHref}">${slide.headline}</a></h2>`
-      : html`<h1>${slide.headline}</h1>`}
+    <h2>${paperHref ? html`<a href="${paperHref}">${slide.headline}</a>` : slide.headline}</h2>
     ${slide.heroStat ? html`
       <p><strong>${String(slide.heroStat.value)}</strong> <span>${slide.heroStat.label}</span></p>
     ` : ""}
@@ -124,16 +122,17 @@ function renderSlide(slide, paperHref) {
 
 /**
  * @param {StoredDeck} paper
- * @param {{ paperHref?: string, deck?: Deck, slideNumber?: number, flowHref?: string }} [options]
+ * @param {Deck} deck
+ * @param {{ paperHref?: string, initialSlide?: number, flowHref?: string }} [options]
  */
-export function renderDeck(paper, {
-  paperHref, deck = JSON.parse(paper.content), slideNumber = 1, flowHref,
-} = {}) {
+export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref } = {}) {
   const { slides } = deck;
   const total = slides.length;
-  const current = Number.isSafeInteger(slideNumber) && slideNumber >= 1 && slideNumber <= total ? slideNumber : 1;
+  const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
   return html`
-    <section data-carousel aria-label="${paper.title}" aria-roledescription="carousel">
+    <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
+      data-paper="/p/${encodeURIComponent(paper.arxivId)}"
+      aria-label="${paper.title}" aria-roledescription="carousel">
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       <div data-slide-controls hidden>
         <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
@@ -153,6 +152,7 @@ export function renderDeck(paper, {
         <span role="alert"></span>
       </div>
       <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
+      <p role="status" data-offline-deck></p>
     </section>
   `;
 }

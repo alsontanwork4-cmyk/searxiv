@@ -4,7 +4,7 @@ import { carouselAssets, renderDeck } from "./deck.js";
 import { feedQuery, feedSelection, readFeedPaper } from "./feed.js";
 import { page } from "./reader-shell.js";
 
-/** @type {Hono<import("./catalogue.js").CatalogueEnv>} */
+/** @type {Hono<import("./identity.js").GuestEnv>} */
 export const flowRoutes = new Hono();
 
 const palettes = ["blue", "green", "amber", "violet"];
@@ -20,15 +20,17 @@ function paletteForTopic(topic) {
 flowRoutes.get("/flow", async (c) => {
   const arxivId = c.req.query("id") ?? null;
   const selection = feedSelection(c.req.query());
-  const paper = await readFeedPaper(c.env.DB, selection, arxivId);
+  const { paper, cursor } = await readFeedPaper(c.env.DB, selection, c.get("guest").id, arxivId, c.req.query("cursor"));
   if (arxivId !== null && !paper) return c.notFound();
 
   const query = feedQuery(selection);
   if (selection.tab === "for-you") query.delete("tab");
   const feedHref = query.size ? `/?${query}` : "/";
+  if (cursor) query.set("cursor", cursor);
   if (paper?.nextArxivId) query.set("id", paper.nextArxivId);
   const nextHref = paper?.nextArxivId ? `/flow?${query}` : null;
 
+  const deck = paper ? /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content)) : null;
   return page(c, "Flow", html`
     <div class="flow-screen" data-flow-palette="${paper ? paletteForTopic(paper.primaryTopic) : ""}">
       <header class="flow-controls">
@@ -36,9 +38,9 @@ flowRoutes.get("/flow", async (c) => {
         <h1>Flow</h1>
         ${nextHref ? html`<a href="${nextHref}" data-next-paper>Next paper</a>` : ""}
       </header>
-      ${paper ? renderDeck(paper, {
+      ${paper && deck ? renderDeck(paper, deck, {
         paperHref: `/p/${encodeURIComponent(paper.arxivId)}`,
-        slideNumber: Number(c.req.query("slide")),
+        initialSlide: Number(c.req.query("slide")),
       }) : html`<p>No decks have been published yet.</p>`}
     </div>
   `, { fullScreen: true, head: html`

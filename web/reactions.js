@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { protectGuestWrite } from "./protection.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 /** @typedef {GuestEnv["Bindings"]["DB"]} Database */
@@ -37,7 +38,7 @@ reactionRoutes.get("/", async (c) => {
   return c.json({ items: (/** @type {LikeRow[]} */ (results)).map(likeState) });
 });
 
-reactionRoutes.on(["PUT", "DELETE"], "/:arxivId", async (c) => {
+reactionRoutes.on(["PUT", "DELETE"], "/:arxivId", protectGuestWrite("likes", 20), async (c) => {
   const arxivId = c.req.param("arxivId");
   const guestId = c.get("guest").id;
   const db = c.env.DB;

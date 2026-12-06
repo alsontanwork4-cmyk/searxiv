@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import {
+  baseUrl, expect, expectBrowserState, useLocalApp, visitorUserAgent, visitorWriteHeaders, withBrowserPage,
+} from "./local-app.js";
 
 const samplePaper = "2612.00001";
 const sampleTitle = "Selective Caching for Repeated Requests";
@@ -25,7 +27,8 @@ function seedPapers(directory) {
       INSERT INTO decks (arxiv_id, paper_version, content, state, evidence, cost_usd_micros)
       SELECT paper.arxiv_id, 1, json_set(
         CASE WHEN has_code THEN sample.content ELSE json_remove(sample.content, '$.slides[#-1].links.code') END,
-        '$.arxivId', paper.arxiv_id, '$.slides[0].originalTitle', paper.title, '$.slides[0].headline', 'Finding ' || id,
+        '$.arxivId', paper.arxiv_id, '$.paperVersion', 1,
+        '$.slides[0].originalTitle', paper.title, '$.slides[0].headline', 'Finding ' || id,
         '$.slides[0].date', date('now', '-' || age || ' days'), '$.readTimeSeconds', seconds
       ), CASE WHEN id = 11 THEN 'unpublished' ELSE 'published' END, '[]', 0
       FROM fixtures JOIN papers AS paper ON paper.arxiv_id = printf('2612.%05d', id)
@@ -53,19 +56,21 @@ test("a direct Flow address serves one deck in a full-screen reader on desktop a
   await withBrowserPage(async (page) => {
     await page.goto(address);
     const main = page.getByRole("main");
-    await main.getByRole("region", { name: sampleTitle }).waitFor();
-    assert.equal(await main.getByRole("region").count(), 1);
-    assert.equal(await main.getByRole("group").count(), 1);
-    assert.equal(await page.getByRole("navigation", { name: "Main" }).count(), 0);
+    await expect(main.getByRole("region", { name: sampleTitle })).toBeVisible();
+    await expect(main.getByRole("region")).toHaveCount(1);
+    await expect(main.getByRole("group")).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
 
     for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 667 }]) {
       await page.setViewportSize(viewport);
-      const screen = await main.boundingBox();
-      const slide = await main.getByRole("group", { name: "1 of 8" }).boundingBox();
-      assert.ok(screen && slide);
-      assert.deepEqual(screen, { x: 0, y: 0, ...viewport });
-      assert.ok(slide.x >= 0 && slide.x + slide.width <= viewport.width);
-      assert.ok(slide.y >= 0 && slide.y + slide.height <= viewport.height);
+      await expectBrowserState(async () => {
+        const screen = await main.boundingBox();
+        const slide = await main.getByRole("group", { name: "1 of 8" }).boundingBox();
+        assert.ok(screen && slide);
+        assert.deepEqual(screen, { x: 0, y: 0, ...viewport });
+        assert.ok(slide.x >= 0 && slide.x + slide.width <= viewport.width);
+        assert.ok(slide.y >= 0 && slide.y + slide.height <= viewport.height);
+      });
     }
   });
 });
@@ -74,8 +79,8 @@ test("the Back to the feed link works from a direct Flow entry with no previous 
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/flow?id=${samplePaper}`);
     await page.getByRole("link", { name: "Back to the feed" }).click();
-    await page.getByRole("heading", { name: "Feed", exact: true }).waitFor();
-    assert.equal(page.url(), `${baseUrl}/`);
+    await expect(page.getByRole("heading", { name: "Feed", exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`${baseUrl}/`);
   }, { javaScriptEnabled: false });
 });
 
@@ -87,16 +92,18 @@ test("a card opens Flow at its selected slide and left and right stay within tha
     await card.getByRole("link", { name: "Open in Flow" }).click();
 
     const deck = page.getByRole("region", { name: "Paper 2" });
-    await deck.getByRole("group", { name: "2 of 8" }).waitFor();
-    assert.equal(await deck.getByRole("progressbar").getAttribute("value"), "2");
-    assert.equal(await page.getByRole("region").count(), 1);
+    await expect(deck.getByRole("group", { name: "2 of 8" })).toBeVisible();
+    await expect(deck.getByRole("progressbar")).toHaveAttribute("value", "2");
+    await expect(page.getByRole("region")).toHaveCount(1);
 
     await page.reload();
-    await deck.getByRole("group", { name: "2 of 8" }).waitFor();
-    await deck.getByRole("button", { name: "Next slide" }).press("ArrowLeft");
-    await deck.getByRole("group", { name: "1 of 8" }).waitFor();
+    await expect(deck.getByRole("group", { name: "2 of 8" })).toBeVisible();
+    const nextSlide = deck.getByRole("button", { name: "Next slide" });
+    await expect(nextSlide).toBeVisible();
+    await nextSlide.press("ArrowLeft");
+    await expect(deck.getByRole("group", { name: "1 of 8" })).toBeVisible();
     await page.keyboard.press("ArrowRight");
-    await deck.getByRole("group", { name: "2 of 8" }).waitFor();
+    await expect(deck.getByRole("group", { name: "2 of 8" })).toBeVisible();
   });
 });
 
@@ -106,22 +113,24 @@ test("ArrowDown and the next paper link continue in the filtered feed order acro
     await page.goto(feed);
     await page.getByRole("article", { name: "Paper 10" }).getByRole("link", { name: "Open in Flow" }).click();
     const first = page.getByRole("region", { name: "Paper 10" });
-    await first.getByRole("group", { name: "1 of 8" }).waitFor();
-    assert.match(await page.getByRole("link", { name: "Next paper" }).getAttribute("href") ?? "", /id=2612\.00003/);
-    await page.waitForLoadState();
-    await page.keyboard.press("ArrowRight");
-    await first.getByRole("group", { name: "2 of 8" }).waitFor();
+    await expect(first.getByRole("group", { name: "1 of 8" })).toBeVisible();
+    const nextPaper = page.getByRole("link", { name: "Next paper" });
+    await expect(nextPaper).toHaveAttribute("href", /id=2612\.00003/);
+    const nextSlide = first.getByRole("button", { name: "Next slide" });
+    await expect(nextSlide).toBeVisible();
+    await nextSlide.press("ArrowRight");
+    await expect(first.getByRole("group", { name: "2 of 8" })).toBeVisible();
 
     await page.keyboard.press("ArrowDown");
-    await page.getByRole("region", { name: "Paper 3" }).getByRole("group", { name: "1 of 8" }).waitFor();
-    await page.getByRole("link", { name: "Next paper" }).click();
-    await page.getByRole("region", { name: "Paper 8" }).getByRole("group", { name: "1 of 8" }).waitFor();
-    assert.equal(await page.getByRole("link", { name: "Next paper" }).count(), 0);
+    await expect(page.getByRole("region", { name: "Paper 3" }).getByRole("group", { name: "1 of 8" })).toBeVisible();
+    await nextPaper.click();
+    await expect(page.getByRole("region", { name: "Paper 8" }).getByRole("group", { name: "1 of 8" })).toBeVisible();
+    await expect(nextPaper).toHaveCount(0);
 
     await page.getByRole("link", { name: "Back to the feed" }).click();
-    assert.equal(page.url(), feed);
-    assert.equal(await page.getByRole("tab", { selected: true }).textContent(), "Topics");
-    assert.ok(await page.getByRole("checkbox", { name: "Papers with code only" }).isChecked());
+    await expect(page).toHaveURL(feed);
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Topics");
+    await expect(page.getByRole("checkbox", { name: "Papers with code only" })).toBeChecked();
   });
 });
 
@@ -130,7 +139,10 @@ test("a horizontal swipe moves a slide and an upward swipe opens the next paper 
     await page.goto(`${baseUrl}/flow?id=2612.00010&sort=shortest&window=7d&codeOnly=true`);
     const touch = await page.context().newCDPSession(page);
     const deck = page.getByRole("region", { name: "Paper 10" });
-    const frame = await deck.getByRole("group", { name: "1 of 8" }).boundingBox();
+    await expect(deck.getByRole("button", { name: "Next slide" })).toBeVisible();
+    const slide = deck.getByRole("group", { name: "1 of 8" });
+    await expect(slide).toBeVisible();
+    const frame = await slide.boundingBox();
     assert.ok(frame);
     const x = Math.round(frame.x + frame.width / 2);
     const y = Math.round(frame.y + frame.height / 2);
@@ -145,10 +157,10 @@ test("a horizontal swipe moves a slide and an upward swipe opens the next paper 
     }
 
     await swipe({ x: x + 70, y }, { x: x - 70, y });
-    await deck.getByRole("group", { name: "2 of 8" }).waitFor();
+    await expect(deck.getByRole("group", { name: "2 of 8" })).toBeVisible();
 
     await swipe({ x, y: y + 70 }, { x, y: y - 70 });
-    await page.getByRole("region", { name: "Paper 3" }).getByRole("group", { name: "1 of 8" }).waitFor();
+    await expect(page.getByRole("region", { name: "Paper 3" }).getByRole("group", { name: "1 of 8" })).toBeVisible();
   }, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 });
 
@@ -157,19 +169,21 @@ test("Flow tints the screen and slide using the paper's topic palette", async ()
     /** @param {string} id */
     async function colors(id) {
       await page.goto(`${baseUrl}/flow?id=${id}`);
+      const cover = page.getByRole("group", { name: "1 of 8" });
+      await expect(cover).toBeVisible();
       const backdrop = await page.evaluate(() => {
         const corner = document.elementFromPoint(1, 1);
         return corner && getComputedStyle(corner).backgroundColor;
       });
-      const slide = await page.getByRole("group", { name: "1 of 8" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+      const slide = await cover.evaluate((el) => getComputedStyle(el).backgroundColor);
       return { backdrop, slide };
     }
 
     const vision = await colors("2612.00002");
     const learning = await colors("2612.00003");
-    assert.notEqual(vision.backdrop, learning.backdrop);
-    assert.notEqual(vision.slide, learning.slide);
-    assert.deepEqual(await colors("2612.00006"), vision);
+    expect(vision.backdrop).not.toBe(learning.backdrop);
+    expect(vision.slide).not.toBe(learning.slide);
+    expect(await colors("2612.00006")).toEqual(vision);
   }, { javaScriptEnabled: false, colorScheme: "light" });
 });
 
@@ -178,13 +192,112 @@ test("reduced-motion readers can change slides and papers from Flow's keyboard c
     await page.goto(`${baseUrl}/flow?id=2612.00010&sort=shortest&window=7d&codeOnly=true`);
     const main = page.getByRole("main");
     const back = main.getByRole("link", { name: "Back to the feed" });
+    await expect(main.getByRole("button", { name: "Next slide" })).toBeVisible();
     await back.press("ArrowRight");
     const second = main.getByRole("group", { name: "2 of 8" });
-    await second.waitFor();
-    assert.equal(await second.evaluate((slide) => getComputedStyle(slide).animationName), "none");
+    await expect(second).toBeVisible();
+    await expect(second).toHaveCSS("animation-name", "none");
 
     await page.keyboard.press("ArrowDown");
-    await main.getByRole("region", { name: "Paper 3" }).waitFor();
-    assert.equal(await main.evaluate((stage) => stage.getAnimations({ subtree: true }).length), 0);
+    await expect(main.getByRole("region", { name: "Paper 3" })).toBeVisible();
+    await expect.poll(() => main.evaluate((stage) => stage.getAnimations({ subtree: true }).length)).toBe(0);
   }, { reducedMotion: "reduce" });
+});
+
+/** @param {import("playwright").Page} page @param {string} arxivId */
+async function recordReading(page, arxivId) {
+  const [cookie] = await page.context().cookies();
+  const response = await fetch(`${baseUrl}/api/telemetry/reading/${arxivId}`, {
+    method: "POST",
+    headers: { ...visitorWriteHeaders(`${cookie.name}=${cookie.value}`), "Content-Type": "application/json" },
+    body: JSON.stringify({ paperVersion: 1, slide: 2 }),
+  });
+  assert.equal(response.status, 204);
+}
+
+test("Flow hides read papers and keeps moving after the guest reads and reloads the current deck", async () => {
+  await withBrowserPage(async (page) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { value: false }));
+    await page.goto(`${baseUrl}/?sort=shortest&hideRead=true`);
+    await recordReading(page, "2612.00002");
+    await page.reload();
+    await expect(page.getByRole("article", { name: "Paper 2", exact: true })).toHaveCount(0);
+    await page.getByRole("article", { name: "Paper 7", exact: true }).getByRole("link", { name: "Open in Flow" }).click();
+    const deck = page.getByRole("region", { name: "Paper 7", exact: true });
+    await expect(deck.getByRole("group", { name: "1 of 8" })).toBeVisible();
+    const next = page.getByRole("link", { name: "Next paper" });
+    await expect(next).toHaveAttribute("href", /id=2612\.00009/);
+
+    const reading = page.waitForResponse((result) => result.url() === `${baseUrl}/api/telemetry/reading/2612.00007`
+      && result.request().postDataJSON()?.slide === 2);
+    await deck.getByRole("button", { name: "Next slide" }).click();
+    await expect(deck.getByRole("group", { name: "2 of 8" })).toBeVisible();
+    assert.equal((await reading).status(), 204);
+    const history = await page.request.get(`${baseUrl}/api/library/recently-read`);
+    assert.deepEqual((await history.json()).items[0], {
+      arxivId: "2612.00007", title: "Paper 7", furthestSlide: 2, finished: false,
+    });
+
+    await page.reload();
+    await expect(deck).toBeVisible();
+    await next.click();
+    await expect(page.getByRole("region", { name: "Paper 9", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Back to the feed" }).click();
+    await expect(page.getByRole("checkbox", { name: "Hide read papers" })).toBeChecked();
+    await expect(page.getByRole("article", { name: "Paper 7", exact: true })).toHaveCount(0);
+  }, { userAgent: visitorUserAgent });
+});
+
+test("Flow keeps the For you topic scores of the feed the guest opened it from", async () => {
+  await withBrowserPage(async (page) => {
+    await page.goto(baseUrl);
+    await recordReading(page, "2612.00006");
+    await page.reload();
+    await expect(page.getByRole("article").nth(3)).toHaveAccessibleName("Paper 2");
+
+    const openFlow = (/** @type {string} */ name) =>
+      page.getByRole("article", { name, exact: true }).getByRole("link", { name: "Open in Flow" }).click();
+    await openFlow("Paper 4");
+    const next = page.getByRole("link", { name: "Next paper" });
+    await expect(next).toHaveAttribute("href", /id=2612\.00002/);
+    await page.getByRole("link", { name: "Back to the feed" }).click();
+
+    await openFlow("Paper 8");
+    await expect(next).toHaveAttribute("href", /id=2612\.00003/);
+    await recordReading(page, "2612.00003");
+    await page.reload();
+    await expect(next).toHaveAttribute("href", /id=2612\.00003/);
+    await next.click();
+    await expect(page.getByRole("region", { name: "Paper 3", exact: true })).toBeVisible();
+    await expect(next).toHaveAttribute("href", /id=2612\.00006/);
+  });
+});
+
+test("a like from Flow carries over to the paper's slide link and the Trending order", async () => {
+  await withBrowserPage(async (page) => {
+    await page.goto(`${baseUrl}/flow?id=2612.00007&slide=4`);
+    const deck = page.getByRole("region", { name: "Paper 7", exact: true });
+    const like = deck.getByRole("button", { name: "Like" });
+    await expect(deck.getByRole("group", { name: "4 of 8" })).toBeVisible();
+    await expect(like).toBeEnabled();
+    const saved = page.waitForResponse((response) => response.url() === `${baseUrl}/api/reactions/likes/2612.00007`
+      && response.request().method() === "PUT");
+    await like.click();
+    assert.equal((await saved).status(), 200);
+    await expect(like).toHaveAttribute("aria-pressed", "true");
+    await expect(deck.getByText("1 like", { exact: true })).toBeVisible();
+
+    await page.goto(`${baseUrl}/p/2612.00007/4`);
+    await expect(deck.getByRole("group", { name: "4 of 8" })).toBeVisible();
+    await expect(like).toHaveAttribute("aria-pressed", "true");
+
+    await page.goto(`${baseUrl}/?tab=trending&window=today&codeOnly=true`);
+    const first = page.getByRole("article").first();
+    await expect(first).toHaveAccessibleName("Paper 7");
+    await first.getByRole("link", { name: "Open in Flow" }).click();
+    await expect(deck.getByRole("group", { name: "1 of 8" })).toBeVisible();
+    await page.getByRole("link", { name: "Next paper" }).click();
+    await expect(page.getByRole("region", { name: "Paper 10", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Next paper" })).toHaveCount(0);
+  }, { userAgent: visitorUserAgent });
 });
