@@ -13,8 +13,10 @@ const topicPalettes = new Map([
   ["inference & systems", "lime"], ["efficient inference", "lime"],
 ]);
 
-/** @param {string} topic */
-export const topicPalette = (topic) => topicPalettes.get(topic.toLowerCase()) ?? "graphite";
+/** @param {string | null | undefined} topic */
+export function topicPalette(topic) {
+  return topicPalettes.get(topic?.toLowerCase() ?? "") ?? "graphite";
+}
 
 /** @typedef {{image: string, aspectRatio: number, source: import("./rich-slides.js").FigureSource, alt?: string}} CoverFigure */
 /**

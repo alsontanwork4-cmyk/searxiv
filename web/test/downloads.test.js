@@ -159,9 +159,9 @@ test("the downloaded figure includes the same artwork as the slide and space for
   await withBrowserPage(async (page) => {
     await signIn(page);
     await page.goto(app.origin + paper + "/3");
-    const slide = page.getByRole("group", { name: "3 of 8", exact: true });
-    await expect(slide.getByRole("img", { name: "Figure 1" })).toHaveJSProperty("naturalWidth", 600);
-    await expect(slide.getByText("Example Research Group, Selective Caching for Repeated Requests")).toBeVisible();
+    const figure = page.getByRole("group", { name: "3 of 8", exact: true }).getByRole("figure");
+    await expect(figure.getByRole("img", { name: "Figure 1" })).toHaveJSProperty("naturalWidth", 600);
+    await expect(figure.getByText("Example Research Group, Selective Caching for Repeated Requests", { exact: true })).toBeVisible();
     const png = await downloadImage(page, 3);
     const stats = await page.evaluate(async (source) => {
       const image = new globalThis.Image();
@@ -241,7 +241,9 @@ test("a downloaded results slide preserves the table and its rows", async () => 
     await signIn(page);
     await page.goto(app.origin + paper + "/6");
     const table = page.getByRole("table", { name: "Latency on repeated requests" });
-    await expect(table.getByRole("row", { name: /Selective cache Proposed 30 −25%/ })).toBeVisible();
+    const proposed = table.getByRole("row", { name: /Selective cache/ });
+    await expect(proposed.getByRole("rowheader", { name: "Selective cache Proposed Delta −25%" })).toBeVisible();
+    await expect(proposed.getByRole("cell", { name: "30", exact: true })).toBeVisible();
     const png = await downloadImage(page, 6);
     const rules = await page.evaluate(async (source) => {
       const image = new globalThis.Image();
@@ -267,9 +269,10 @@ test("the export fits a long figure slide and keeps its credits inside the PNG",
   await withBrowserPage(async (page) => {
     await signIn(page);
     await page.goto(app.origin + "/p/cs%2F0612001/3");
-    const slide = page.getByRole("group", { name: "3 of 8", exact: true });
-    await expect(slide.getByRole("img", { name: "Figure 1" })).toHaveJSProperty("naturalWidth", 600);
-    await expect(slide.getByText("Illustration, not from the paper", { exact: true })).toBeAttached();
+    const figure = page.getByRole("group", { name: "3 of 8", exact: true }).getByRole("figure");
+    await expect(figure.getByRole("img", { name: "Figure 1" })).toHaveJSProperty("naturalWidth", 600);
+    await expect(figure.getByText("Illustration", { exact: true })).toBeVisible();
+    await expect(figure.getByText("Drawn by searxiv. Not a figure from the paper.", { exact: true })).toBeVisible();
 
     const response = await page.request.get(app.origin + "/api/papers/cs%2F0612001/download/3");
     assert.equal(response.status(), 200);

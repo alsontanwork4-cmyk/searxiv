@@ -1294,6 +1294,31 @@ when it is available through the Worker assets binding.
   `make lint`, `make typecheck`, and `make test` for the merge gate.
   Issue 38 is already in `done/`. The orchestrator stages and commits.
 
+## 53 Evidence slides in the look (decision 9, parent 13)
+
+- Figure, equation and results slides use the shared 4:5 frame in
+  `web/deck.js`, with evidence-specific styles in
+  `web/public/rich-slides.css` and shared tokens in `web/public/shell.css`.
+- `web/rich-slides.js` renders the credited figure well, caption-based text
+  alternatives and full-screen lightbox. The outlined trigger uses a 44 px
+  target. The lightbox keeps the same credit, a white image panel and
+  keyboard focus restoration. The bundled SVGs keep phone lettering legible.
+- Figures keep their supplied artwork. Equations carry the deck's topic spot
+  on accented legend terms, including in the MathML. An `ink` legend entry
+  leaves a term in regular ink. Complete terms take precedence over their
+  parts. The complete legend and explanation fit on the phone fixture.
+- Results keep the gain beside the proposed method so four columns fit at
+  360 and 390 px. The proposed row uses the 16% topic wash, with a
+  field-coloured gain badge. Visible direction arrows have full accessible
+  labels. Wide tables and equations still scroll within the slide.
+- Compared all 16 captures in `.ralph-shots/` with the evidence slide,
+  lightbox and themed Feed drawings. The captures use the local caching
+  deck. Per `DESIGN.md`, inactive progress segments use 20% ink, controls
+  keep 44 px targets, and phone type uses the reading floors.
+- Run `node --test web/test/evidence-slides-design.test.js web/test/rich-slides.test.js`
+  for the 10 focused tests against the local Worker, D1 and Chromium.
+  The merge gate is `make lint`, `make typecheck` and `make test`.
+  Issue 53 moved to `done/`.
 ## 55 Today's session (decision 9)
 
 - `web/migrations/0055_session_boards.sql` assigns each paper its first
@@ -1493,3 +1518,24 @@ when it is available through the Worker assets binding.
 - `make lint`, `make typecheck` and both `make test` runs passed. Each
   full run covered 47 Python tests and 229 Node tests.
 - Issue 35 is already in `done/`. The orchestrator stages and commits.
+
+## 53 Evidence slides in the look merge with main (decision 9)
+
+- `web/deck.js` uses the shared slide frame for all eight slide types and
+  keeps the Feed footer, saving, collections, flags and download actions.
+  `web/cover.js` shares one topic lookup with the session board tiles.
+- `web/rich-slides.js` keeps the credited figure well and lightbox, the
+  topic-coloured equation terms and the proposed results row. The download
+  renderer retains its MathML and legend colour helpers. Both sets of
+  tokens remain in `web/public/shell.css` with one declaration each.
+- The Chromium test in `web/test/evidence-slides-design.test.js` checks
+  the wordmark, counter, progress segments and paper reference across the
+  deck. It failed when the figure lacked the frame. Download tests check
+  the credits and results through the new markup and still inspect the
+  exported images.
+- Compared the sixteen merged-app captures in `.ralph-shots/` with the
+  figure, equation, results and zoom references. The captures use the
+  local caching deck. Per `DESIGN.md`, the inactive segments use 20% ink,
+  the zoom button keeps a 44 px hit area and phone type uses the reading
+  floors.
+- Issue 53 is already in `done/`. The orchestrator stages and commits.
