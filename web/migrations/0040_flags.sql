@@ -1,5 +1,3 @@
-ALTER TABLE decks ADD COLUMN flagged_at TEXT;
-
 CREATE TABLE slide_flags (
     arxiv_id TEXT NOT NULL,
     paper_version INTEGER NOT NULL,

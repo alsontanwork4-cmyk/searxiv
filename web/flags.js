@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { html } from "hono/html";
 import { protectGuestWrite } from "./protection.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
+import { returnPublishedDeckToReview } from "./review.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 /** @typedef {GuestEnv["Bindings"]["DB"]} Database */
@@ -64,19 +65,6 @@ function reviewThreshold(setting) {
   return Number.isSafeInteger(value) && value > 0 ? value : 3;
 }
 
-/** @param {Database} db @param {string} arxivId @param {number} paperVersion @param {number} threshold */
-function returnToReview(db, arxivId, paperVersion, threshold) {
-  // Run immediately after inserting a flag, in the same batch. Issue 39 can supply the queue transition here.
-  return db.prepare(`
-    UPDATE decks SET flagged_at = current_timestamp
-    WHERE changes() = 1 AND arxiv_id = ?1 AND paper_version = ?2
-      AND state = 'published' AND flagged_at IS NULL AND (
-        SELECT count(DISTINCT guest_id) FROM slide_flags
-        WHERE arxiv_id = ?1 AND paper_version = ?2 AND reviewed = 0
-      ) >= ?3
-  `).bind(arxivId, paperVersion, threshold);
-}
-
 /** @param {Database} db @param {string} arxivId @param {number} paperVersion */
 export function markFlagsReviewed(db, arxivId, paperVersion) {
   return db.prepare(`
@@ -121,7 +109,7 @@ flagsRoutes.post("/:arxivId/flags", protectGuestWrite("slide-flags", 5), async (
     ON CONFLICT (arxiv_id, paper_version, guest_id, slide_index) DO NOTHING
   `).bind(guestId, slideIndex, reason, note?.trim() || null, arxivId, paperVersion, slideIndex);
   const threshold = reviewThreshold(c.env.FLAG_REVIEW_THRESHOLD);
-  const [saved] = await db.batch([insertFlag, returnToReview(db, arxivId, paperVersion, threshold)]);
+  const [saved] = await db.batch([insertFlag, returnPublishedDeckToReview(db, arxivId, paperVersion, threshold)]);
   if (saved.meta.changes) return c.json({ flagged: true }, 201);
 
   const deck = await db.prepare(`

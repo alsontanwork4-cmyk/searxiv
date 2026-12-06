@@ -212,7 +212,8 @@ test("the reader can flag the current slide from the Feed, a paper link, and Flo
     const card = page.getByRole("article", { name: title });
     await expect(card).toBeVisible();
     await card.getByRole("button", { name: "Next slide" }).click();
-    await expect(card.getByText("2/8", { exact: true })).toBeVisible();
+    const slide = card.getByRole("group", { name: "2 of 8", exact: true });
+    await expect(slide.getByText("2/8", { exact: true })).toBeVisible();
     const more = card.getByRole("button", { name: "More options" });
     await more.click();
     await page.getByRole("dialog").getByRole("button", { name: "Flag an inaccuracy" }).click();

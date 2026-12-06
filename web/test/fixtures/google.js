@@ -58,6 +58,23 @@ export async function startGoogleApp(vars = {}) {
     return callback;
   }
 
+  /** @param {import("playwright").Page} page @param {string} subject */
+  async function followGoogleInBrowser(page, subject) {
+    // Playwright page routes skip requests reached by following an HTTP redirect.
+    const browser = await page.context().newCDPSession(page);
+    await browser.send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] });
+    browser.on("Fetch.requestPaused", async ({ requestId, request }) => {
+      if (!request.url.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")) {
+        await browser.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
+        return;
+      }
+      const callback = authorize(request.url, { claims: { sub: subject } });
+      await browser.send("Fetch.fulfillRequest", {
+        requestId, responseCode: 302, responseHeaders: [{ name: "Location", value: callback.href }],
+      });
+    });
+  }
+
   /** @param {Request} request */
   async function outbound(request) {
     if (request.url === "https://www.googleapis.com/oauth2/v3/certs" && request.method === "GET") {
@@ -105,7 +122,7 @@ export async function startGoogleApp(vars = {}) {
   });
   const { origin } = await worker.url;
   return {
-    origin, authorize,
+    origin, authorize, followGoogleInBrowser,
     get exchanges() { return exchanges; },
     async close() {
       await worker.dispose();

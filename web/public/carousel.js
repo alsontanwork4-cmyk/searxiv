@@ -2,8 +2,8 @@ import { initializeFigureZoom } from "./figure-zoom.js";
 import { initializeLikes } from "./likes.js";
 import { observeOfflineDecks } from "./offline.js";
 import { trackReading } from "./reading-progress.js";
+import { initializeSaves } from "./saves.js";
 import { initializeShare } from "./share.js";
-import { openSavePrompt } from "./shortcuts.js";
 
 /** @param {Element | null} target */
 function canScrollSideways(target) {
@@ -61,12 +61,6 @@ function initializeDeck(deck) {
     recordSlide = trackReading(deck, slides, position);
     initializeShare(deck, progress);
   }
-  const save = deck.querySelector("button[data-show-save]");
-  if (save instanceof globalThis.HTMLButtonElement) {
-    save.addEventListener("click", () => openSavePrompt(deck));
-    save.disabled = false;
-  }
-
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
 
@@ -120,6 +114,7 @@ export function initializeCarousels(root) {
   initializeFigureZoom(root);
   observeOfflineDecks(root);
   void initializeLikes(root);
+  void initializeSaves(root);
 }
 
 initializeCarousels(document);

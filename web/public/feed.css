@@ -184,11 +184,11 @@ body > main:has(> .feed-toolbar) {
   color: var(--muted);
 }
 
-.feed-actions > :is([data-paper-likes], [data-paper-share]) {
+.feed-actions > :is([data-paper-likes], [data-paper-share], [data-paper-save]) {
   display: contents;
 }
 
-.feed-actions > :is([data-paper-likes], [data-paper-share], [data-slide-controls]) > button:not([hidden]) {
+.feed-actions > :is([data-paper-likes], [data-paper-share], [data-paper-save], [data-slide-controls]) > button:not([hidden]) {
   display: inline-grid;
   place-items: center;
   inline-size: var(--touch);
@@ -197,7 +197,7 @@ body > main:has(> .feed-toolbar) {
 }
 
 .feed-actions > .feed-icon-button > svg,
-.feed-actions > :is([data-paper-likes], [data-paper-share]) > button > svg {
+.feed-actions > :is([data-paper-likes], [data-paper-share], [data-paper-save]) > button > svg {
   inline-size: var(--space-xl);
   block-size: var(--space-xl);
 }
@@ -210,13 +210,13 @@ body > main:has(> .feed-toolbar) {
   fill: currentColor;
 }
 
-.feed-actions > [data-paper-likes] > [role="alert"] {
+.feed-actions > :is([data-paper-likes], [data-paper-save]) > [role="alert"] {
   order: 1;
   flex-basis: 100%;
   margin-inline: var(--space-10);
 }
 
-.feed-actions > [data-paper-likes] > [role="alert"]:empty {
+.feed-actions > :is([data-paper-likes], [data-paper-save]) > [role="alert"]:empty {
   position: absolute;
 }
 

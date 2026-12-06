@@ -124,7 +124,7 @@ test("the Library lists the guest's liked papers and removes them when unliked",
     const empty = page.getByText("You haven't liked any papers yet.", { exact: true });
     await page.goto(baseUrl);
     await page.getByRole("link", { name: "Library" }).click();
-    await expect(page.getByRole("heading", { name: "Liked papers" })).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Liked papers" })).toBeVisible();
     await expect(empty).toBeVisible();
 
     await page.getByRole("link", { name: "Feed" }).click();
