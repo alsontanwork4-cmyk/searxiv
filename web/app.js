@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { catalogueRoutes } from "./catalogue.js";
+import { commentsRoutes } from "./comments.js";
 import { exploreRoutes } from "./explore.js";
 import { feedRoutes, publicFeedRoutes } from "./feed.js";
 import { flowRoutes } from "./flow.js";
@@ -36,6 +37,7 @@ app.route("/", settingsRoutes);
 app.route("/", feedRoutes);
 app.route("/", exploreRoutes);
 app.route("/", catalogueRoutes);
+app.route("/", commentsRoutes);
 app.route("/", libraryRoutes);
 app.route("/", flowRoutes);
 app.notFound(notFoundPage);
