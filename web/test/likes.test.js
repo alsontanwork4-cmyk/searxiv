@@ -36,11 +36,11 @@ test("a guest can like a published paper once, and only their private state show
     assert.deepEqual(await response.json(), { items: [{ arxivId, liked, count: 1 }] });
   }
 
-  const publicFeed = await fetch(`${baseUrl}/api/feed`, { headers: guest });
-  const otherPublicFeed = await fetch(`${baseUrl}/api/feed`, { headers: otherGuest });
-  assert.match(publicFeed.headers.get("cache-control") ?? "", /\bpublic\b/);
-  assert.deepEqual(publicFeed.headers.getSetCookie(), []);
-  assert.deepEqual(await publicFeed.json(), await otherPublicFeed.json());
+  const feed = await fetch(`${baseUrl}/api/feed?sort=newest`, { headers: guest });
+  const otherFeed = await fetch(`${baseUrl}/api/feed?sort=newest`, { headers: otherGuest });
+  assert.equal(feed.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(feed.headers.getSetCookie(), []);
+  assert.deepEqual(await feed.json(), await otherFeed.json());
 
   assert.deepEqual(await (await setLike("PUT", otherGuest)).json(), { arxivId, liked: true, count: 2 });
   for (const response of await Promise.all([setLike("DELETE", guest), setLike("DELETE", guest)])) {

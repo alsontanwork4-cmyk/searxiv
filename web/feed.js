@@ -3,17 +3,19 @@ import { cache } from "hono/cache";
 import { html, raw } from "hono/html";
 import { renderCard, selectDeck } from "./catalogue.js";
 import { carouselAssets } from "./deck.js";
-import { sortOptions, tabOptions } from "./identity.js";
+import { findGuest, sortOptions, tabOptions } from "./identity.js";
+import { protectGuestWrite } from "./protection.js";
+import { hiddenPaper, protectHideWrite, setPaperHidden, setTopicChoice, topicChoices } from "./reactions.js";
 import { page } from "./reader-shell.js";
 
 /** @typedef {import("./identity.js").GuestEnv} FeedEnv */
 /** @typedef {FeedEnv["Bindings"]["DB"]} Database */
 /** @typedef {{ sortPosition: string, paperDate: string, arxivId: string }} FeedPosition */
 /** @typedef {FeedPosition & { sortKey: string | number, savedScores: string | null }} FeedCursor */
-/** @typedef {import("./catalogue.js").PublishedCard & FeedPosition & { cursor: string | null }} FeedCard */
+/** @typedef {import("./catalogue.js").PublishedCard & FeedPosition & { cursor: string | null, muted: number }} FeedCard */
 /** @typedef {{
  *   tab: keyof typeof tabOptions,
- *   sort: keyof typeof feedSortOptions,
+ *   sort: keyof typeof sortOptions,
  *   window: keyof typeof windowOptions,
  *   codeOnly: boolean,
  *   hideRead: boolean,
@@ -22,26 +24,31 @@ import { page } from "./reader-shell.js";
 const pageSize = 6;
 const weekdaySchedule = "New papers are added on weekdays after review.";
 const tabs = /** @type {[FeedSelection["tab"], string][]} */ (Object.entries(tabOptions));
-const feedSortOptions = { default: "Tab order", ...sortOptions };
 const windowOptions = { today: "Today", "7d": "7 days", "30d": "30 days", all: "All time" };
 const daysBeforeToday = { today: 0, "7d": 6, "30d": 29 };
 const feedOrderBy = "sortKey, paperDate DESC, arxivId DESC";
 
-/** @param {Record<string, string>} query @returns {FeedSelection} */
-export function feedSelection(query) {
+/**
+ * @param {Record<string, string>} query
+ * @param {import("./identity.js").Preferences | null} [preferences]
+ * @returns {FeedSelection}
+ */
+export function feedSelection(query, preferences) {
+  const tab = query.tab ?? preferences?.defaultTab ?? "for-you";
+  const sort = query.sort ?? preferences?.defaultSort ?? "default";
   return {
-    tab: Object.hasOwn(tabOptions, query.tab) ? /** @type {FeedSelection["tab"]} */ (query.tab) : "for-you",
-    sort: Object.hasOwn(feedSortOptions, query.sort) ? /** @type {FeedSelection["sort"]} */ (query.sort) : "default",
+    tab: Object.hasOwn(tabOptions, tab) ? /** @type {FeedSelection["tab"]} */ (tab) : "for-you",
+    sort: Object.hasOwn(sortOptions, sort) ? /** @type {FeedSelection["sort"]} */ (sort) : "default",
     window: Object.hasOwn(windowOptions, query.window) ? /** @type {FeedSelection["window"]} */ (query.window) : "all",
     codeOnly: query.codeOnly === "true",
     hideRead: query.hideRead === "true",
   };
 }
 
-/** @param {FeedSelection} selection */
-export function feedQuery({ tab, sort, window, codeOnly, hideRead }) {
+/** @param {FeedSelection} selection @param {{ omitTabOrder?: boolean }} [options] */
+export function feedQuery({ tab, sort, window, codeOnly, hideRead }, { omitTabOrder = false } = {}) {
   const query = new globalThis.URLSearchParams({ tab });
-  if (sort !== "default") query.set("sort", sort);
+  if (!omitTabOrder || sort !== "default") query.set("sort", sort);
   if (window !== "all") query.set("window", window);
   if (codeOnly) query.set("codeOnly", "true");
   if (hideRead) query.set("hideRead", "true");
@@ -63,7 +70,7 @@ const dateAndLikes = `COALESCE(unixepoch(paperDate) / 86400, 0) + ${allLikes}`;
 const feedOrders = {
   "for-you": {
     key: `-(${dateAndLikes})`,
-    description: "Papers ranked by date, likes and your reading history.",
+    description: "Papers ranked by date, likes, your reading history and papers you hide.",
   },
   trending: {
     key: `-(${recentReaders} + ${recentLikes})`,
@@ -88,7 +95,7 @@ function usesReadingOrder({ tab, sort }) {
 
 /** @param {FeedSelection} selection @param {string | null} guestId */
 function cursorSelection(selection, guestId) {
-  const query = feedQuery(selection).toString();
+  const query = feedQuery(selection, { omitTabOrder: true }).toString();
   return guestId ? `${guestId}:${query}` : query;
 }
 
@@ -96,15 +103,21 @@ function cursorSelection(selection, guestId) {
  * @param {FeedSelection} selection
  * @param {string | null} guestId
  * @param {string | null} savedScores
- * @param {string | null} [currentPaper]
+ * @param {{ flow?: boolean, currentPaper?: string | null }} [options]
  */
-function rankedFeed(selection, guestId, savedScores, currentPaper = null) {
+function rankedFeed(selection, guestId, savedScores, { flow = false, currentPaper = null } = {}) {
   const useReadingOrder = guestId && usesReadingOrder(selection);
+  // Hiding a paper subtracts a week of recency from papers with the same primary topic.
   const key = useReadingOrder
-    ? `-(${dateAndLikes} + 2 * COALESCE(affinity.value, 0))`
+    ? `-(${dateAndLikes} + 2 * COALESCE(affinity.value, 0) - 7 * COALESCE(hidden_topics.count, 0))`
     : feedOrder(selection).key;
+  const excludeMuted = flow || selection.tab === "for-you";
   const dateOffset = selection.window === "all" ? null : `-${daysBeforeToday[selection.window]} days`;
   const filters = [];
+  if (selection.tab === "topics") filters.push(`EXISTS (
+    SELECT 1 FROM topic_preferences WHERE guest_id = ? AND state = 'followed'
+    AND topic = COALESCE(cards.primaryTopic, 'AI')
+  )`);
   if (dateOffset !== null) filters.push("paperDate BETWEEN date('now', ?) AND date('now')");
   if (selection.codeOnly) filters.push("json_extract(content, '$.slides[#-1].links.code') IS NOT NULL");
   const hideRead = selection.hideRead && guestId;
@@ -114,7 +127,22 @@ function rankedFeed(selection, guestId, savedScores, currentPaper = null) {
     AND last_read_at IS NOT NULL
   ))`);
   const sql = `
-    WITH cards AS (${selectDeck}),
+    WITH published AS (${selectDeck}),
+    hidden AS (
+      SELECT arxiv_id AS arxivId FROM paper_hides WHERE guest_id = ?
+    ),
+    cards AS (
+      SELECT published.*, muted.topic IS NOT NULL AS muted FROM published
+      LEFT JOIN topic_preferences AS muted ON muted.guest_id = ? AND muted.state = 'muted'
+        AND muted.topic = COALESCE(published.primaryTopic, 'AI')
+      WHERE NOT EXISTS (SELECT 1 FROM hidden WHERE hidden.arxivId = published.arxivId)
+      ${excludeMuted ? "AND muted.topic IS NULL" : ""}
+    ),
+    hidden_topics AS (
+      SELECT COALESCE(published.primaryTopic, 'AI') AS topic, COUNT(*) AS count
+      FROM published JOIN hidden USING (arxivId)
+      GROUP BY topic
+    ),
     feed_likes AS (
       SELECT guest_id, arxiv_id, liked_at FROM likes
       UNION ALL
@@ -135,12 +163,15 @@ function rankedFeed(selection, guestId, savedScores, currentPaper = null) {
     ranked AS (
       SELECT cards.*, ${key} AS sortKey ${useReadingOrder ? ", topic_scores.scores" : ""} FROM cards
       ${useReadingOrder ? `CROSS JOIN topic_scores
-      LEFT JOIN json_each(topic_scores.scores) AS affinity ON affinity.key = cards.primaryTopic` : ""}
+      LEFT JOIN json_each(topic_scores.scores) AS affinity ON affinity.key = cards.primaryTopic
+      LEFT JOIN hidden_topics ON hidden_topics.topic = COALESCE(cards.primaryTopic, 'AI')` : ""}
       ${filters.length ? `WHERE ${filters.join(" AND ")}` : ""}
     )
   `;
   const bindings = [
+    guestId, guestId,
     useReadingOrder ? guestId : null, savedScores,
+    ...(selection.tab === "topics" ? [guestId] : []),
     ...(dateOffset === null ? [] : [dateOffset]),
     ...(hideRead ? [currentPaper, guestId] : []),
   ];
@@ -157,7 +188,7 @@ function rankedFeed(selection, guestId, savedScores, currentPaper = null) {
 export async function readFeedPaper(db, selection, guestId, arxivId, cursor) {
   const position = cursor && usesReadingOrder(selection)
     ? await findFeedCursor(db, cursorSelection(selection, guestId), cursor) : null;
-  const { sql, bindings } = rankedFeed(selection, guestId, position?.savedScores ?? null, arxivId);
+  const { sql, bindings } = rankedFeed(selection, guestId, position?.savedScores ?? null, { flow: true, currentPaper: arxivId });
   /** @type {(import("./catalogue.js").PublishedCard & { previousArxivId: string | null, nextArxivId: string | null }) | null} */
   const paper = await db.prepare(`
     ${sql},
@@ -214,7 +245,8 @@ async function readFeed(db, selection, guestId, position) {
       const query = feedQuery(selection);
       query.set("id", card.arxivId);
       if (useReadingOrder && cursor) query.set("cursor", cursor);
-      return { arxivId: card.arxivId, html: renderCard(card, `/flow?${query}`).toString() };
+      const flowHref = card.muted ? undefined : `/flow?${query}`;
+      return { arxivId: card.arxivId, html: renderCard(card, flowHref, hideForm(card.arxivId, selection)).toString() };
     }),
     nextCursor: hasNextPage ? cursor : null,
   };
@@ -246,16 +278,24 @@ async function findFeedCursor(db, selection, token) {
 /** @type {Hono<FeedEnv>} */
 export const publicFeedRoutes = new Hono();
 
-publicFeedRoutes.use("/", cache({
-  cacheName: "searxiv-feed-v3",
+const cacheAnonymousFeed = cache({
+  cacheName: "searxiv-feed-v4",
   cacheControl: "public, max-age=0, s-maxage=30",
+  vary: "Cookie",
   keyGenerator: (c) => {
     const query = feedQuery({ ...feedSelection(c.req.query()), hideRead: false });
     const cursor = c.req.query("cursor");
     if (cursor !== undefined) query.set("cursor", cursor);
     return `/api/feed?${query}`;
   },
-}));
+});
+
+publicFeedRoutes.use("/", async (c, next) => {
+  if (!c.req.header("Cookie")) return cacheAnonymousFeed(c, next);
+  c.header("Cache-Control", "private, no-store");
+  c.header("Vary", "Cookie");
+  await next();
+});
 
 /** @param {import("hono").Context<FeedEnv>} c @param {FeedSelection} selection @param {string | null} guestId */
 async function feedPage(c, selection, guestId) {
@@ -263,21 +303,89 @@ async function feedPage(c, selection, guestId) {
   if (cursor === undefined) return c.json(await readFeed(c.env.DB, selection, guestId));
 
   const position = await findFeedCursor(c.env.DB, cursorSelection(selection, guestId), cursor);
-  if (!position) return c.json({ error: "Invalid feed cursor." }, 400, {
-    "Cache-Control": guestId ? "private, no-store" : "no-store",
-  });
+  if (!position) {
+    if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
+    return c.json({ error: "Invalid feed cursor." }, 400);
+  }
   return c.json(await readFeed(c.env.DB, selection, guestId, position));
 }
 
-publicFeedRoutes.get("/", (c) => feedPage(c, { ...feedSelection(c.req.query()), hideRead: false }, null));
+publicFeedRoutes.get("/", async (c) => {
+  const guest = await findGuest(c);
+  const selection = feedSelection(c.req.query(), guest);
+  if (!guest) selection.hideRead = false;
+  return feedPage(c, selection, guest?.id ?? null);
+});
 
 /** @type {Hono<FeedEnv>} */
 export const feedRoutes = new Hono();
 
 feedRoutes.get("/api/feed/personal", (c) => {
   c.header("Cache-Control", "private, no-store");
-  return feedPage(c, feedSelection(c.req.query()), c.get("guest").id);
+  const guest = c.get("guest");
+  return feedPage(c, feedSelection(c.req.query(), guest), guest.id);
 });
+
+/** @param {string} arxivId @param {FeedSelection} selection @param {boolean} [undo] */
+function hideForm(arxivId, selection, undo = false) {
+  return html`
+    <form method="post" action="/feed/hides?${feedQuery(selection)}">
+      <input type="hidden" name="paper" value="${arxivId}">
+      <button name="action" value="${undo ? "undo" : "hide"}">${undo ? "Undo" : "See fewer like this"}</button>
+    </form>
+  `;
+}
+
+feedRoutes.post("/feed/hides", protectHideWrite, async (c) => {
+  const { paper, action } = await c.req.parseBody();
+  if (typeof paper !== "string" || !paper || (action !== "hide" && action !== "undo")) {
+    return c.text("Choose a paper and an action.", 400);
+  }
+  const hide = action === "hide";
+  const saved = await setPaperHidden(c.env.DB, c.get("guest").id, paper, hide);
+  if (!saved) return c.text("Paper not found.", 404);
+  const query = feedQuery(feedSelection(c.req.query(), c.get("guest")));
+  if (hide) query.set("hidden", paper);
+  return c.redirect(`/?${query}${hide ? "#paper-hidden" : ""}`, 303);
+});
+
+feedRoutes.post("/feed/topics", protectGuestWrite("topics", 20), async (c) => {
+  const { topic, state } = await c.req.parseBody();
+  if (typeof topic !== "string" || !topic || (state !== "followed" && state !== "muted" && state !== "clear")) {
+    return c.text("Choose a topic and an action.", 400);
+  }
+  const saved = await setTopicChoice(c.env.DB, c.get("guest").id, topic, state);
+  if (state !== "clear" && !saved.meta.changes) return c.text("Topic not found.", 404);
+  const selection = feedSelection({ ...c.req.query(), tab: "topics" }, c.get("guest"));
+  return c.redirect(`/?${feedQuery(selection)}#manage-topics`, 303);
+});
+
+/** @param {import("./reactions.js").TopicChoice[]} choices @param {FeedSelection} selection */
+function topicControls(choices, selection) {
+  return html`
+    <section aria-labelledby="manage-topics">
+      <h2 id="manage-topics" tabindex="-1">Manage topics</h2>
+      <ul>
+        ${choices.map(({ topic, state }) => {
+          const follow = state === "followed" ? "Unfollow" : "Follow";
+          const mute = state === "muted" ? "Unmute" : "Mute";
+          return html`
+            <li>
+              <form method="post" action="/feed/topics?${feedQuery(selection)}">
+                <input type="hidden" name="topic" value="${topic}">
+                <span>${topic}</span>
+                <button name="state" value="${state === "followed" ? "clear" : "followed"}"
+                  aria-label="${follow} ${topic}">${follow}</button>
+                <button name="state" value="${state === "muted" ? "clear" : "muted"}"
+                  aria-label="${mute} ${topic}">${mute}</button>
+              </form>
+            </li>
+          `;
+        })}
+      </ul>
+    </section>
+  `;
+}
 
 /** @param {string} name @param {string} label @param {Record<string, string>} options @param {string} selected */
 function feedSelect(name, label, options, selected) {
@@ -293,15 +401,30 @@ function feedSelect(name, label, options, selected) {
 }
 
 feedRoutes.get("/", async (c) => {
-  const selection = feedSelection(c.req.query());
-  const guestId = selection.hideRead || usesReadingOrder(selection) ? c.get("guest").id : null;
-  const { items, nextCursor } = await readFeed(c.env.DB, selection, guestId);
-  const emptyMessage = selection.codeOnly || selection.hideRead || selection.window !== "all"
-    ? "No papers match these filters." : "No decks have been published yet.";
+  const guest = c.get("guest");
+  const selection = feedSelection(c.req.query(), guest);
+  const guestId = guest.id;
+  const hidden = c.req.query("hidden");
+  const [{ items, nextCursor }, choices, canUndo] = await Promise.all([
+    readFeed(c.env.DB, selection, guestId),
+    selection.tab === "topics" ? topicChoices(c.env.DB, guestId) : [],
+    hidden ? hiddenPaper(c.env.DB, guestId, hidden) : null,
+  ]);
+  const emptyMessage = selection.tab === "topics" && !choices.some(({ state }) => state === "followed")
+    ? "Follow topics to see their papers here."
+    : selection.codeOnly || selection.hideRead || selection.window !== "all" || selection.tab === "topics"
+      ? "No papers match these filters." : "No papers to show.";
   const results = html`
+    ${hidden && canUndo ? html`
+      <div id="paper-hidden" tabindex="-1">
+        <p role="status">Paper hidden.</p>
+        ${hideForm(hidden, selection, true)}
+      </div>
+    ` : ""}
+    ${selection.tab === "topics" ? topicControls(choices, selection) : ""}
     <form class="feed-controls" action="/" method="get" autocomplete="off">
       <input type="hidden" name="tab" value="${selection.tab}">
-      ${feedSelect("sort", "Sort by", feedSortOptions, selection.sort)}
+      ${feedSelect("sort", "Sort by", sortOptions, selection.sort)}
       ${feedSelect("window", "Time window", windowOptions, selection.window)}
       <label>
         <input type="checkbox" name="codeOnly" value="true" ${selection.codeOnly ? "checked" : ""}>
@@ -316,11 +439,12 @@ feedRoutes.get("/", async (c) => {
     <p>${items.length ? feedOrder(selection).description : emptyMessage}</p>
     <div class="feed-cards" data-feed-cards>${items.map((item) => raw(item.html))}</div>
     <footer id="feed-end" data-feed-cursor="${nextCursor ?? ""}" data-feed-end="${weekdaySchedule}"
-      data-feed-endpoint="${guestId ? "/api/feed/personal" : "/api/feed"}">
+      data-feed-endpoint="/api/feed/personal" data-feed-query="${feedQuery(selection)}">
       <p role="status" tabindex="-1">${nextCursor ? "Scroll for more papers." : weekdaySchedule}</p>
       ${nextCursor ? html`<button type="button" hidden>Retry</button>` : ""}
     </footer>
   `;
+  // Keep the Origin header on same-origin form submissions for guest write protection.
   return page(c, "Feed", html`
     <h1>Feed</h1>
     <div class="feed-tabs" role="tablist" aria-label="Feed">
@@ -337,6 +461,7 @@ feedRoutes.get("/", async (c) => {
       </section>
     `)}
   `, { head: html`
+    <meta name="referrer" content="same-origin">
     ${carouselAssets}
     <link rel="stylesheet" href="/feed.css">
     <script type="module" src="/feed.js"></script>

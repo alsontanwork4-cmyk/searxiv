@@ -1,0 +1,11 @@
+#comments textarea {
+  display: block;
+  box-sizing: border-box;
+  inline-size: min(100%, 36rem);
+  font: inherit;
+}
+
+.comment-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

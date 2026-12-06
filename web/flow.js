@@ -19,13 +19,16 @@ function paletteForTopic(topic) {
 
 flowRoutes.get("/flow", async (c) => {
   const arxivId = c.req.query("id") ?? null;
-  const selection = feedSelection(c.req.query());
-  const { paper, cursor } = await readFeedPaper(c.env.DB, selection, c.get("guest").id, arxivId, c.req.query("cursor"));
+  const guest = c.get("guest");
+  const selection = feedSelection(c.req.query(), guest);
+  const { paper, cursor } = await readFeedPaper(c.env.DB, selection, guest.id, arxivId, c.req.query("cursor"));
   if (arxivId !== null && !paper) return c.notFound();
 
   const query = feedQuery(selection);
-  if (selection.tab === "for-you") query.delete("tab");
-  const feedHref = query.size ? `/?${query}` : "/";
+  const backQuery = new globalThis.URLSearchParams(query);
+  if (selection.tab === guest.defaultTab) backQuery.delete("tab");
+  if (selection.sort === guest.defaultSort) backQuery.delete("sort");
+  const feedHref = backQuery.size ? `/?${backQuery}` : "/";
   if (cursor) query.set("cursor", cursor);
 
   /** @param {string | null | undefined} id */
@@ -47,6 +50,9 @@ flowRoutes.get("/flow", async (c) => {
         <h1>Flow</h1>
         ${previousHref ? html`<a href="${previousHref}" data-previous-paper>Previous paper</a>` : ""}
         ${nextHref ? html`<a href="${nextHref}" data-next-paper>Next paper</a>` : ""}
+        <button type="button" data-flow-music disabled>Play ambient music</button>
+        <span id="flow-music-hint" hidden>Use the music button to turn sound on.</span>
+        <audio data-flow-music src="/flow-ambient.mp3" preload="none" loop></audio>
       </header>
       ${paper && deck ? renderDeck(paper, deck, {
         paperHref: `/p/${encodeURIComponent(paper.arxivId)}`,
@@ -57,5 +63,6 @@ flowRoutes.get("/flow", async (c) => {
     ${carouselAssets}
     <link rel="stylesheet" href="/flow.css">
     <script type="module" src="/flow.js"></script>
+    <script type="module" src="/flow-music.js"></script>
   ` });
 });

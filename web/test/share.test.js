@@ -40,7 +40,7 @@ function shareEndpoint(arxivId) {
   return `${baseUrl}/api/papers/${encodeURIComponent(arxivId)}/share`;
 }
 
-test("one Share click copies the current slide from a Feed card and confirms it", async () => {
+test("one Share click copies the current slide from a Feed card and the link previews that slide", async () => {
   await withBrowserPage(async (page) => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseUrl });
     await page.goto(`${baseUrl}/?tab=fresh`);
@@ -57,9 +57,20 @@ test("one Share click copies the current slide from a Feed card and confirms it"
     const address = `${baseUrl}${paperPath}/2`;
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(address);
 
-    await page.goto(address);
+    await page.goto(await page.evaluate(() => navigator.clipboard.readText()));
     await expect(page.getByRole("heading", { name: paperTitle, level: 1 })).toBeVisible();
     await expect(page.getByText("Slide 2 of 8", { exact: true })).toBeVisible();
+    await expect(page.locator('head meta[property="og:image:alt"]')).toHaveAttribute("content", "What gets kept?");
+    const metadata = page.locator('head meta[property="og:image"]');
+    await expect(metadata).toHaveAttribute("content", /^http:\/\/[^/]+\/api\/og\/2612\.00001\/2\?v=/);
+    const image = await metadata.getAttribute("content");
+    assert.ok(image);
+    assert.equal(new globalThis.URL(image).origin, baseUrl);
+
+    const preview = await fetch(image);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.headers.get("content-type"), "image/png");
+    await preview.arrayBuffer();
   }, { userAgent: visitorUserAgent });
 });
 

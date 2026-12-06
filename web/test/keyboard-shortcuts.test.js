@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
-import { baseUrl, expect, useLocalApp, visitorUserAgent, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, observeBeforeResponse, useLocalApp, visitorUserAgent, withBrowserPage } from "./local-app.js";
 
 const sampleTitle = "Selective Caching for Repeated Requests";
 
@@ -10,7 +10,7 @@ useLocalApp({ seed: seedPapers });
 
 /** @param {string} directory */
 function seedPapers(directory) {
-  const ids = "WITH RECURSIVE papers_to_add(number) AS (VALUES (2) UNION ALL SELECT number + 1 FROM papers_to_add WHERE number < 7)";
+  const ids = "WITH RECURSIVE papers_to_add(number) AS (VALUES (2) UNION ALL SELECT number + 1 FROM papers_to_add WHERE number < 8)";
   execFileSync(process.execPath, [
     "node_modules/wrangler/bin/wrangler.js", "d1", "execute", "DB", "--config", "web/wrangler.jsonc",
     "--local", "--persist-to", directory, "--command", `
@@ -24,7 +24,7 @@ function seedPapers(directory) {
         CASE WHEN number = 5 THEN json_remove(sample.content, '$.slides[#-1].links.code') ELSE sample.content END,
         '$.arxivId', printf('2612.%05d', number), '$.paperVersion', 1,
         '$.slides[0].originalTitle', 'Paper ' || number, '$.slides[0].headline', 'Finding ' || number,
-        '$.slides[0].date', date('2026-12-01', '+' || number || ' days'),
+        '$.slides[0].date', CASE WHEN number = 8 THEN '2026-12-01' ELSE date('2026-12-01', '+' || number || ' days') END,
         '$.slides[#-1].links.pdf', 'https://arxiv.org/pdf/' || printf('2612.%05dv1', number)
       ), 'published', '[]', 0
       FROM papers_to_add CROSS JOIN decks AS sample WHERE sample.arxiv_id = '2612.00001';
@@ -99,6 +99,25 @@ test("Settings opens the same shortcut list and typing a question mark keeps it 
   });
 });
 
+test("typing in a comment leaves the shortcut dialogs closed", async () => {
+  await withBrowserPage(async (page) => {
+    await page.goto(`${baseUrl}/p/2612.00007#comments`);
+    const comment = page.getByRole("textbox", { name: "Comment", exact: true });
+    const shortcuts = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await expect(comment).toBeEditable();
+    await comment.pressSequentially("How does this scale");
+    await comment.press("Shift+Slash");
+    await expect(comment).toHaveValue("How does this scale?");
+    await expect(comment).toBeFocused();
+    await expect(shortcuts).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Save paper" })).toBeHidden();
+    await expect(page.getByText("Slide 1 of 8", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Next slide" }).press("?");
+    await expect(shortcuts).toBeVisible();
+  });
+});
+
 test("Feed paper and slide shortcuts follow the focused card across paging", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/?tab=fresh`);
@@ -117,7 +136,7 @@ test("Feed paper and slide shortcuts follow the focused card across paging", asy
     await page.keyboard.press("ArrowRight");
     await expect(slide("Paper 6", 2)).toBeFocused();
 
-    for (const name of ["Paper 5", "Paper 4", "Paper 3", "Paper 2", sampleTitle]) {
+    for (const name of ["Paper 5", "Paper 4", "Paper 3", "Paper 2", "Paper 8", sampleTitle]) {
       await page.keyboard.press("j");
       await expect(slide(name, 1)).toBeFocused();
     }
@@ -125,7 +144,7 @@ test("Feed paper and slide shortcuts follow the focused card across paging", asy
     await page.keyboard.press("j");
     await expect(slide(sampleTitle, 1)).toBeFocused();
 
-    for (const name of ["Paper 2", "Paper 3", "Paper 4", "Paper 5"]) {
+    for (const name of ["Paper 8", "Paper 2", "Paper 3", "Paper 4", "Paper 5"]) {
       await page.keyboard.press("k");
       await expect(slide(name, 1)).toBeFocused();
     }
@@ -142,6 +161,43 @@ test("Feed paper and slide shortcuts follow the focused card across paging", asy
     await expect(slide(sampleTitle, 2)).toBeInViewport();
     await expect(slide("Paper 6", 1)).toBeVisible();
   }, { viewport: { width: 1024, height: 650 } });
+});
+
+test("Feed shortcuts reach newly loaded cards after a keyboard hide and work after Undo", async () => {
+  await withBrowserPage(async (page) => {
+    await page.goto(`${baseUrl}/?tab=fresh`);
+    const card = (/** @type {string} */ name) => page.getByRole("article", { name, exact: true });
+    const slide = (/** @type {string} */ name, /** @type {number} */ number) =>
+      card(name).getByRole("group", { name: `${number} of 8` });
+    const hidden = card("Paper 6");
+    await hidden.getByRole("button", { name: "See fewer like this" }).press("Space");
+    const undo = page.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeVisible();
+    await expect(hidden).toHaveCount(0);
+    await page.waitForLoadState();
+
+    await observeBeforeResponse(page, /\/api\/feed\/personal\?.*cursor=/, async () => {
+      const lastCover = slide("Paper 8", 1);
+      await lastCover.scrollIntoViewIfNeeded();
+      await expect(lastCover).toBeInViewport();
+      await lastCover.press("j");
+      await expect(page.getByText("Loading more papers…", { exact: true })).toBeVisible();
+    });
+    await expect(slide(sampleTitle, 1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(slide(sampleTitle, 2)).toBeFocused();
+    await expect(hidden).toHaveCount(0);
+
+    await undo.press("Space");
+    await expect(undo).toBeHidden();
+    await expect(hidden).toBeVisible();
+    await page.waitForLoadState();
+    const firstCover = slide("Paper 7", 1);
+    await firstCover.scrollIntoViewIfNeeded();
+    await expect(firstCover).toBeInViewport();
+    await firstCover.press("j");
+    await expect(slide("Paper 6", 1)).toBeFocused();
+  }, { userAgent: visitorUserAgent, viewport: { width: 1024, height: 650 }, serviceWorkers: "block" });
 });
 
 test("the Like shortcut updates the selected Feed paper and can toggle it back in Flow", async () => {
@@ -182,20 +238,39 @@ test("the figure shortcut zooms the current slide and preserves Space on the sli
       await expect(figure).toBeFocused();
 
       const enlarged = deck.getByRole("dialog", { name: "Figure 1 enlarged" });
+      const zoom = figure.getByRole("button", { name: "Zoom figure" });
       await page.keyboard.press("Space");
       await expect(enlarged.getByRole("img", { name: "Figure 1" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(enlarged).toBeHidden();
-      await expect(figure.getByRole("button", { name: "Zoom figure" })).toBeFocused();
-      await page.keyboard.press("z");
+      await expect(zoom).toBeFocused();
+      await figure.press("z");
       await expect(enlarged).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(enlarged).toBeHidden();
+      await expect(zoom).toBeFocused();
 
       await next.press("Space");
       await expect(deck.getByRole("group", { name: "4 of 8" })).toBeVisible();
       await expect(enlarged).toBeHidden();
     }
+  });
+});
+
+test("Space activates the Flow music control while the figure is visible", async () => {
+  await withBrowserPage(async (page) => {
+    await page.goto(`${baseUrl}/flow?tab=fresh&id=2612.00007&slide=3`);
+    const figure = page.getByRole("group", { name: "3 of 8" });
+    await expect(figure).toBeVisible();
+    const play = page.getByRole("button", { name: "Play ambient music" });
+    await expect(play).toBeEnabled();
+    await play.press("Space");
+    await expect(page.getByRole("button", { name: "Pause ambient music" })).toBeFocused();
+    await expect(figure.getByRole("dialog", { name: "Figure 1 enlarged" })).toBeHidden();
+
+    await page.keyboard.press("j");
+    await expect(page.getByRole("region", { name: "Paper 6", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Resume ambient music" })).toBeEnabled();
   });
 });
 

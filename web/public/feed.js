@@ -65,7 +65,7 @@ function observeFeed(footer, cards, status, retry) {
     retry.hidden = true;
 
     try {
-      const query = new globalThis.URLSearchParams(globalThis.location.search);
+      const query = new globalThis.URLSearchParams(footer.dataset.feedQuery ?? globalThis.location.search);
       query.set("cursor", pageCursor);
       const response = await globalThis.fetch(`${endpoint}?${query}`, {
         credentials: endpoint === "/api/feed/personal" ? "same-origin" : "omit",

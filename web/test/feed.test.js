@@ -105,7 +105,7 @@ test("the feed pages through published papers in newest order and refuses forged
 test("scrolling loads more working cards and announces the weekday schedule at the end", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    await expect(page.getByText("Papers ranked by date, likes and your reading history.")).toBeVisible();
+    await expect(page.getByText("Papers ranked by date, likes, your reading history and papers you hide.")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(6);
 
     const response = await observeBeforeResponse(page, /\/api\/feed\/personal\?/, async () => {
@@ -166,7 +166,7 @@ test("the feed preserves loaded cards after a network failure and lets the reade
   }, { viewport: { width: 375, height: 667 } });
 });
 
-test("the public feed is cacheable across readers and guest profiles are fetched privately", async () => {
+test("the anonymous feed is cacheable across readers and cookie-bearing visits are private", async () => {
   const profileUrl = `${baseUrl}/api/me`;
   const identities = [];
   /** @type {{ id: string, displayName: string }[]} */
@@ -185,19 +185,27 @@ test("the public feed is cacheable across readers and guest profiles are fetched
   assert.notEqual(profiles[0].id, profiles[1].id);
 
   const feeds = [];
+  const cursors = [];
   for (const headers of [undefined, ...identities]) {
     const response = await fetch(`${baseUrl}/api/feed`, { headers });
     assert.equal(response.status, 200);
-    assert.match(response.headers.get("cache-control") ?? "", /\bpublic\b.*\bs-maxage=[1-9]\d*\b/);
+    assert.match(response.headers.get("cache-control") ?? "", headers
+      ? /\bprivate, no-store\b/ : /\bpublic\b.*\bs-maxage=[1-9]\d*\b/);
     assert.deepEqual(response.headers.getSetCookie(), []);
-    assert.doesNotMatch(response.headers.get("vary") ?? "", /cookie/i);
+    assert.match(response.headers.get("vary") ?? "", /\bcookie\b/i);
     const content = await response.text();
     for (const { id, displayName } of profiles) {
       assert.ok(!content.includes(id) && !content.includes(displayName));
     }
-    feeds.push(content);
+    const { items, nextCursor } = /** @type {{ items: { arxivId: string }[], nextCursor: string }} */ (JSON.parse(content));
+    feeds.push(items.map(({ arxivId }) => arxivId));
+    assert.ok(nextCursor);
+    cursors.push(nextCursor);
   }
   assert.deepEqual(feeds, [feeds[0], feeds[0], feeds[0]]);
+  assert.equal(new Set(cursors).size, 3);
+  const otherGuestPage = await fetch(`${baseUrl}/api/feed?cursor=${cursors[1]}`, { headers: identities[1] });
+  assert.equal(otherGuestPage.status, 400);
 });
 
 test("the pipeline can submit paper metadata without changing the published card", async () => {

@@ -1,7 +1,7 @@
 import { directions } from "./rich-slides.js";
 
 /** @param {import("./deck.js").Slide} slide */
-function slideLines(slide) {
+export function slideLines(slide) {
   switch (slide.type) {
     case "cover":
       return [
