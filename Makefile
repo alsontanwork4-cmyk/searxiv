@@ -21,4 +21,5 @@ typecheck:
 
 test:
 	$(UV_RUN) python -m unittest discover -s contract -v
+	$(UV_RUN) python -m unittest discover -s pipeline/tests -v
 	node --test web/test/*.test.js

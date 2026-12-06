@@ -719,3 +719,27 @@ when it is available through the Worker assets binding.
   keyboard and scroll interaction. The existing tests from both sides remain.
 - Issue 23 is already in `done/`. Verify with `make lint`, `make typecheck`, and
   two runs of `make test`. The orchestrator stages and commits the merge.
+
+## 06 Prototype a day's listing to ten picks (stories 91, 92)
+
+- `pipeline/arxiv.py` uses arXiv's dated `cs.AI` recent listing for membership,
+  including new submissions and cross-lists. It joins the listing to version,
+  title, abstract, authors, categories, date, links and licence from arXiv OAI.
+  OAI datestamps track changes, so missing batch records are fetched by ID.
+  The transport shares a single-connection request lock and waits at least
+  three seconds after each response closes. Reconcile that transport with
+  issue 05 when the two prototypes are integrated.
+- `pipeline/listing.py` emits a JSON report from
+  `uv run --locked --no-sync python -m pipeline.listing YYYY-MM-DD`. The
+  `--limit` setting defaults to ten. Weekends return an empty report without
+  fetching. Live fetches cover arXiv's recent listing window and report
+  missing or incomplete weekday listings as errors.
+- `pipeline/selection.py` scores the primary category and evidence cues in
+  the abstract, then uses the arXiv ID to break ties. Every record includes
+  its score, reasons and selection decision. The method in
+  `docs/selection-prototype.md` is for the owner's prototype review.
+- `pipeline/tests/test_listing.py` replays the 4 December 2026 arXiv
+  responses from `pipeline/tests/fixtures/`, with author names and unrelated
+  prose removed. The replay and a live run both ranked 285 papers, recorded
+  285 licences and picked the same ten. Scoring uses zero AI calls.
+  `make test` runs the pipeline suite alongside the existing checks.
