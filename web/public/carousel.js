@@ -1,4 +1,5 @@
 import { initializeFigureZoom } from "./figure-zoom.js";
+import { initializeLikes } from "./likes.js";
 
 /** @type {WeakMap<Element, (offset: number) => void>} */
 const moveDeck = new WeakMap();
@@ -90,6 +91,7 @@ export function initializeCarousels(root) {
   root.querySelectorAll("[data-carousel]").forEach(initializeDeck);
   root.querySelectorAll("[data-bibtex-citation]").forEach(initializeCitation);
   initializeFigureZoom(root);
+  void initializeLikes(root);
 }
 
 initializeCarousels(document);

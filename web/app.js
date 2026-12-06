@@ -1,9 +1,12 @@
 import { Hono } from "hono";
 import { catalogueRoutes } from "./catalogue.js";
+import { exploreRoutes } from "./explore.js";
 import { feedRoutes, publicFeedRoutes } from "./feed.js";
 import { identifyGuest, profileRoutes } from "./identity.js";
 import { ingest } from "./ingest.js";
+import { libraryRoutes } from "./library.js";
 import { protectionHeaders } from "./protection.js";
+import { reactionRoutes } from "./reactions.js";
 import { notFoundPage, readerRoutes } from "./reader-shell.js";
 import { settingsRoutes } from "./settings.js";
 
@@ -18,9 +21,12 @@ app.route("/api/ingest", ingest);
 app.route("/api/feed", publicFeedRoutes);
 app.use(identifyGuest);
 app.route("/api/me", profileRoutes);
+app.route("/api/reactions/likes", reactionRoutes);
 app.route("/", settingsRoutes);
 app.route("/", feedRoutes);
+app.route("/", exploreRoutes);
 app.route("/", catalogueRoutes);
+app.route("/", libraryRoutes);
 app.route("/", readerRoutes);
 app.notFound(notFoundPage);
 

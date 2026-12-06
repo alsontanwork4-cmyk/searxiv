@@ -14,7 +14,8 @@ slug="$(basename "$wt")"; slug="${slug#issue-}"
 branch="issue/$slug"
 
 [ "$(git branch --show-current)" = "main" ] || { echo "main checkout is not on main"; exit 1; }
-[ -z "$(git status --porcelain)" ] || { echo "main checkout is not clean"; exit 1; }
+# Untracked files in the main checkout belong to someone else's work and are left alone.
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "main checkout has uncommitted changes to tracked files"; git status --short --untracked-files=no | head; exit 1; }
 [ -z "$(git -C "$wt" status --porcelain)" ] || { echo "worktree has uncommitted changes"; git -C "$wt" status --short | head; exit 3; }
 
 git -C "$wt" merge -q --no-edit main || { git -C "$wt" merge --abort; echo "CONFLICT with main"; exit 2; }
