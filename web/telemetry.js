@@ -23,6 +23,7 @@ telemetryRoutes.post("/:arxivId", protectGuestWrite("reading", 120), async (c) =
            strftime('%Y-%m-%d %H:%M:%f', 'now'),
            CASE WHEN ?4 > 1 THEN strftime('%Y-%m-%d %H:%M:%f', 'now') END
     FROM decks WHERE arxiv_id = ?2 AND paper_version = ?3 AND state = 'published'
+    AND arxiv_id IN (SELECT arxiv_id FROM published_decks)
     AND ?4 <= json_array_length(content, '$.slides')
     ON CONFLICT (guest_id, arxiv_id) DO UPDATE SET
       furthest_slide = max(reading_progress.furthest_slide, excluded.furthest_slide),

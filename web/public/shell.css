@@ -133,6 +133,7 @@
   --lime-read-ink: light-dark(var(--lime-ink), var(--lime-paper));
 
   --space-hair: 2px;
+  --space-3: 3px;
   --space-xs: 4px;
   --space-6: 6px;
   --space-7: 7px;
@@ -142,6 +143,7 @@
   --space-md: 12px;
   --space-13: 13px;
   --space-14: 14px;
+  --space-15: 15px;
   --space-lg: 16px;
   --space-18: 18px;
   --space-20: 20px;
@@ -149,10 +151,17 @@
   --space-xl: 24px;
   --phone-gutter: var(--space-lg);
   --slide-pad: 38px;
+  --slide-scale: calc(100cqw / var(--reading-width));
+  --slide-small-minimum: var(--size-slide-small-wide-min);
   --slide-header-top: 34px;
   --slide-progress-top: 11px;
   --slide-progress-height: 3px;
   --slide-progress-idle: color-mix(in srgb, var(--ink) 20%, transparent);
+  --slide-comparison-wash: color-mix(in srgb, var(--ink) 4%, transparent);
+  --slide-comparison-dash: color-mix(in srgb, var(--ink) 50%, transparent);
+  --slide-caveat-rule: color-mix(in srgb, var(--ink) 22%, transparent);
+  --slide-rule: 1.5px;
+  --slide-step-number-width: 26px;
   --slide-well: color-mix(in srgb, var(--ink) 2.5%, transparent);
   --slide-figure-width: 409.6px;
   --slide-figure-min: 38px;
@@ -222,9 +231,19 @@
   --size-slide-wordmark: 16px;
   --size-slide-body-phone: 13px;
   --size-slide-small-wide-min: 11px;
+  --size-slide-phone-floor-start: 10.2px;
+  --size-slide-phone-body-end: 14.4px;
+  --size-slide-phone-type-unscaled: 16px;
   --size-slide-heading: 33px;
   --size-slide-claim: 19px;
   --size-slide-body: 15px;
+  --size-slide-comparison: 15.5px;
+  --size-slide-statement: 18px;
+  --size-slide-aside: 17.5px;
+  --size-slide-closing: 17px;
+  --size-slide-step-number: 28px;
+  --size-slide-takeaway: 21.5px;
+  --size-slide-link-icon: 17px;
   --size-slide-small: 12px;
   --size-slide-mono: 12.5px;
   --size-figure-label: 16px;
@@ -244,6 +263,9 @@
   --leading-slide-heading: 1.08;
   --leading-slide-claim: 1.32;
   --leading-slide-body: 1.4;
+  --leading-slide-comparison: 1.42;
+  --leading-slide-statement: 1.3;
+  --leading-slide-step-number: 0.95;
   --leading-slide-small: 1.35;
   --leading-slide-mono: 1;
   --leading-figure-label: 1.15;
