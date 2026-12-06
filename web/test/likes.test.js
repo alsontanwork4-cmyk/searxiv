@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, useLocalApp, visitorUserAgent, visitorWriteHeaders, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -17,8 +17,11 @@ async function guestHeaders() {
 test("a guest can like a published paper once, and only their private state shows it as liked", async () => {
   const guest = await guestHeaders();
   const otherGuest = await guestHeaders();
-  const setLike = (/** @type {string} */ method, /** @type {HeadersInit} */ headers) =>
-    fetch(`${baseUrl}${likesPath}/${arxivId}`, { method, headers });
+  const setLike = (/** @type {string} */ method, /** @type {{ cookie: string }} */ headers) =>
+    fetch(`${baseUrl}${likesPath}/${arxivId}`, {
+      method,
+      headers: visitorWriteHeaders(headers.cookie),
+    });
   const readLikes = (/** @type {HeadersInit} */ headers) =>
     fetch(`${baseUrl}${likesPath}?paper=${arxivId}`, { headers });
 
@@ -82,7 +85,7 @@ test("the Like button changes the count immediately and the saved state follows 
     await page.reload();
     await page.getByRole("button", { name: "Like", exact: true, pressed: false }).waitFor();
     assert.ok(await page.getByText("0 likes", { exact: true }).isVisible());
-  });
+  }, { userAgent: visitorUserAgent });
 });
 
 test("a touch guest can like and unlike by double-tapping a slide", async () => {
@@ -108,7 +111,7 @@ test("a touch guest can like and unlike by double-tapping a slide", async () => 
     await tap();
     await like.and(page.locator(":not([aria-disabled=true])")).waitFor();
     assert.ok(await page.getByText("0 likes", { exact: true }).isVisible());
-  }, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  }, { userAgent: visitorUserAgent, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 });
 
 test("the Library lists the guest's liked papers and removes them when unliked", async () => {
@@ -143,5 +146,5 @@ test("the Library lists the guest's liked papers and removes them when unliked",
     await page.getByRole("link", { name: "Library" }).click();
     assert.ok(await page.getByText("You haven't liked any papers yet.").isVisible());
     assert.equal(await paperLink.count(), 0);
-  });
+  }, { userAgent: visitorUserAgent });
 });

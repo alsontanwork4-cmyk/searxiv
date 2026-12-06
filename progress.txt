@@ -252,3 +252,28 @@ liked papers and links to their published decks. This covers stories 39 and 40.
   touch gestures, and the Library. The existing ingest browser test now waits for
   the published headings after navigation to avoid a timing race in the full suite.
   Run `make lint`, `make typecheck`, and `make test`.
+
+## 27 Write protection
+
+Like and unlike requests require a valid guest cookie and same-origin browser
+headers. The Worker refuses requests with crawler or headless user agents.
+Each guest can send 20 like or unlike requests per minute across all papers.
+Excess requests receive a 429 response with `Retry-After`. When a write fails,
+the card shows the reason and restores the last confirmed count and pressed state.
+This covers stories 53, 98 and 99.
+
+- `web/protection.js` exports `protectGuestWrite(action, limit)` for use after
+  guest identification on mutation routes. Give comments, flags and reports
+  their own action and rate limit. `web/identity.js` records whether the request
+  presented an existing guest cookie. `web/reactions.js` shares a quota across
+  PUT and DELETE. Apply `web/migrations/0027_guest_write_limits.sql` before
+  deploying the Worker. The quota reserves each attempt atomically in D1.
+- `web/public/write-feedback.js` displays the API error or a caller-supplied
+  fallback in an alert. `web/public/likes.js` keeps confirmed state for rollback.
+- `web/test/write-protection.test.js` exercises the gate, quota and rollback
+  over HTTP and Chromium against local D1. The existing likes tests use the
+  same gate with visitor request headers and a desktop browser user agent from
+  `web/test/local-app.js`. There is no protection bypass or credential to configure.
+  Bot detection uses request signals that a client can imitate.
+- `make setup`, `make lint`, `make typecheck`, and `make test` passed. Issue 27
+  is in `done/`.

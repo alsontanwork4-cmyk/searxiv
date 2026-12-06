@@ -1,3 +1,5 @@
+import { submitGuestWrite } from "./write-feedback.js";
+
 /** @typedef {{ arxivId: string, liked: boolean, count: number }} LikeState */
 
 const likesPath = "/api/reactions/likes";
@@ -74,23 +76,20 @@ function enableLikes(controls, initialState) {
     if (pending) return;
     pending = true;
     button.setAttribute("aria-disabled", "true");
-    feedback.textContent = "";
     const liked = !state.liked;
     render({ ...state, liked, count: state.count + (liked ? 1 : -1) });
 
-    try {
-      const response = await globalThis.fetch(`${likesPath}/${encodeURIComponent(state.arxivId)}`, {
-        method: liked ? "PUT" : "DELETE",
-      });
-      if (!response.ok) throw new Error("The like request failed.");
-      state = await response.json();
-    } catch {
-      feedback.textContent = "Could not update your like. Try again.";
-    } finally {
-      render(state);
-      pending = false;
-      button.removeAttribute("aria-disabled");
-    }
+    const confirmed = await submitGuestWrite(
+      `${likesPath}/${encodeURIComponent(state.arxivId)}`,
+      { method: liked ? "PUT" : "DELETE" },
+      feedback,
+      "Could not update your like. Try again.",
+      /** @returns {Promise<LikeState>} */ (response) => response.json(),
+    );
+    state = confirmed ?? state;
+    render(state);
+    pending = false;
+    button.removeAttribute("aria-disabled");
   });
 
   render(state);
