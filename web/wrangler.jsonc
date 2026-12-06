@@ -5,7 +5,12 @@
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
   "version_metadata": { "binding": "APP_VERSION" },
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "r2_buckets": [{ "binding": "PREVIEW_IMAGES", "bucket_name": "searxiv-preview-images" }],
+  "durable_objects": {
+    "bindings": [{ "name": "PREVIEW_RENDERER", "class_name": "PreviewRenderer" }]
+  },
+  "migrations": [{ "tag": "issue-18-preview-renderer", "new_sqlite_classes": ["PreviewRenderer"] }],
   "d1_databases": [
     {
       "binding": "DB",

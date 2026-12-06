@@ -326,7 +326,9 @@ test("For you promotes a topic the guest has read while other guests keep the de
     const personal = `${baseUrl}/api/feed/personal?tab=for-you`;
     assert.equal((await feedPaperIds(await fetch(personal, { headers: guest })))[0], related);
     assert.equal((await feedPaperIds(await fetch(personal, { headers: await guestHeaders() })))[0], newest);
-    assert.equal((await feedPaperIds(await fetch(`${baseUrl}/api/feed`, { headers: guest })))[0], newest);
+    const feed = `${baseUrl}/api/feed`;
+    assert.equal((await feedPaperIds(await fetch(feed)))[0], newest);
+    assert.equal((await feedPaperIds(await fetch(feed, { headers: guest })))[0], related);
 
     await page.getByRole("combobox", { name: "Sort by" }).selectOption("newest");
     await page.getByRole("button", { name: "Apply" }).click();

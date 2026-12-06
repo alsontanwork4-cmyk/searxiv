@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
 import { URL, URLSearchParams } from "node:url";
-import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, useLocalApp, visitorUserAgent, withBrowserPage } from "./local-app.js";
 
 useLocalApp({ seed: seedPapers });
 
@@ -120,7 +120,7 @@ function visiblePapers(page) {
 test("the reader can override the tab order by paper date, recent likes or deck read time", async () => {
   await withBrowserPage(async (page) => {
     // Start from the Topics tab so its default does not mask the explicit sort options.
-    await page.goto(`${baseUrl}/?tab=topics`);
+    await page.goto(`${baseUrl}/?tab=fresh`);
     for (const [label, order, firstPage] of /** @type {const} */ ([
       ["Newest", "newest", ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]],
       ["Most trending", "trending", ["Paper 4", "Paper 6", "Paper 3", "Paper 2", "Paper 5", "Paper 7"]],
@@ -130,7 +130,7 @@ test("the reader can override the tab order by paper date, recent likes or deck 
       await page.getByRole("combobox", { name: "Sort by" }).selectOption({ label });
       await Promise.all([page.waitForURL((url) => url.searchParams.get("sort") === order),
         page.getByRole("button", { name: "Apply" }).click()]);
-      await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "topics");
+      await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "fresh");
       await expect.poll(() => visiblePapers(page), label).toEqual(firstPage);
     }
 
@@ -179,11 +179,16 @@ test("code only shows published papers with a code link and explains an empty re
   }, { viewport: { width: 375, height: 667 } });
 });
 
-test("the Topics tab groups published papers by topic and Fresh leads with the newest paper", async () => {
+test("the Topics tab groups papers from followed topics and Fresh leads with the newest paper", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     await page.getByRole("tab", { name: "Topics" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "topics");
+    for (const topic of ["Learning", "Systems"]) {
+      await page.getByRole("button", { name: `Follow ${topic}`, exact: true }).click();
+      await expect(page.getByRole("button", { name: `Unfollow ${topic}`, exact: true })).toBeVisible();
+    }
+    await page.goto(`${baseUrl}/?tab=topics`);
     await expect(page.getByText("Papers grouped by topic.")).toBeVisible();
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4"]);
     await page.getByRole("status").getByText("Scroll for more papers.", { exact: true }).scrollIntoViewIfNeeded();
@@ -194,7 +199,7 @@ test("the Topics tab groups published papers by topic and Fresh leads with the n
     await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "fresh");
     await expect(page.getByRole("tabpanel", { name: "Fresh" })).toBeVisible();
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]);
-  });
+  }, { userAgent: visitorUserAgent });
 });
 
 test("a shared feed address restores every choice on reload, in a fresh browser and on Back", async () => {

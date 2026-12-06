@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { likeCount, selectPublishedTopics } from "./catalogue.js";
 import { protectGuestWrite } from "./protection.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
@@ -8,7 +9,66 @@ import { protectGuestWrite } from "./protection.js";
 /** @type {Hono<GuestEnv>} */
 export const reactionRoutes = new Hono();
 
-export const likeCount = "(SELECT COUNT(*) FROM likes WHERE arxiv_id = deck.arxiv_id)";
+/** @type {Hono<GuestEnv>} */
+export const hideRoutes = new Hono();
+export const protectHideWrite = protectGuestWrite("hides", 20);
+
+/** @typedef {"followed" | "muted"} TopicState */
+/** @typedef {{ topic: string, state: TopicState | null }} TopicChoice */
+
+/** @param {Database} db @param {string} guestId */
+export async function topicChoices(db, guestId) {
+  const { results } = await db.prepare(`
+    WITH topics AS (
+      ${selectPublishedTopics}
+      UNION SELECT topic FROM topic_preferences WHERE guest_id = ?
+    )
+    SELECT topics.topic, preference.state FROM topics
+    LEFT JOIN topic_preferences AS preference ON preference.topic = topics.topic AND preference.guest_id = ?
+    ORDER BY topics.topic COLLATE NOCASE, topics.topic
+  `).bind(guestId, guestId).all();
+  return /** @type {TopicChoice[]} */ (results);
+}
+
+/** @param {Database} db @param {string} guestId @param {string} topic @param {TopicState | "clear"} state */
+export function setTopicChoice(db, guestId, topic, state) {
+  return state === "clear"
+    ? db.prepare("DELETE FROM topic_preferences WHERE guest_id = ? AND topic = ?").bind(guestId, topic).run()
+    : db.prepare(`
+        INSERT INTO topic_preferences (guest_id, topic, state)
+        SELECT ?, topic, ? FROM (${selectPublishedTopics}) WHERE topic = ?
+        ON CONFLICT (guest_id, topic) DO UPDATE SET state = excluded.state
+      `).bind(guestId, state, topic).run();
+}
+
+/** @param {Database} db @param {string} guestId @param {string} arxivId @param {boolean} hidden */
+export async function setPaperHidden(db, guestId, arxivId, hidden) {
+  if (!hidden) {
+    await db.prepare("DELETE FROM paper_hides WHERE guest_id = ? AND arxiv_id = ?").bind(guestId, arxivId).run();
+    return true;
+  }
+  const result = await db.prepare(`
+    INSERT INTO paper_hides (guest_id, arxiv_id)
+    SELECT ?, arxiv_id FROM published_decks WHERE arxiv_id = ?
+    ON CONFLICT (guest_id, arxiv_id) DO UPDATE SET arxiv_id = excluded.arxiv_id
+    RETURNING arxiv_id
+  `).bind(guestId, arxivId).first();
+  return result !== null;
+}
+
+/** @param {Database} db @param {string} guestId @param {string} arxivId */
+export function hiddenPaper(db, guestId, arxivId) {
+  return db.prepare("SELECT arxiv_id FROM paper_hides WHERE guest_id = ? AND arxiv_id = ?")
+    .bind(guestId, arxivId).first("arxiv_id");
+}
+
+hideRoutes.on(["PUT", "DELETE"], "/:arxivId", protectHideWrite, async (c) => {
+  const arxivId = c.req.param("arxivId");
+  const hidden = c.req.method === "PUT";
+  const saved = await setPaperHidden(c.env.DB, c.get("guest").id, arxivId, hidden);
+  if (!saved) return c.json({ error: "Paper not found." }, 404);
+  return c.json({ arxivId, hidden });
+});
 
 /** @param {Database} db @param {string} guestId @param {string[]} paperIds */
 function selectLikes(db, guestId, paperIds) {
