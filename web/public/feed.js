@@ -1,4 +1,5 @@
 import { initializeCarousels } from "./carousel.js";
+import { setFeedPageLoader } from "./shortcuts.js";
 
 /** @typedef {{ items: { html: string }[], nextCursor: string | null }} FeedPage */
 
@@ -44,12 +45,20 @@ function initializeTabs(tablist) {
 function observeFeed(footer, cards, status, retry) {
   const endpoint = footer.dataset.feedEndpoint ?? "/api/feed";
   let cursor = footer.dataset.feedCursor;
+  /** @type {Promise<void> | undefined} */
+  let loading;
   const observer = new globalThis.IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) void loadMore();
+    if (entry.isIntersecting) void requestMore();
   }, { rootMargin: "0px 0px 240px 0px" });
 
-  async function loadMore() {
+  function requestMore() {
     if (!cursor) return;
+    loading ??= loadMore(cursor).finally(() => { loading = undefined; });
+    return loading;
+  }
+
+  /** @param {string} pageCursor */
+  async function loadMore(pageCursor) {
     observer.unobserve(footer);
     status.textContent = "Loading more papers…";
     if (document.activeElement === retry) status.focus({ preventScroll: true });
@@ -57,7 +66,7 @@ function observeFeed(footer, cards, status, retry) {
 
     try {
       const query = new globalThis.URLSearchParams(globalThis.location.search);
-      query.set("cursor", cursor);
+      query.set("cursor", pageCursor);
       const response = await globalThis.fetch(`${endpoint}?${query}`, {
         credentials: endpoint === "/api/feed/personal" ? "same-origin" : "omit",
       });
@@ -80,15 +89,16 @@ function observeFeed(footer, cards, status, retry) {
     if (cursor) observer.observe(footer);
   }
 
-  retry.addEventListener("click", loadMore);
+  retry.addEventListener("click", requestMore);
   observer.observe(footer);
+  return requestMore;
 }
 
 const footer = document.getElementById("feed-end");
 const cards = document.querySelector("[data-feed-cards]");
 const status = footer?.querySelector("p");
 const retry = footer?.querySelector("button");
-if (footer?.dataset.feedCursor && cards && status && retry) observeFeed(footer, cards, status, retry);
+if (footer?.dataset.feedCursor && cards && status && retry) setFeedPageLoader(observeFeed(footer, cards, status, retry));
 
 const tablist = document.querySelector(".feed-tabs");
 if (tablist) initializeTabs(tablist);

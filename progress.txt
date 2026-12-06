@@ -575,3 +575,22 @@ request until the count or loading message appears, then let the local Worker re
 - Issue 21 is already in `done/`. Verify with `make lint`, `make typecheck`,
   and two runs of `make test` using main's Makefile. The orchestrator stages
   and commits the merge.
+
+## 23 Keyboard shortcuts (stories 67, 68)
+
+- `web/public/shortcuts.js`, `web/shortcuts.js`, `web/reader-shell.js`, and
+  `web/settings.js` share the shortcut dialog and keyboard handling. The reader
+  ignores shortcuts in form fields and open dialogs. `?` opens the list, and
+  Escape returns focus to the reader.
+- `web/public/feed.js` shares the paging request with keyboard navigation. The
+  focused card takes priority while it is on screen, and scrolling can select a
+  different card. `web/feed.js` and `web/flow.js` use the same ranked selection
+  for both Flow neighbors. `web/public/flow.js` keeps the existing touch action.
+- `web/public/carousel.js`, `web/deck.js`, and `web/public/offline-worker.js`
+  reuse the existing slide, Like, figure and PDF controls, including the cached
+  carousel. `S` opens the guest sign-in prompt. Live sign-in and Reading List
+  persistence belong to issues 31 and 32.
+- `web/test/keyboard-shortcuts.test.js` uses HTTP and Chromium against a local
+  Worker and D1 database. Run `node --test web/test/keyboard-shortcuts.test.js`
+  for the focused checks, or `make lint`, `make typecheck`, and `make test` for
+  the full checks.

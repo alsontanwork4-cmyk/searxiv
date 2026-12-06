@@ -57,6 +57,7 @@ function settingsPage(c, feedback, status = 200) {
     <h1>Settings</h1>
     ${themeForm(c)}
     ${guestSettingsForm(c, feedback)}
+    <p><button type="button" data-show-shortcuts aria-haspopup="dialog" hidden>Keyboard shortcuts</button></p>
     <footer class="settings-footer">
       <nav aria-label="Legal">
         <a href="/privacy">Privacy</a>

@@ -4,9 +4,6 @@ import { observeOfflineDecks } from "./offline.js";
 import { trackReading } from "./reading-progress.js";
 import { initializeShare } from "./share.js";
 
-/** @type {WeakMap<Element, (offset: number) => void>} */
-const moveDeck = new WeakMap();
-
 /** @param {Element | null} target */
 function canScrollSideways(target) {
   const region = target?.closest("[data-slide-scroll]");
@@ -61,7 +58,6 @@ function initializeDeck(deck) {
 
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
-  moveDeck.set(deck, move);
 
   for (const slide of slides) {
     /** @type {{id: number, x: number, y: number} | undefined} */
@@ -115,18 +111,3 @@ export function initializeCarousels(root) {
 }
 
 initializeCarousels(document);
-
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const focus = document.activeElement;
-  if (focus?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
-  if (canScrollSideways(focus)) return;
-  const deck = focus?.closest("[data-carousel]") ??
-    (focus === document.body ? document : focus?.closest(".flow-screen"))?.querySelector("[data-carousel]");
-  const move = deck && moveDeck.get(deck);
-  if (!move) return;
-
-  event.preventDefault();
-  move(event.key === "ArrowLeft" ? -1 : 1);
-});

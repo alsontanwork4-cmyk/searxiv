@@ -27,8 +27,17 @@ flowRoutes.get("/flow", async (c) => {
   if (selection.tab === "for-you") query.delete("tab");
   const feedHref = query.size ? `/?${query}` : "/";
   if (cursor) query.set("cursor", cursor);
-  if (paper?.nextArxivId) query.set("id", paper.nextArxivId);
-  const nextHref = paper?.nextArxivId ? `/flow?${query}` : null;
+
+  /** @param {string | null | undefined} id */
+  function flowHref(id) {
+    if (!id) return null;
+    const destination = new globalThis.URLSearchParams(query);
+    destination.set("id", id);
+    return `/flow?${destination}`;
+  }
+
+  const previousHref = flowHref(paper?.previousArxivId);
+  const nextHref = flowHref(paper?.nextArxivId);
 
   const deck = paper ? /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content)) : null;
   return page(c, "Flow", html`
@@ -36,6 +45,7 @@ flowRoutes.get("/flow", async (c) => {
       <header class="flow-controls">
         <a href="${feedHref}">Back to the feed</a>
         <h1>Flow</h1>
+        ${previousHref ? html`<a href="${previousHref}" data-previous-paper>Previous paper</a>` : ""}
         ${nextHref ? html`<a href="${nextHref}" data-next-paper>Next paper</a>` : ""}
       </header>
       ${paper && deck ? renderDeck(paper, deck, {

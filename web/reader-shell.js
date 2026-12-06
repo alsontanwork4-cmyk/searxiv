@@ -1,5 +1,6 @@
 import { getCookie, setCookie } from "hono/cookie";
 import { html } from "hono/html";
+import { shortcutDialogs } from "./shortcuts.js";
 
 /** @typedef {import("hono").Context} ReaderContext */
 
@@ -50,6 +51,7 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
         <link rel="apple-touch-icon" href="/icons/searxiv-192.png">
         <link rel="stylesheet" href="/shell.css">
         <script type="module" src="/offline.js"></script>
+        <script type="module" src="/shortcuts.js"></script>
         ${head}
       </head>
       <body class="${fullScreen ? "reader-full-screen" : ""}">
@@ -75,6 +77,7 @@ export function page(c, title, content, { status = 200, head, publicContent = fa
             <p>Short slide decks explaining AI papers from arXiv.</p>
           </aside>
         `}
+        ${shortcutDialogs}
       </body>
     </html>`, status);
 }
