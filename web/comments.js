@@ -285,7 +285,9 @@ export function renderComments(discussion, arxivId, displayName) {
   const list = renderCommentList(discussion, arxivId);
   return html`
     <div id="comments">
-      <button type="button" data-show-sheet="comments-sheet" aria-haspopup="dialog">Comments</button>
+      <button type="button" data-comment-summary data-show-sheet="comments-sheet" aria-haspopup="dialog">
+        View all ${count} ${count === 1 ? "comment" : "comments"}
+      </button>
       ${readerSheet("comments-sheet", `Comments (${count})`, html`
         <div data-comment-thread>${list}</div>
         <div class="comment-composer">
