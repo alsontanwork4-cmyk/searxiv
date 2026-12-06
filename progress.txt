@@ -228,3 +228,27 @@ and wide slide content and open figure dialogs can handle their own input.
   adds a Chromium regression for opening a figure on a later card, closing it
   with Escape, and restoring focus without advancing either card.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 15 is already in `done/`.
+
+## 26 Likes
+
+Guests can like or unlike published papers using the Like button or by double-tapping
+a slide on the Feed or paper page. The count updates immediately and the app restores
+the previous count and pressed state if the write fails. Library shows the guest's
+liked papers and links to their published decks. This covers stories 39 and 40.
+
+- `web/migrations/0026_likes.sql` keys likes by guest and arXiv id. Apply it before
+  deploying the Worker. `web/reactions.js` handles idempotent PUT and DELETE at
+  `/api/reactions/likes/:arxivId` and private reads at `/api/reactions/likes?paper=...`.
+  Repeat the `paper` parameter to request state for a batch of cards.
+- `web/catalogue.js` and `web/deck.js` include the total count in the public deck
+  markup. `web/public/likes.js` fetches the guest's pressed state and current counts
+  separately. The carousel initializer enables likes on the first page and on cards
+  appended by the Feed. `web/public/carousel.css` gives the Like button a touch target.
+- `web/library.js` serves `/library` and `/api/library/liked` using the same private
+  list. The Library page moves from `web/reader-shell.js` to the Library module,
+  with the routes registered in `web/app.js`.
+- `web/test/likes.test.js` exercises the local Worker and D1 through HTTP and Chromium.
+  It covers concurrent retries, guest isolation, the immediate count, reloads,
+  touch gestures, and the Library. The existing ingest browser test now waits for
+  the published headings after navigation to avoid a timing race in the full suite.
+  Run `make lint`, `make typecheck`, and `make test`.

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { html } from "hono/html";
 import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
 import { page } from "./reader-shell.js";
+import { likeCount } from "./reactions.js";
 
 /** @typedef {import("./deck.js").StoredDeck} StoredDeck */
 /** @typedef {StoredDeck & { primaryTopic: string | null, abstract: string | null }} PublishedCard */
@@ -15,6 +16,7 @@ export const selectDeck = `
          json_extract(deck.content, '$.slides[0].originalTitle') AS title,
          json_extract(deck.content, '$.slides[0].date') AS paperDate,
          deck.content,
+         ${likeCount} AS likeCount,
          metadata.primary_topic AS primaryTopic,
          metadata.abstract
   FROM published_decks AS deck

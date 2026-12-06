@@ -1,0 +1,127 @@
+/** @typedef {{ arxivId: string, liked: boolean, count: number }} LikeState */
+
+const likesPath = "/api/reactions/likes";
+const tapDelay = 350;
+
+/** @param {PointerEvent} first @param {PointerEvent} second */
+function tapsAreClose(first, second) {
+  return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY) <= 20;
+}
+
+/** @param {HTMLElement} deck @param {() => void} toggle */
+function listenForDoubleTap(deck, toggle) {
+  /** @type {{ event: PointerEvent, slide: Element } | undefined} */
+  let press;
+  /** @type {typeof press} */
+  let lastTap;
+
+  function reset() {
+    press = undefined;
+    lastTap = undefined;
+  }
+
+  deck.addEventListener("pointerdown", (event) => {
+    const target = /** @type {Element | null} */ (event.target);
+    const slide = target?.closest("[data-slide]");
+    if (!slide || !event.isPrimary || event.button !== 0 ||
+        target?.closest("a, button, input, label, select, textarea, summary, dialog, [contenteditable]")) {
+      reset();
+      return;
+    }
+    press = { event, slide };
+  });
+
+  deck.addEventListener("pointermove", (event) => {
+    if (press?.event.pointerId === event.pointerId && !tapsAreClose(press.event, event)) reset();
+  });
+  deck.addEventListener("pointercancel", reset);
+  deck.addEventListener("pointerup", (event) => {
+    if (press?.event.pointerId !== event.pointerId) return;
+    const { slide, event: start } = press;
+    press = undefined;
+    if (event.timeStamp - start.timeStamp > tapDelay || !tapsAreClose(start, event)) {
+      reset();
+      return;
+    }
+
+    if (lastTap?.slide === slide && lastTap.event.pointerType === event.pointerType &&
+        event.timeStamp - lastTap.event.timeStamp <= tapDelay && tapsAreClose(lastTap.event, event)) {
+      lastTap = undefined;
+      toggle();
+    } else {
+      lastTap = { event, slide };
+    }
+  });
+}
+
+/** @param {Element} controls @param {LikeState} initialState */
+function enableLikes(controls, initialState) {
+  const button = controls.querySelector("button");
+  const count = controls.querySelector("[data-like-count]");
+  const feedback = controls.querySelector("[role=alert]");
+  if (!button || !count || !feedback) return;
+
+  let state = initialState;
+  let pending = false;
+
+  const render = (/** @type {LikeState} */ next) => {
+    button.setAttribute("aria-pressed", String(next.liked));
+    const label = `${next.count} ${next.count === 1 ? "like" : "likes"}`;
+    if (count.textContent !== label) count.textContent = label;
+  };
+
+  button.addEventListener("click", async () => {
+    if (pending) return;
+    pending = true;
+    button.setAttribute("aria-disabled", "true");
+    feedback.textContent = "";
+    const liked = !state.liked;
+    render({ ...state, liked, count: state.count + (liked ? 1 : -1) });
+
+    try {
+      const response = await globalThis.fetch(`${likesPath}/${encodeURIComponent(state.arxivId)}`, {
+        method: liked ? "PUT" : "DELETE",
+      });
+      if (!response.ok) throw new Error("The like request failed.");
+      state = await response.json();
+    } catch {
+      feedback.textContent = "Could not update your like. Try again.";
+    } finally {
+      render(state);
+      pending = false;
+      button.removeAttribute("aria-disabled");
+    }
+  });
+
+  render(state);
+  button.disabled = false;
+  const deck = /** @type {HTMLElement | null} */ (controls.closest("[data-carousel]"));
+  if (deck) listenForDoubleTap(deck, () => button.click());
+}
+
+/** @param {ParentNode} root */
+export async function initializeLikes(root) {
+  const controls = [...root.querySelectorAll("[data-paper-likes]")];
+  if (!controls.length) return;
+  const query = new globalThis.URLSearchParams();
+  for (const control of controls) query.append("paper", control.getAttribute("data-paper-likes") ?? "");
+
+  /** @type {LikeState[]} */
+  let items = [];
+  try {
+    const response = await globalThis.fetch(`${likesPath}?${query}`);
+    if (!response.ok) throw new Error("Could not load likes.");
+    ({ items } = await response.json());
+  } catch {
+    // Leave the controls disabled when the guest's state is unknown.
+  }
+
+  for (const control of controls) {
+    const state = items.find(({ arxivId }) => arxivId === control.getAttribute("data-paper-likes"));
+    if (state) enableLikes(control, state);
+    else {
+      const feedback = control.querySelector("[role=alert]");
+      if (feedback) feedback.textContent = "Could not load likes.";
+    }
+  }
+}
