@@ -257,6 +257,7 @@ const accountOwnership = {
   "paper_likes.guest_id": "CASCADE",
   "reading_list_saves.guest_id": "CASCADE",
   "reading_progress.guest_id": "CASCADE",
+  "slide_flags.guest_id": "CASCADE",
   "topic_preferences.guest_id": "CASCADE",
 };
 

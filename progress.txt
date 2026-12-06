@@ -1294,6 +1294,41 @@ when it is available through the Worker assets binding.
   `make lint`, `make typecheck`, and `make test` for the merge gate.
   Issue 38 is already in `done/`. The orchestrator stages and commits.
 
+## 40 Flags (stories 50, 85, 86)
+
+- `web/flags.js` accepts one flag per visitor, deck version and slide through
+  shared guest write protection. The flag sheet uses the active slide in the
+  Feed, on paper pages and in Flow. Its assets live in `web/public/` and
+  use the shared sheet and write feedback.
+- Apply `web/migrations/0040_flags.sql` before deploying. `slide_flags` is
+  in the account deletion inventory and duplicate flags reconcile during
+  guest sign-in. `FLAG_REVIEW_THRESHOLD` defaults to three distinct visitors.
+  The queue transition and the flag insert share a D1 transaction. Approval
+  closes the review and marks its flags reviewed in that same approval batch.
+- The flagged version stays in `published_decks`. When issue 39 is merged,
+  reconcile its queue and approval changes with `web/review.js` and point
+  `returnToReview` in `web/flags.js` at the shared transition. Keep the
+  distinct reporter check and the approval cutoff for previously reviewed flags.
+- `web/test/flags.test.js` covers the reader and reviewer flows, distinct
+  visitors, configuration, duplicates, write protection and deletion over
+  HTTP and headless Chromium. Run `node --test web/test/flags.test.js` or
+  the full `make test` gate. Issue 40 moved to `done/`.
+
+## 40 Flags merge with the designed Feed
+
+- `web/catalogue.js` leaves Feed card rendering in `web/feed-card.js`.
+  `web/card-options.js` adds the flag row before the existing Feed actions
+  in the More options sheet so Mute remains the last keyboard stop.
+  `web/deck.js` keeps the designed footer and renders the flag sheet inside
+  each public carousel so it can read the active slide. Paper pages and Flow
+  keep their flag icon beside Share.
+- `web/test/flags.test.js` waits for the Feed's visible `2/8` counter before
+  opening the flag sheet. It still checks the reported slide, submission,
+  and focus restoration. The browser test failed at the missing flag row
+  before it was added. `make lint`, `make typecheck`, and `make test` passed
+  after restoring the sheet's keyboard order, with 47 Python and 214 Node tests.
+- Issue 40 is already in `done/`. The orchestrator stages the resolved files
+  and commits the merge.
 ## 32 Save and library merge with review queue and approval (stories 55, 57, 61)
 
 - `web/account.js` keeps the verified Google email refresh and completes the
@@ -1349,6 +1384,21 @@ when it is available through the Worker assets binding.
   The suite covered 47 Python tests and 207 Node tests. Issue 39 moved to
   `done/`. The orchestrator stages and commits.
 
+## 40 Flags merge with review actions and designed text slides
+
+- `web/flags.js`, `web/review.js` and `web/migrations/0040_flags.sql` use
+  `returned_to_review_at` through the shared review transition. The flag
+  insert and the distinct visitor threshold check run in one D1 batch.
+  The returned deck stays in `published_decks`.
+- `web/review-actions.js` lets approval mark flags reviewed in the same
+  batch as the queue change and audit record. The review screen keeps
+  reader flags and slide links alongside the review history and decisions.
+- `web/deck.js` keeps the designed slide frames and Save footer, followed
+  by the flag sheet. The flags browser test waits for the counter inside
+  the second slide frame because the carousel footer displays it too.
+- `make lint` and `make typecheck` passed. Both `make test` runs passed
+  with 47 Python tests and 230 Node tests each. Issue 40 is already in
+  `done/`. The orchestrator stages the resolved files and commits.
 ## 35 Slide and deck download merge with main (stories 59 and 60)
 
 - `web/deck.js` keeps the designed slide frames and post footer and adds

@@ -9,8 +9,9 @@ import { html } from "hono/html";
 /**
  * @param {Database} db @param {Statement} change @param {ReviewDeckKey} deck
  * @param {string} reviewerId @param {string} action @param {string | null} note
+ * @param {...Statement} afterRecord
  */
-export async function recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, action, note) {
+export async function recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, action, note, ...afterRecord) {
   const [, recorded] = await db.batch([
     change,
     db.prepare(`
@@ -18,6 +19,7 @@ export async function recordDeckAction(db, change, { arxivId, paperVersion }, re
       SELECT ?, ?, ?, ?, ? WHERE changes() = 1
       RETURNING action_type AS action, reviewer_id AS reviewerId, acted_at AS actedAt, note
     `).bind(arxivId, paperVersion, reviewerId, action, note),
+    ...afterRecord,
   ]);
   return /** @type {ReviewAction | undefined} */ (recorded.results[0]);
 }
