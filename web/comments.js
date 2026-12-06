@@ -1,0 +1,260 @@
+import { Hono } from "hono";
+import { html } from "hono/html";
+import { protectGuestWrite } from "./protection.js";
+
+/** @typedef {import("./identity.js").GuestEnv} GuestEnv */
+/** @typedef {GuestEnv["Bindings"]["DB"]} Database */
+/**
+ * @typedef {{ id: string, body: string, displayName: string | null, slideIndex: number | null,
+ *   parentId: string | null, deleted: boolean, mine: boolean, likes: number, likedByMe: boolean }} Comment
+ * @typedef {{ likes: number, likedByMe: number }} CommentLikeRow
+ * @typedef {Omit<Comment, "id" | "deleted" | "mine" | "likedByMe">
+ *   & { id: string | null, deleted: number, mine: number, likedByMe: number, slideCount: number }} CommentRow
+ * @typedef {{ comments: Comment[], slideCount: number }} Discussion
+ */
+
+export const commentCount = "(SELECT COUNT(*) FROM comments WHERE arxiv_id = deck.arxiv_id AND deleted_at IS NULL)";
+const commentLikeCount = "(SELECT COUNT(*) FROM comment_likes WHERE comment_id = comment.id)";
+const commentLikedByGuest = "EXISTS (SELECT 1 FROM comment_likes WHERE comment_id = comment.id AND guest_id = ?)";
+const liveComment = `
+  FROM comments AS comment JOIN published_decks AS deck ON deck.arxiv_id = comment.arxiv_id
+  WHERE comment.id = ? AND comment.deleted_at IS NULL
+`;
+
+/** @type {Hono<GuestEnv>} */
+export const commentsRoutes = new Hono();
+
+/** @param {Database} db @param {string} arxivId @param {string} guestId */
+export async function readDiscussion(db, arxivId, guestId) {
+  /** @type {import("@cloudflare/workers-types").D1Result<CommentRow>} */
+  const { results } = await db.prepare(`
+    SELECT json_array_length(deck.content, '$.slides') AS slideCount,
+           comment.id, comment.body, comment.slide_index AS slideIndex,
+           comment.parent_id AS parentId, guest.display_name AS displayName,
+           comment.deleted_at IS NOT NULL AS deleted,
+           comment.deleted_at IS NULL AND comment.guest_id = ? AS mine,
+           CASE WHEN comment.deleted_at IS NULL THEN ${commentLikeCount} ELSE 0 END AS likes,
+           comment.deleted_at IS NULL AND ${commentLikedByGuest} AS likedByMe
+    FROM published_decks AS deck
+    LEFT JOIN comments AS comment ON comment.arxiv_id = deck.arxiv_id
+      AND (comment.deleted_at IS NULL OR EXISTS (
+        SELECT 1 FROM comments AS reply WHERE reply.parent_id = comment.id AND reply.deleted_at IS NULL
+      ))
+    LEFT JOIN guests AS guest ON guest.id = comment.guest_id AND comment.deleted_at IS NULL
+    WHERE deck.arxiv_id = ?
+    ORDER BY comment.created_at, comment.id
+  `).bind(guestId, guestId, arxivId).all();
+  const [first] = results;
+  if (!first) return null;
+  const comments = results.flatMap(({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe }) =>
+    id === null ? [] : [{
+      id, body, displayName, slideIndex, parentId, deleted: deleted === 1, mine: mine === 1,
+      likes, likedByMe: likedByMe === 1,
+    }],
+  );
+  return { comments, slideCount: first.slideCount };
+}
+
+commentsRoutes.get("/api/papers/:arxivId/comments", async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  const discussion = await readDiscussion(c.env.DB, c.req.param("arxivId"), c.get("guest").id);
+  if (!discussion) return c.json({ error: "Paper not found." }, 404);
+  return c.json({ comments: discussion.comments });
+});
+
+const commentMaxLength = 1_000;
+
+/** @param {import("hono").Context<GuestEnv>} c @param {string} arxivId @param {object} result @param {200 | 201} status */
+async function commentWriteResponse(c, arxivId, result, status) {
+  if (c.req.header("Accept") !== "text/html") return c.json(result, status);
+  const discussion = await readDiscussion(c.env.DB, arxivId, c.get("guest").id);
+  const thread = discussion ? renderCommentList(discussion, arxivId) : html`<p>Comments unavailable.</p>`;
+  return c.html(thread, status);
+}
+
+commentsRoutes.post("/api/papers/:arxivId/comments", protectGuestWrite("comment-posts", 5), async (c) => {
+  const input = await c.req.json().catch(() => null);
+  const body = typeof input?.body === "string" ? input.body.trim() : "";
+  if (!body || body.length > commentMaxLength) {
+    return c.json({ error: `Enter a comment between 1 and ${commentMaxLength} characters.` }, 400);
+  }
+
+  const slideIndex = input?.slideIndex ?? null;
+  if (slideIndex !== null && (!Number.isSafeInteger(slideIndex) || slideIndex < 1)) {
+    return c.json({ error: "Choose a slide in this deck." }, 400);
+  }
+
+  const parentId = input?.parentId ?? null;
+  if (parentId !== null && (typeof parentId !== "string" || !parentId)) {
+    return c.json({ error: "Choose a top-level comment to reply to." }, 400);
+  }
+
+  const arxivId = c.req.param("arxivId");
+  const guest = c.get("guest");
+  const id = globalThis.crypto.randomUUID();
+  const created = await c.env.DB.prepare(`
+    INSERT INTO comments (id, arxiv_id, guest_id, body, slide_index, parent_id)
+    SELECT ?, deck.arxiv_id, ?, ?, ?, ? FROM published_decks AS deck
+    WHERE deck.arxiv_id = ? AND COALESCE(?, 1) <= json_array_length(deck.content, '$.slides')
+      AND (? IS NULL OR EXISTS (
+        SELECT 1 FROM comments AS parent
+        WHERE parent.id = ? AND parent.arxiv_id = deck.arxiv_id AND parent.parent_id IS NULL
+          AND parent.deleted_at IS NULL
+      ))
+    RETURNING id
+  `).bind(id, guest.id, body, slideIndex, parentId, arxivId, slideIndex, parentId, parentId).first();
+  if (!created) {
+    const slideCount = await c.env.DB.prepare(`
+      SELECT json_array_length(content, '$.slides') AS slideCount
+      FROM published_decks WHERE arxiv_id = ?
+    `).bind(arxivId).first("slideCount");
+    if (slideCount === null) return c.json({ error: "Paper not found." }, 404);
+    return c.json({
+      error: (slideIndex ?? 1) > Number(slideCount)
+        ? "Choose a slide in this deck." : "Choose a top-level comment to reply to.",
+    }, 400);
+  }
+  const comment = {
+    id, body, displayName: guest.displayName, slideIndex, parentId,
+    deleted: false, mine: true, likes: 0, likedByMe: false,
+  };
+  return commentWriteResponse(c, arxivId, comment, 201);
+});
+
+commentsRoutes.delete("/api/comments/:id", protectGuestWrite("comment-deletions", 20), async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param("id");
+  const deleted = await db.prepare(`
+    UPDATE comments SET deleted_at = current_timestamp, body = '', slide_index = NULL
+    WHERE id = ? AND guest_id = ? AND deleted_at IS NULL
+      AND arxiv_id IN (SELECT arxiv_id FROM published_decks)
+    RETURNING arxiv_id AS arxivId
+  `).bind(id, c.get("guest").id).first("arxivId");
+  if (typeof deleted === "string") return commentWriteResponse(c, deleted, { deleted: true }, 200);
+
+  const visible = await db.prepare(`SELECT 1 ${liveComment}`).bind(id).first();
+  return visible ? c.json({ error: "You can only delete your own comments." }, 403)
+    : c.json({ error: "Comment not found." }, 404);
+});
+
+commentsRoutes.on(["PUT", "DELETE"], "/api/comments/:id/like", protectGuestWrite("comment-likes", 20), async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param("id");
+  const guestId = c.get("guest").id;
+  const mutation = c.req.method === "PUT" ? db.prepare(`
+    INSERT INTO comment_likes (guest_id, comment_id)
+    SELECT ?, comment.id ${liveComment}
+    ON CONFLICT (comment_id, guest_id) DO NOTHING
+  `) : db.prepare(`
+    DELETE FROM comment_likes WHERE guest_id = ? AND comment_id IN (SELECT comment.id ${liveComment})
+  `);
+  const state = db.prepare(`
+    SELECT ${commentLikeCount} AS likes, ${commentLikedByGuest} AS likedByMe ${liveComment}
+  `);
+  const [, result] = await db.batch([mutation.bind(guestId, id), state.bind(guestId, id)]);
+  const [row] = /** @type {CommentLikeRow[]} */ (result.results);
+  if (!row) return c.json({ error: "Comment not found." }, 404);
+  return c.json({ likes: row.likes, likedByMe: row.likedByMe === 1 });
+});
+
+/** @param {string} arxivId @param {number} slideCount @param {string} [parentId] */
+function commentForm(arxivId, slideCount, parentId) {
+  return html`
+    <form action="/api/papers/${encodeURIComponent(arxivId)}/comments" method="post">
+      ${parentId ? html`<input type="hidden" name="parentId" value="${parentId}">` : ""}
+      <p>
+        <label>${parentId ? "Reply" : "Comment"}
+          <textarea name="body" required maxlength="${commentMaxLength}"></textarea>
+        </label>
+      </p>
+      <p>
+        <label>Attach to slide
+          <select name="slideIndex">
+            <option value="">Whole paper</option>
+            ${Array.from({ length: slideCount }, (_, i) => html`<option value="${i + 1}">Slide ${i + 1}</option>`)}
+          </select>
+        </label>
+      </p>
+      <button type="submit" disabled>${parentId ? "Post reply" : "Post comment"}</button>
+      <p role="alert"></p>
+    </form>
+  `;
+}
+
+/** @param {Comment} comment @param {string} arxivId @param {number} slideCount */
+function renderComment({ id, body, displayName, slideIndex, parentId, deleted, mine, likes, likedByMe }, arxivId, slideCount) {
+  if (deleted) return html`<p>Comment deleted</p>`;
+  return html`
+    <p>${displayName}</p>
+    ${slideIndex ? html`<p>${slideIndex <= slideCount
+      ? html`<a href="/p/${encodeURIComponent(arxivId)}/${slideIndex}">Slide ${slideIndex}</a>`
+      : `Slide ${slideIndex} (unavailable)`}</p>` : ""}
+    <p class="comment-body">${body}</p>
+    <form action="/api/comments/${id}/like" method="post" data-comment-like>
+      <button type="submit" disabled aria-pressed="${String(likedByMe)}">Like comment</button>
+      <span data-comment-likes aria-live="polite">${likes} ${likes === 1 ? "like" : "likes"}</span>
+      <p role="alert"></p>
+    </form>
+    ${parentId === null ? html`
+      <details>
+        <summary>Reply</summary>
+        ${commentForm(arxivId, slideCount, id)}
+      </details>
+    ` : ""}
+    ${mine ? html`
+      <form action="/api/comments/${id}" method="post" data-method="DELETE">
+        <button type="submit" disabled>Delete</button>
+        <p role="alert"></p>
+      </form>
+    ` : ""}
+  `;
+}
+
+/** @param {Discussion} discussion @param {string} arxivId */
+function renderCommentList({ comments, slideCount }, arxivId) {
+  if (!comments.length) return html`<p>No comments yet.</p>`;
+
+  /** @type {Map<string, Comment[]>} */
+  const replies = new Map();
+  for (const comment of comments) {
+    if (comment.parentId === null) continue;
+    const group = replies.get(comment.parentId) ?? [];
+    group.push(comment);
+    replies.set(comment.parentId, group);
+  }
+
+  return html`
+    <ul aria-label="Comment thread">
+      ${comments.filter((comment) => comment.parentId === null).map((comment) => {
+        const children = replies.get(comment.id);
+        return html`
+          <li>
+            ${renderComment(comment, arxivId, slideCount)}
+            ${children ? html`
+              <ul aria-label="Replies">
+                ${children.map((reply) => html`<li>${renderComment(reply, arxivId, slideCount)}</li>`)}
+              </ul>
+            ` : ""}
+          </li>
+        `;
+      })}
+    </ul>
+  `;
+}
+
+export const commentAssets = html`
+  <link rel="stylesheet" href="/comments.css">
+  <script type="module" src="/comments.js"></script>
+`;
+
+/** @param {Discussion} discussion @param {string} arxivId @param {string} displayName */
+export function renderComments(discussion, arxivId, displayName) {
+  return html`
+    <section id="comments" aria-labelledby="comments-heading" tabindex="-1">
+      <h2 id="comments-heading">Comments</h2>
+      <p>Posting as ${displayName}</p>
+      ${commentForm(arxivId, discussion.slideCount)}
+      <div data-comment-thread>${renderCommentList(discussion, arxivId)}</div>
+    </section>
+  `;
+}

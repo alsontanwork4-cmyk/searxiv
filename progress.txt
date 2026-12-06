@@ -519,3 +519,23 @@ request until the count or loading message appears, then let the local Worker re
   protected writes, direct slide links, and offline reading without replay.
 - Issue 28 is already in `done/`. Verify with `make lint`, `make typecheck`,
   and two runs of `make test`. The orchestrator stages and commits the merge.
+
+## 30 Comments
+
+- Guests can read a published paper's discussion and post under their current
+  display name. Feed cards link to the discussion and count live comments and
+  replies. Posts and replies can link to a slide by its one-based number.
+- Comments use plain text with a 1,000-character limit. Replies are one level
+  deep. Author deletion clears the text and leaves a placeholder while a live
+  reply remains. Each guest can like or unlike each comment.
+- `web/comments.js` serves the discussion and its API. `web/catalogue.js` and
+  `web/app.js` connect it to the paper and Feed. `web/public/comments.js` and
+  `web/public/comments.css` provide the browser controls and preserve text
+  wrapping and line breaks.
+- Apply `web/migrations/0030_comments.sql` before deploying the Worker. Posting
+  shares the existing automated-client and guest-cookie checks with a quota
+  of five attempts per guest per minute. Likes and deletion have their own
+  protected quotas. Public Feed paging retains its existing cache lifetime.
+- Verify with `make lint`, `make typecheck`, and `make test`.
+  `web/test/comments.test.js` uses HTTP and Chromium against the running Worker
+  and a temporary D1 database. Issue 30 is in `done/`.
