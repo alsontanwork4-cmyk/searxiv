@@ -1,0 +1,92 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 3 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 <<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 6 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 792
+>>
+stream
+BT /F1 10 Tf 25 755 Td 16 TL
+(Compute bias-corrected first moment estimate.) Tj T*
+(The algorithm updates exponential moving averages of the gradient \(mt\) and the squared gradient) Tj T*
+(initialized as \(vectors of\) 0's, leading to moment estimates that are biased towards zero, especially) Tj T*
+(\(right\) Training cost over 45 epochs. CIFAR-10 with c64-c64-c128-1000 architecture.) Tj T*
+(Figure 4: Effect of bias-correction terms \(red line\) versus no bias correction terms \(green line\)) Tj T*
+(after 10 epochs \(left\) and 100 epochs \(right\) on the loss \(y-axes\) when learning a Variational Auto-) Tj T*
+(= 0.001,) Tj T*
+(50% dropout noise can be applied to the BoW features during) Tj T*
+(1000 hidden units each and ReLU activation are used for this experiment with) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+6 0 obj
+<<
+/Length 863
+>>
+stream
+BT /F1 10 Tf 25 755 Td 16 TL
+(Compute bias-corrected first moment estimate.) Tj T*
+(The algorithm updates exponential moving averages of the gradient \(mt\) and the squared gradient) Tj T*
+(initialized as \(vectors of\) 0's, leading to moment estimates that are biased towards zero, especially) Tj T*
+(\(right\) Training cost over 45 epochs. CIFAR-10 with c64-c64-c128-1000 architecture.) Tj T*
+(Figure 4: Effect of bias-correction terms \(red line\) versus no bias correction terms \(green line\)) Tj T*
+(after 10 epochs \(left\) and 100 epochs \(right\) on the loss \(y-axes\) when learning a Variational Auto-) Tj T*
+(= 0.001,) Tj T*
+(50% dropout noise can be applied to the BoW features during) Tj T*
+(1000 hidden units each and ReLU activation are used for this experiment with) Tj T*
+(The following two lemmas are used to support our main theorem.) Tj T*
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000123 00000 n 
+0000000304 00000 n 
+0000001147 00000 n 
+0000001186 00000 n 
+trailer
+<<
+/Size 7
+/Root 1 0 R
+/Info 5 0 R
+>>
+startxref
+2100
+%%EOF
