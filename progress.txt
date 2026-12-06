@@ -575,3 +575,16 @@ request until the count or loading message appears, then let the local Worker re
 - Issue 21 is already in `done/`. Verify with `make lint`, `make typecheck`,
   and two runs of `make test` using main's Makefile. The orchestrator stages
   and commits the merge.
+
+## 22 Flow music (story 37)
+
+- `web/flow.js`, `web/public/flow.css`, and `web/public/flow-music.js` add an
+  ambient music control and a one-time hint. Device storage remembers the
+  choice. A hidden tab or page exit pauses playback. Each new Flow page and
+  each return from a hidden tab requires another tap to resume.
+- `web/public/flow-ambient.mp3` is an original synthesized loop. The adjacent
+  `web/public/flow-ambient.licence.txt` permits serving and playing it in Flow.
+- `web/test/flow-music.test.js` checks real audio playback and navigation in
+  Chromium and asset delivery over HTTP against the local app. It simulates
+  the browser visibility event because headless Chromium keeps its tabs
+  visible. Run `node --test web/test/flow-music.test.js` for the feature checks.

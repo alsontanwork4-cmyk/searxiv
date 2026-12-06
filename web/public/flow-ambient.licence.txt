@@ -1,0 +1,8 @@
+Flow ambient music
+
+The file flow-ambient.mp3 is an original 24-second instrumental loop
+synthesized for searxiv from sine tones.
+
+The searxiv project grants permission to copy, serve, and play this recording
+as part of searxiv, including redistribution with the app and playback for
+readers in Flow.
