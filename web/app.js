@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { accountDeletionRoutes } from "./account-deletion.js";
 import { catalogueRoutes } from "./catalogue.js";
 import { commentsRoutes } from "./comments.js";
 import { exploreRoutes } from "./explore.js";
@@ -38,6 +39,7 @@ app.route("/api/feed", publicFeedRoutes);
 app.route("/api/og", previewRoutes);
 app.route("/", offlineRoutes);
 app.route("/auth", googleSignInRoutes);
+app.route("/api/me", accountDeletionRoutes);
 app.use(identifyGuest);
 app.route("/", reviewRoutes);
 app.use(recordUsageVisits);
