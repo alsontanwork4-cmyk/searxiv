@@ -42,6 +42,7 @@ function initializeTabs(tablist) {
  * @param {HTMLButtonElement} retry
  */
 function observeFeed(footer, cards, status, retry) {
+  const endpoint = footer.dataset.feedEndpoint ?? "/api/feed";
   let cursor = footer.dataset.feedCursor;
   const observer = new globalThis.IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) void loadMore();
@@ -55,9 +56,11 @@ function observeFeed(footer, cards, status, retry) {
     retry.hidden = true;
 
     try {
-      const query = new globalThis.URLSearchParams(footer.dataset.feedQuery);
+      const query = new globalThis.URLSearchParams(footer.dataset.feedQuery ?? globalThis.location.search);
       query.set("cursor", cursor);
-      const response = await globalThis.fetch(`/api/feed?${query}`);
+      const response = await globalThis.fetch(`${endpoint}?${query}`, {
+        credentials: endpoint === "/api/feed/personal" ? "same-origin" : "omit",
+      });
       if (!response.ok) throw new Error("The feed request failed.");
       const next = /** @type {FeedPage} */ (await response.json());
       const fragment = document.createElement("template");
@@ -66,7 +69,9 @@ function observeFeed(footer, cards, status, retry) {
       cards.append(fragment.content);
       cursor = next.nextCursor ?? undefined;
     } catch {
-      status.textContent = "Could not load more papers.";
+      status.textContent = navigator.onLine
+        ? "Could not load more papers."
+        : "Could not load more papers. You're offline. Reconnect to try again.";
       retry.hidden = false;
       return;
     }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import missingLimitations from "../../contract/samples/invalid-missing-limitations.json" with { type: "json" };
 import sampleDeck from "../../contract/samples/valid-all-slide-types.json" with { type: "json" };
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
 
 const headline = "Cache less and still reuse work";
 const pipelineToken = "local-test-pipeline-token";
@@ -213,15 +213,16 @@ test("a reader can return from a private paper's not-found page to the feed and 
   await withBrowserPage(async (page) => {
     const response = await page.goto(`${baseUrl}/p/2612.02001`);
     assert.equal(response?.status(), 404);
-    assert.equal(page.url(), `${baseUrl}/p/2612.02001`);
-    assert.ok(await page.getByRole("heading", { name: "Page not found" }).isVisible());
+    await expect(page).toHaveURL(`${baseUrl}/p/2612.02001`);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
     await page.getByRole("link", { name: "Back to the feed" }).click();
-    assert.equal(page.url(), `${baseUrl}/`);
+    await expect(page).toHaveURL(`${baseUrl}/`);
     await page.getByRole("heading", { name: headline }).waitFor({ state: "visible" });
 
     await page.getByRole("link", { name: headline }).click();
-    assert.equal(page.url(), `${baseUrl}/p/2612.00001`);
-    await page.getByRole("heading", { name: headline, level: 1 }).waitFor({ state: "visible" });
+    await expect(page).toHaveURL(`${baseUrl}/p/2612.00001`);
+    await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 })
+      .waitFor({ state: "visible" });
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });

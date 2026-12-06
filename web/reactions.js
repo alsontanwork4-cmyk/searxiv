@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { likeCount, selectPublishedTopics } from "./catalogue.js";
+import { protectGuestWrite } from "./protection.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 /** @typedef {GuestEnv["Bindings"]["DB"]} Database */
@@ -10,6 +11,7 @@ export const reactionRoutes = new Hono();
 
 /** @type {Hono<GuestEnv>} */
 export const hideRoutes = new Hono();
+export const protectHideWrite = protectGuestWrite("hides", 20);
 
 /** @typedef {"followed" | "muted"} TopicState */
 /** @typedef {{ topic: string, state: TopicState | null }} TopicChoice */
@@ -60,8 +62,7 @@ export function hiddenPaper(db, guestId, arxivId) {
     .bind(guestId, arxivId).first("arxiv_id");
 }
 
-hideRoutes.on(["PUT", "DELETE"], "/:arxivId", async (c) => {
-  c.header("Cache-Control", "private, no-store");
+hideRoutes.on(["PUT", "DELETE"], "/:arxivId", protectHideWrite, async (c) => {
   const arxivId = c.req.param("arxivId");
   const hidden = c.req.method === "PUT";
   const saved = await setPaperHidden(c.env.DB, c.get("guest").id, arxivId, hidden);
@@ -97,7 +98,7 @@ reactionRoutes.get("/", async (c) => {
   return c.json({ items: (/** @type {LikeRow[]} */ (results)).map(likeState) });
 });
 
-reactionRoutes.on(["PUT", "DELETE"], "/:arxivId", async (c) => {
+reactionRoutes.on(["PUT", "DELETE"], "/:arxivId", protectGuestWrite("likes", 20), async (c) => {
   const arxivId = c.req.param("arxivId");
   const guestId = c.get("guest").id;
   const db = c.env.DB;

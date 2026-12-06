@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -29,16 +29,16 @@ test("a reader can return from a not-found page to the feed and open a paper", a
   await withBrowserPage(async (page) => {
     const response = await page.goto(`${baseUrl}/missing-address`);
     assert.equal(response?.status(), 404);
-    assert.equal(page.url(), `${baseUrl}/missing-address`);
-    assert.ok(await page.getByRole("heading", { name: "Page not found" }).isVisible());
+    await expect(page).toHaveURL(`${baseUrl}/missing-address`);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
     await page.getByRole("link", { name: "Back to the feed" }).click();
-    assert.equal(page.url(), `${baseUrl}/`);
-    assert.ok(await page.getByRole("heading", { name: headline }).isVisible());
+    await expect(page).toHaveURL(`${baseUrl}/`);
+    await page.getByRole("heading", { name: headline }).waitFor();
 
     await page.getByRole("link", { name: headline }).click();
-    assert.equal(page.url(), `${baseUrl}/p/2612.00001`);
-    assert.ok(await page.getByRole("heading", { name: headline, level: 1 }).isVisible());
+    await expect(page).toHaveURL(`${baseUrl}/p/2612.00001`);
+    await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 }).waitFor();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
 

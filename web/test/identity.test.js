@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -95,19 +95,19 @@ test("a guest can see and change their display name and preferences in Settings"
     const [cookie] = await page.context().cookies(baseUrl);
     assert.ok(cookie?.httpOnly);
     assert.ok(cookie.secure);
-    assert.ok(!(await page.evaluate(() => globalThis.document.cookie)).includes(`${cookie.name}=`));
+    await expect.poll(() => page.evaluate(() => globalThis.document.cookie)).not.toContain(`${cookie.name}=`);
 
     await page.getByRole("link", { name: "Settings" }).click();
-    assert.ok(await page.getByRole("heading", { name: "Settings", level: 1 }).isVisible());
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     const displayName = page.getByRole("textbox", { name: "Display name" });
     const defaultTab = page.getByRole("combobox", { name: "Default tab" });
     const defaultSort = page.getByRole("combobox", { name: "Default order" });
     const profileUrl = `${baseUrl}/api/me`;
     const initial = await (await page.request.get(profileUrl)).json();
-    assert.match(await displayName.inputValue(), /^Guest [0-9a-f]{8}$/);
-    assert.equal(await displayName.inputValue(), initial.displayName);
-    assert.equal(await defaultTab.inputValue(), "for-you");
-    assert.equal(await defaultSort.inputValue(), "default");
+    await expect(displayName).toHaveValue(/^Guest [0-9a-f]{8}$/);
+    await expect(displayName).toHaveValue(initial.displayName);
+    await expect(defaultTab).toHaveValue("for-you");
+    await expect(defaultSort).toHaveValue("default");
 
     await displayName.fill("Paper & Pencil");
     await defaultTab.selectOption({ label: "Topics" });
@@ -116,9 +116,9 @@ test("a guest can see and change their display name and preferences in Settings"
     await page.getByText("Settings saved.", { exact: true }).waitFor();
     await page.reload();
 
-    assert.equal(await displayName.inputValue(), "Paper & Pencil");
-    assert.equal(await defaultTab.inputValue(), "topics");
-    assert.equal(await defaultSort.inputValue(), "longest");
+    await expect(displayName).toHaveValue("Paper & Pencil");
+    await expect(defaultTab).toHaveValue("topics");
+    await expect(defaultSort).toHaveValue("longest");
     assert.deepEqual(await (await page.request.get(profileUrl)).json(), {
       id: initial.id,
       displayName: "Paper & Pencil",

@@ -6,7 +6,7 @@ import { createMiddleware } from "hono/factory";
 /** @typedef {{ id: string, displayName: string } & Preferences} Guest */
 /** @typedef {{
  *   Bindings: { DB: import("@cloudflare/workers-types").D1Database },
- *   Variables: { guest: Guest }
+ *   Variables: { guest: Guest, hasValidGuestCookie: boolean }
  * }} GuestEnv */
 
 const cookieName = "__Host-searxiv-guest";
@@ -40,6 +40,7 @@ export async function findGuest(c) {
 /** @type {import("hono").MiddlewareHandler<GuestEnv>} */
 export const identifyGuest = createMiddleware(async (c, next) => {
   let guest = await findGuest(c);
+  c.set("hasValidGuestCookie", guest !== null);
 
   if (!guest) {
     const id = globalThis.crypto.randomUUID();

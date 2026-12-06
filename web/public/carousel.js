@@ -1,5 +1,7 @@
 import { initializeFigureZoom } from "./figure-zoom.js";
 import { initializeLikes } from "./likes.js";
+import { observeOfflineDecks } from "./offline.js";
+import { trackReading } from "./reading-progress.js";
 
 /** @type {WeakMap<Element, (offset: number) => void>} */
 const moveDeck = new WeakMap();
@@ -18,14 +20,17 @@ function initializeDeck(deck) {
   const next = deck.querySelector("[data-next-slide]");
   const progress = deck.querySelector("progress");
   const counter = deck.querySelector("[data-slide-counter]");
+  const flowLink = /** @type {HTMLAnchorElement | null} */ (deck.querySelector("a[data-open-flow]"));
   if (!controls || !previous || !next || !progress || !counter) return;
 
-  let position = 0;
+  /** @type {((slide: number) => void) | undefined} */
+  let recordSlide;
+  let position = progress.value - 1;
 
   /** @param {number} offset */
   const move = (offset) => {
     const destination = position + offset;
-    if (destination < 0 || destination >= slides.length) return;
+    if (destination === position || !slides[destination]) return;
 
     const moveFocus = slides[position].contains(document.activeElement);
     slides[position].hidden = true;
@@ -37,8 +42,20 @@ function initializeDeck(deck) {
     next.setAttribute("aria-disabled", String(position === slides.length - 1));
     progress.value = position + 1;
     counter.textContent = `Slide ${position + 1} of ${slides.length}`;
+    if (flowLink) {
+      const url = new globalThis.URL(flowLink.href);
+      url.searchParams.set("slide", String(position + 1));
+      flowLink.href = url.href;
+    }
     if (moveFocus) slides[position].focus({ preventScroll: true });
+    recordSlide?.(position + 1);
   };
+
+  // The offline copy starts on the cover and serves every slide link for this paper.
+  const paper = deck.getAttribute("data-paper");
+  const path = globalThis.location.pathname;
+  if (paper && path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
+  recordSlide = trackReading(deck, slides, position);
 
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
@@ -91,6 +108,7 @@ export function initializeCarousels(root) {
   root.querySelectorAll("[data-carousel]").forEach(initializeDeck);
   root.querySelectorAll("[data-bibtex-citation]").forEach(initializeCitation);
   initializeFigureZoom(root);
+  observeOfflineDecks(root);
   void initializeLikes(root);
 }
 
@@ -102,7 +120,8 @@ document.addEventListener("keydown", (event) => {
   const focus = document.activeElement;
   if (focus?.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
   if (canScrollSideways(focus)) return;
-  const deck = focus === document.body ? document.querySelector("[data-carousel]") : focus?.closest("[data-carousel]");
+  const deck = focus?.closest("[data-carousel]") ??
+    (focus === document.body ? document : focus?.closest(".flow-screen"))?.querySelector("[data-carousel]");
   const move = deck && moveDeck.get(deck);
   if (!move) return;
 
