@@ -11,3 +11,7 @@ node_modules/
 .playwright/
 .wrangler/
 /web/.dev.vars*
+.env
+.env.*
+!.env.example
+.dev.vars
