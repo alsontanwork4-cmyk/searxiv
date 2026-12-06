@@ -173,7 +173,7 @@ async function assertVisibleFocus(control) {
   }), `expected visible keyboard focus on ${control}`).toBe(true);
 }
 
-test("Settings links to Privacy and Terms pages marked for the owner's review", async () => {
+test("Settings links to the Privacy and Terms pages", async () => {
   await withBrowserPage(async (page) => {
     for (const [name, path] of [["Privacy", "/privacy"], ["Terms", "/terms"]]) {
       await page.goto(`${baseUrl}/settings`);
@@ -181,7 +181,7 @@ test("Settings links to Privacy and Terms pages marked for the owner's review", 
       await expect(page).toHaveURL(`${baseUrl}${path}`);
       const main = page.getByRole("main");
       await main.getByRole("heading", { name, level: 1 }).waitFor();
-      await main.getByText("Placeholder for the owner's review.").waitFor();
+      if (name === "Terms") await expect(main.getByText("Placeholder for the owner's review.")).toBeVisible();
     }
   });
 });

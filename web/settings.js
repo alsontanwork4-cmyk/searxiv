@@ -86,7 +86,16 @@ settingsRoutes.post("/settings", csrf(), async (c) => {
 
 settingsRoutes.get("/privacy", (c) => page(c, "Privacy", html`
   <h1>Privacy</h1>
-  <p>Placeholder for the owner's review.</p>
+  <h2>Guest cookie</h2>
+  <p>searxiv uses a guest cookie to keep your settings, likes and reading history available in this
+    browser and to associate your comments with your display name.</p>
+  <h2>Usage figures</h2>
+  <p>searxiv counts daily visitors, deck opens, likes added, comments posted and first recorded deck
+    completions. The owner sees aggregate daily totals and the most-opened decks.</p>
+  <p>searxiv uses the guest cookie to count a browser once per UTC day and each deck it opens once
+    that day. The usage records use temporary, day-specific fingerprints for these counts. Recording
+    activity on a new UTC day replaces the previous fingerprints. Browser and request signals help
+    filter automated traffic.</p>
 `));
 
 settingsRoutes.get("/terms", (c) => page(c, "Terms", html`

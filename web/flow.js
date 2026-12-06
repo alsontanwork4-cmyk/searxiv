@@ -4,7 +4,7 @@ import { carouselAssets, renderDeck } from "./deck.js";
 import { feedQuery, feedSelection, readFeedPaper } from "./feed.js";
 import { page } from "./reader-shell.js";
 
-/** @type {Hono<import("./identity.js").GuestEnv>} */
+/** @type {Hono<import("./identity.js").GuestEnv & import("./usage-figures.js").UsageVisitEnv>} */
 export const flowRoutes = new Hono();
 
 const palettes = ["blue", "green", "amber", "violet"];
@@ -23,6 +23,7 @@ flowRoutes.get("/flow", async (c) => {
   const selection = feedSelection(c.req.query(), guest);
   const { paper, cursor } = await readFeedPaper(c.env.DB, selection, guest.id, arxivId, c.req.query("cursor"));
   if (arxivId !== null && !paper) return c.notFound();
+  c.set("usageDeck", paper?.arxivId);
 
   const query = feedQuery(selection);
   const backQuery = new globalThis.URLSearchParams(query);

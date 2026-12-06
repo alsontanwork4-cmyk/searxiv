@@ -33,7 +33,7 @@ function readerTheme(c) {
  * @param {string} title
  * @param {ReturnType<typeof html>} content
  * @param {{
- *   status?: 200 | 400 | 404,
+ *   status?: 200 | 400 | 401 | 404,
  *   head?: ReturnType<typeof html>,
  *   publicContent?: boolean,
  *   fullScreen?: boolean,
