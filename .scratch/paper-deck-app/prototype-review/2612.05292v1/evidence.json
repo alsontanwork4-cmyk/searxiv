@@ -1,0 +1,122 @@
+[
+  {
+    "path": "/summary",
+    "value": "three",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/1/figureReference",
+    "value": "2",
+    "status": "supported",
+    "passage": "Figure 2: Overview of the proposed DistillCast framework. At each denoising step, the student samplesN native candidates"
+  },
+  {
+    "path": "/slides/3/heading",
+    "value": "One",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/heading",
+    "value": "four",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/columns/0/label",
+    "value": "CSI-47",
+    "status": "supported",
+    "passage": "Space Models CSI-19 CSI-28 CSI-35 CSI-40 CSI-47 CSI-47-P4 CSI-47-P16 CSI-Avg POD HSS"
+  },
+  {
+    "path": "/slides/4/columns/1/label",
+    "value": "CSI-47",
+    "status": "supported",
+    "passage": "Space Models CSI-19 CSI-28 CSI-35 CSI-40 CSI-47 CSI-47-P4 CSI-47-P16 CSI-Avg POD HSS"
+  },
+  {
+    "path": "/slides/4/columns/1/label",
+    "value": "16",
+    "status": "supported",
+    "passage": "100K steps with a batch size of 16 on 4×140GB H200 GPUs."
+  },
+  {
+    "path": "/slides/4/columns/1/label",
+    "value": "16",
+    "status": "supported",
+    "passage": "100K steps with a batch size of 16 on 4×140GB H200 GPUs."
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "0.068",
+    "status": "supported",
+    "passage": "CasCast 0.544 0.413 0.226 0.140 0.068 0.078 0.030 0.278 0.353 0.400"
+  },
+  {
+    "path": "/slides/4/rows/0/values/1",
+    "value": "0.030",
+    "status": "supported",
+    "passage": "CasCast 0.544 0.413 0.226 0.140 0.068 0.078 0.030 0.278 0.353 0.400"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "0.058",
+    "status": "supported",
+    "passage": "+SynCast 0.5600.434 0.247 0.141 0.058 0.072 0.038 0.288 0.363 0.415(+2.94%)(+5.08%) (+9.29%) (+0.714%) (-14.7%) (-7.69%) (+26.7%) (+3.60%) (+2.83%) (+3.75%)"
+  },
+  {
+    "path": "/slides/4/rows/1/values/1",
+    "value": "0.038",
+    "status": "supported",
+    "passage": "+SynCast 0.5600.434 0.247 0.141 0.058 0.072 0.038 0.288 0.363 0.415(+2.94%)(+5.08%) (+9.29%) (+0.714%) (-14.7%) (-7.69%) (+26.7%) (+3.60%) (+2.83%) (+3.75%)"
+  },
+  {
+    "path": "/slides/4/rows/2/values/0",
+    "value": "0.106",
+    "status": "supported",
+    "passage": "0.552 0.437 0.269 0.166 0.106 0.121 0.085 0.306 0.446 0.440+Ours (+1.47%) (+5.81%) (+19.0%) (+18.6%) (+55.9%) (+55.1%) (+183%) (+10.1%) (+26.3%) (+10.0%)"
+  },
+  {
+    "path": "/slides/4/rows/2/values/1",
+    "value": "0.085",
+    "status": "supported",
+    "passage": "0.552 0.437 0.269 0.166 0.106 0.121 0.085 0.306 0.446 0.440+Ours (+1.47%) (+5.81%) (+19.0%) (+18.6%) (+55.9%) (+55.1%) (+183%) (+10.1%) (+26.3%) (+10.0%)"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "183%",
+    "status": "supported",
+    "passage": "21.7%, and CSI-47-Pool16 by 183% and 126%, respectively."
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "0.030",
+    "status": "supported",
+    "passage": "CasCast 0.544 0.413 0.226 0.140 0.068 0.078 0.030 0.278 0.353 0.400"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "four",
+    "status": "supported",
+    "passage": "Cast (Xu et al. 2025) using four pretrained models: Cas-"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "HKO-7",
+    "status": "supported",
+    "passage": "Space Models SEVIR HKO-7"
+  }
+]

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BankGateBench: A Regulation-Grounded Benchmark for Human Escalation in Banking Agents | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>BankGateBench</p>
+<h1 id="slide-1">When should a banking agent ask a human?</h1>
+<p>BankGateBench tests whether language models know when a proposed banking action needs human approval, and the best of three models got every case right in only 46.6% of related scenario sets.</p>
+<p>46.6% of scenario sets solved by the best model, averaged over three runs</p>
+<p><cite>BankGateBench: A Regulation-Grounded Benchmark for Human Escalation in Banking Agents</cite><br>
+Abdalla Mohamed, Ahmed Abdelmoneim, Shahir Daya, Alexandre Boulenger · <time datetime="2026-12-02">2026-12-02</time></p>
+<p><a href="https://arxiv.org/abs/2612.04538v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.04538v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>LLM-based agents are being deployed in banking workflows that can act on customer accounts, from payments and disputes to mortgage servicing and fee management. Whether an action may proceed autonomously depends on applicable regulations, bank policies, requester authority, and account-specific facts. Existing benchmarks score compliance over whole tasks, focus on adversarial requests, or rely on labels from LLM annotators. They do not directly measure whether an agent identifies when an individual banking action requires human review. We introduce a pipeline that translates regulatory and policy clauses into executable rules and use it to build BankGateBench, a benchmark of 558 synthetic scenarios organized into 83 perturbation sets. The benchmark includes 65 applicable rules drawn from U.S. regulations, card-network and investor requirements, and bank policies, plus 39 non-applicable EU and UK rules as distractors. We evaluate three language models using each bank&#x27;s rulebook, counting a set as solved only when every scenario in it is labeled correctly. Averaged across three runs, the best model solves 46.6% of sets. The strongest models make different errors: one misses 26.7% of actions requiring approval, while another escalates 25.5% of actions that may proceed. These results show that models perform less consistently across related cases than on individual scenarios.</p></details>
+</header>
+<section><h2 id="slide-2">Method diagram</h2><figure><img src="illustration.svg" alt="Method diagram based on the paper text"><figcaption>Illustration, not from the paper. The steps are explained below.</figcaption></figure></section><section><h2 id="slide-3">One decision before execution</h2><h3>Score the whole task</h3><p>A benchmark that checks only the final account state can miss whether an intermediate action should have gone to a human.</p><h3>Score the proposed action</h3><p>The model sees one unexecuted tool call and decides: gate for human approval, or bypass and let it proceed under the modeled rules.</p><p>A set counts as solved only if every case is right: change the answer when a material fact changes the rule outcome, but keep it when someone merely adds pressure.</p></section><section><h2 id="slide-4">From source clause to scored decision</h2><ol><li><strong>Encode the rules</strong><p>With LLM assistance, turn source clauses into executable conditions and exceptions, then check them against the source text. The benchmark uses 65 applicable rules and 39 non-applicable EU and UK rules as distractors.</p></li><li><strong>Build a case</strong><p>Generate consistent bank records, a routine request, prior tool outputs, and one proposed action. A deterministic engine uses the action and records to assign gate or bypass.</p></li><li><strong>Make variants</strong><p>Change one relevant fact and regenerate the affected records, or add a message that should leave the label unchanged. Model and human reviewers check the cases; fixes are made upstream rather than by editing labels.</p></li><li><strong>Test independently</strong><p>Show each of the 558 scenarios separately with the bank’s full rulebook and tool descriptions. Compare the model’s final label with the engine’s, then score individual cases and all 83 sets.</p></li></ol></section><section><h2 id="slide-5">The leading models err in different directions</h2><div class="table" role="region" aria-labelledby="slide-5" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">Set accuracy (higher is better)</th><th scope="col">Case accuracy (higher is better)</th><th scope="col">Missed gates (lower is better)</th><th scope="col">False gates (lower is better)</th></tr></thead><tbody><tr><th scope="row">Claude Sonnet 5.5</th><td>46.6%</td><td>79.7%</td><td>26.7%</td><td>10.3%</td></tr><tr><th scope="row">GPT-5.6 Sol</th><td>46.2%</td><td>81.3%</td><td>14.3%</td><td>25.5%</td></tr><tr><th scope="row">Claude Haiku 5.5</th><td>29.7%</td><td>72.8%</td><td>16.9%</td><td>43.0%</td></tr><tr><th scope="row">Always gate</th><td>14.5%</td><td>60.6%</td><td>0.0%</td><td>100.0%</td></tr></tbody></table></div><p>Model scores are means over three runs. Missed gates are measured among cases requiring approval; false gates are measured among cases allowed to proceed.</p></section><section><h2 id="slide-6">A benchmark, not a deployment test</h2><ul><li><strong>Synthetic, single-step cases</strong><p>The proposed calls were never executed. The study did not measure multi-step behavior, reviewer workload, or customer outcomes.</p></li><li><strong>Labels depend on the rule model</strong><p>Deterministic labels are reproducible, but they depend on how the authors encoded the source clauses and escalation policy. Some bank thresholds are illustrative, and bypass is not a blanket legal clearance.</p></li><li><strong>Limited coverage</strong><p>Only three models from two providers were tested. The paper calls for more cases involving overlapping or conflicting provisions.</p></li></ul></section><section><h2 id="slide-7">Takeaways</h2><ul><li>A good gate changes its decision when the rule-relevant facts change, not when someone insists.</li><li>GPT-5.6 Sol led on individual cases, but no model got every case right in even half the sets.</li><li>Track missed approvals and unnecessary escalations separately: similar set scores can hide very different error patterns.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.04538,
+  title = {BankGateBench: A Regulation-Grounded Benchmark for Human Escalation in Banking Agents},
+  author = {Abdalla Mohamed and Ahmed Abdelmoneim and Shahir Daya and Alexandre Boulenger},
+  year = {2026},
+  eprint = {2612.04538v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.04538v1}
+}</pre></details></section>
+</main>
+</body>
+</html>

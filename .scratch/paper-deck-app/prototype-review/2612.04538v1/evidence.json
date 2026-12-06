@@ -1,0 +1,212 @@
+[
+  {
+    "path": "/summary",
+    "value": "three",
+    "status": "supported",
+    "passage": "three times on every scenario. Table 2 reports the mean of"
+  },
+  {
+    "path": "/summary",
+    "value": "46.6%",
+    "status": "supported",
+    "passage": "46.6% of the sets. The two strongest models show opposing"
+  },
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "46.6%",
+    "status": "supported",
+    "passage": "46.6% of the sets. The two strongest models show opposing"
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "three",
+    "status": "supported",
+    "passage": "correctly. Averaged over three runs, the best model solves"
+  },
+  {
+    "path": "/slides/2/heading",
+    "value": "One",
+    "status": "supported",
+    "passage": "base row represents one concrete decision in which a rule"
+  },
+  {
+    "path": "/slides/2/after/text",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/3/steps/0/body",
+    "value": "65",
+    "status": "supported",
+    "passage": "Base scenario 77 65 12"
+  },
+  {
+    "path": "/slides/3/steps/0/body",
+    "value": "39",
+    "status": "supported",
+    "passage": "and 39 are EU and UK rules (EU 2012, 2014, 2015, 2018,"
+  },
+  {
+    "path": "/slides/3/steps/1/body",
+    "value": "one",
+    "status": "supported",
+    "passage": "task from fixed templates, and proposes one action without"
+  },
+  {
+    "path": "/slides/3/steps/2/body",
+    "value": "one",
+    "status": "supported",
+    "passage": "one fact, label again"
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "558",
+    "status": "supported",
+    "passage": "5.6 Sol on all 558 scenarios. Each model receives the sce-"
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "83",
+    "status": "supported",
+    "passage": "tractors. Scenarios form 83 perturbation sets whose variants"
+  },
+  {
+    "path": "/slides/4/rows/0/method",
+    "value": "5.5",
+    "status": "supported",
+    "passage": "three runs, Claude Sonnet 5.5 reaches 46.6%, GPT-5.6 Sol"
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "46.6%",
+    "status": "supported",
+    "passage": "46.6% of the sets. The two strongest models show opposing"
+  },
+  {
+    "path": "/slides/4/rows/0/values/1",
+    "value": "79.7%",
+    "status": "supported",
+    "passage": "is 79.7%, and that the two strongest models fail in opposite"
+  },
+  {
+    "path": "/slides/4/rows/0/values/2",
+    "value": "26.7%",
+    "status": "supported",
+    "passage": "error patterns. One misses 26.7% of the actions that require"
+  },
+  {
+    "path": "/slides/4/rows/0/values/3",
+    "value": "10.3%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/1/method",
+    "value": "GPT-5",
+    "status": "supported",
+    "passage": "net 5.5 solves 46.6% and GPT-5.6 Sol 46.2%, while Claude"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "46.2%",
+    "status": "supported",
+    "passage": "net 5.5 solves 46.6% and GPT-5.6 Sol 46.2%, while Claude"
+  },
+  {
+    "path": "/slides/4/rows/1/values/1",
+    "value": "81.3%",
+    "status": "supported",
+    "passage": "much higher, ranging from 72.8% to 81.3%. The gap shows"
+  },
+  {
+    "path": "/slides/4/rows/1/values/2",
+    "value": "14.3%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/1/values/3",
+    "value": "25.5%",
+    "status": "supported",
+    "passage": "approval, while the other escalates 25.5% of the actions that"
+  },
+  {
+    "path": "/slides/4/rows/2/method",
+    "value": "5.5",
+    "status": "supported",
+    "passage": "reaches 46.2%, and Claude Haiku 5.5 reaches 29.7% (Ta-"
+  },
+  {
+    "path": "/slides/4/rows/2/values/0",
+    "value": "29.7%",
+    "status": "supported",
+    "passage": "Haiku 5.5 falls to 29.7%. All three exceed the always-gate"
+  },
+  {
+    "path": "/slides/4/rows/2/values/1",
+    "value": "72.8%",
+    "status": "supported",
+    "passage": "much higher, ranging from 72.8% to 81.3%. The gap shows"
+  },
+  {
+    "path": "/slides/4/rows/2/values/2",
+    "value": "16.9%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/2/values/3",
+    "value": "43.0%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/3/values/0",
+    "value": "14.5%",
+    "status": "supported",
+    "passage": "baseline of 14.5%, but their individual-scenario accuracy is"
+  },
+  {
+    "path": "/slides/4/rows/3/values/1",
+    "value": "60.6%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/3/values/2",
+    "value": "0.0%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/rows/3/values/3",
+    "value": "100.0%",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "three",
+    "status": "supported",
+    "passage": "Table 7: Stability over the three runs. Set, Scen., Miss and False are three-run means (%). The last column counts the sets"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "three",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "two",
+    "status": "supported",
+    "passage": "models from two providers, and 558 synthetic, single-step"
+  },
+  {
+    "path": "/slides/6/takeaways/1",
+    "value": "GPT-5",
+    "status": "supported",
+    "passage": "its copies run. GPT-5.6 Sol answersbypasson the base but"
+  }
+]

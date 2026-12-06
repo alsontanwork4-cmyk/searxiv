@@ -1,0 +1,24 @@
+{
+  "arxivId": "2612.05292",
+  "paperVersion": 1,
+  "seconds": {
+    "fetchPaper": 7.012,
+    "writeDeck": 26.067,
+    "attachFigure": 5.276,
+    "checkContract": 0.001,
+    "checkNumbers": 0.004,
+    "writeReviewFiles": 0.001
+  },
+  "status": "ready",
+  "inputTokens": 11456,
+  "outputTokens": 982,
+  "costUsd": null,
+  "costNote": "Unknown: no price is configured for the writing model.",
+  "title": "DistillCast: On-Policy Preference Optimization via Self-Distillation for Precipitation Nowcasting",
+  "figureSource": "arXiv HTML",
+  "figureNote": "The paper licence is on the prototype allowlist and the figure credits were checked.",
+  "numberCheck": {
+    "checked": 20,
+    "unsupported": 5
+  }
+}

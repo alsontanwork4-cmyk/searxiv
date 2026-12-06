@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
+from pathlib import Path
 from xml.etree import ElementTree
 
 from pypdf import PdfReader
@@ -17,6 +18,44 @@ _ID = re.compile(
     r"|[a-z-]+(?:[.][A-Z]{2})?/[0-9]{2}(?:0[1-9]|1[0-2])[0-9]{3})"
     r"(?:v(?P<version>[1-9][0-9]*))?"
 )
+
+
+def _atom_entries(
+    client: ArxivClient, params: dict[str, str]
+) -> list[ElementTree.Element]:
+    listing = client.get(_API, params=params)
+    try:
+        return ElementTree.fromstring(listing).findall("{*}entry")
+    except ElementTree.ParseError:
+        raise ValueError("arXiv returned unreadable metadata.") from None
+
+
+def _entry_id(entry: ElementTree.Element) -> str:
+    return entry.findtext("{*}id", "").strip().partition("/abs/")[2]
+
+
+def _entry_text(entry: ElementTree.Element, tag: str) -> str:
+    return " ".join(entry.findtext(f"{{*}}{tag}", "").split())
+
+
+def read_abstracts(
+    client: ArxivClient, versions: list[str]
+) -> dict[str, dict[str, str]]:
+    """Read titles and abstracts without downloading unselected papers."""
+    if not versions:
+        return {}
+    entries = _atom_entries(
+        client, {"id_list": ",".join(versions), "max_results": str(len(versions))}
+    )
+    wanted = set(versions)
+    return {
+        pinned: {
+            "title": _entry_text(entry, "title"),
+            "abstract": _entry_text(entry, "summary"),
+        }
+        for entry in entries
+        if (pinned := _entry_id(entry)) in wanted
+    }
 
 
 @dataclass(frozen=True)
@@ -38,20 +77,19 @@ class Paper:
         return f"https://arxiv.org/abs/{self.arxiv_id}v{self.version}"
 
 
-def read_paper(client: ArxivClient, arxiv_id: str) -> Paper:
+def read_paper(
+    client: ArxivClient, arxiv_id: str, *, pdf_path: Path | None = None
+) -> Paper:
     requested = _ID.fullmatch(arxiv_id.strip())
     if requested is None:
         raise ValueError("Enter an arXiv ID with an optional version suffix.")
 
-    listing = client.get(_API, params={"id_list": requested[0]})
-    try:
-        entry = ElementTree.fromstring(listing).find("{*}entry")
-    except ElementTree.ParseError:
-        raise ValueError("arXiv returned unreadable metadata.") from None
-    if entry is None:
+    entries = _atom_entries(client, {"id_list": requested[0]})
+    if not entries:
         raise ValueError("arXiv did not return a paper for that ID.")
+    entry = entries[0]
 
-    returned_id = entry.findtext("{*}id", "").strip().partition("/abs/")[2]
+    returned_id = _entry_id(entry)
     returned = _ID.fullmatch(returned_id)
     if (
         returned is None
@@ -63,11 +101,11 @@ def read_paper(client: ArxivClient, arxiv_id: str) -> Paper:
             "arXiv did not return metadata for the requested paper version."
         )
 
-    title = " ".join(entry.findtext("{*}title", "").split())
+    title = _entry_text(entry, "title")
     authors = tuple(
         name.text.strip() for name in entry.findall("{*}author/{*}name") if name.text
     )
-    abstract = " ".join(entry.findtext("{*}summary", "").split())
+    abstract = _entry_text(entry, "summary")
     try:
         published = (
             datetime.fromisoformat(entry.findtext("{*}published", ""))
@@ -87,6 +125,8 @@ def read_paper(client: ArxivClient, arxiv_id: str) -> Paper:
         raise ValueError("Could not read the arXiv PDF.") from None
     if not text.strip():
         raise ValueError("The arXiv PDF has no extractable text.")
+    if pdf_path is not None:
+        pdf_path.write_bytes(pdf)
 
     return Paper(
         returned["id"],

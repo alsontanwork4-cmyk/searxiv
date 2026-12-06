@@ -1,0 +1,172 @@
+{
+  "summary": "LongMemOS stores agent history verbatim without calling a model at write time, but benchmarks of the full retrieval-and-answer pipeline show a sharp gap between resolving single-hop and multi-hop conflicts.",
+  "readTimeSeconds": 145,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "Long-term agent memory",
+      "headline": "LongMemOS remembers without asking an LLM what to keep",
+      "heroStat": {
+        "value": "0",
+        "label": "LLM or learned embedding calls per write"
+      },
+      "number": 1,
+      "originalTitle": "LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents",
+      "authors": "Yi Wang",
+      "date": "2026-12-03"
+    },
+    {
+      "type": "figure",
+      "heading": "How LongMemOS stores and retrieves information",
+      "caption": "The figure shows how local ingestion, retrieval and management use separate paths.",
+      "figureReference": "Figure 1",
+      "image": "figure.svg",
+      "aspectRatio": 2.0024379432624113,
+      "source": {
+        "type": "paper",
+        "licence": "http://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Yi Wang, LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents, Figure 1. https://arxiv.org/abs/2612.04831v1"
+      },
+      "number": 2
+    },
+    {
+      "type": "contrast",
+      "heading": "Store the turn, not a summary",
+      "before": {
+        "label": "Model-assisted ingestion",
+        "text": "Some memory systems extract facts or rewrite summaries as turns arrive. That adds model dependencies to ingestion, and repeated rewriting can lose exact wording or exceptions."
+      },
+      "after": {
+        "label": "LongMemOS",
+        "text": "A single Rust executable appends the original text to an encrypted local ledger. Retrieval and version resolution happen separately, and optional consolidation runs off the write path."
+      },
+      "takeaway": "Zero write-time model fees do not mean zero system cost: the benchmarks still use an LLM to answer questions.",
+      "number": 3
+    },
+    {
+      "type": "steps",
+      "heading": "From turn to evidence",
+      "steps": [
+        {
+          "title": "Append",
+          "body": "Assign a server-side sequence number and store the original bytes, splitting large turns at UTF-8 character boundaries into chunks of up to 32 KiB."
+        },
+        {
+          "title": "Filter and rank",
+          "body": "Apply access and snapshot filters before scoring candidates using lexical matches, graph anchors, cross-language concept matches, and temporal signals."
+        },
+        {
+          "title": "Resolve revisions",
+          "body": "Follow explicit supersedes links to distinguish active records from older versions without deleting the history."
+        },
+        {
+          "title": "Answer and verify",
+          "body": "In the benchmarks, an LLM reader answers from the selected evidence. Separately, stored byte spans can be checked against an independently retained SHA-256 digest."
+        }
+      ],
+      "number": 4
+    },
+    {
+      "type": "results_table",
+      "heading": "What the frozen system scored",
+      "columns": [
+        {
+          "label": "Evaluations",
+          "direction": "neutral"
+        },
+        {
+          "label": "Reported result",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "LongMemEval-S",
+          "values": [
+            "500",
+            "95.40% accuracy"
+          ],
+          "proposed": true
+        },
+        {
+          "method": "LongMemEval-M",
+          "values": [
+            "500",
+            "92.40% accuracy"
+          ],
+          "proposed": true
+        },
+        {
+          "method": "LoCoMo",
+          "values": [
+            "1,986",
+            "86.61% overall; 65.02% on adversarial questions"
+          ],
+          "proposed": true
+        },
+        {
+          "method": "BEAM 1M and 10M subsets",
+          "values": [
+            "900",
+            "71.22% pass; 65.24% mean rubric score"
+          ],
+          "proposed": true
+        },
+        {
+          "method": "PersonaMem-v2 128k",
+          "values": [
+            "5,000",
+            "75.92% mean open-ended score"
+          ],
+          "proposed": true
+        },
+        {
+          "method": "MemoryAgentBench",
+          "values": [
+            "2,071",
+            "75.92% micro-average; 64.75% with paper-style subtask grouping at R@10"
+          ],
+          "proposed": true
+        }
+      ],
+      "footnote": "One frozen engine covered 10,957 evaluations, with the same 500 question IDs reused across LongMemEval-S and M. These are end-to-end scores using benchmark-specific metrics, not retrieval-only measurements or matched comparisons with other systems.",
+      "number": 5
+    },
+    {
+      "type": "limitations",
+      "heading": "Finding evidence is not enough",
+      "caveats": [
+        {
+          "title": "Multi-hop conflicts",
+          "detail": "MemoryAgentBench scored 91/100 on single-hop conflicts but 10/100 on multi-hop conflicts. The diagnostics did not isolate how much of the gap came from retrieval, version tracking, or answer synthesis."
+        },
+        {
+          "title": "Reader dependence",
+          "detail": "For 155 of 156 failed adversarial LoCoMo questions, the reader already had all annotated gold turns. In a separate paired test holding retrieval inputs fixed, switching readers changed the mean score on a 25-item long-range understanding slice by 8.16 percentage points."
+        },
+        {
+          "title": "Audit scope",
+          "detail": "The sanitized public kit lets readers recompute scores from published judgments, but not replay the original prompts. External systems were not rerun under a shared protocol."
+        }
+      ],
+      "number": 6
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "Model-free writes preserve exact source text and remove model endpoint dependencies from ingestion.",
+        "Explicit version links preserve old records, but combining several revisions into the right answer remains a weak spot.",
+        "Evaluate the memory engine and the answer reader separately: a correct retrieved passage does not guarantee a correct answer."
+      ],
+      "number": 7,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.04831v1",
+        "arxiv": "https://arxiv.org/abs/2612.04831v1"
+      },
+      "bibtex": "@misc{arxiv:2612.04831,\n  title = {LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents},\n  author = {Yi Wang},\n  year = {2026},\n  eprint = {2612.04831v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.04831v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.04831",
+  "paperVersion": 1
+}

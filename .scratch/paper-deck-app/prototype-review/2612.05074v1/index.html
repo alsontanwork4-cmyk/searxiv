@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceWitness: Evidence-Grounded Evaluation of Chain-of-Thought Reconstructions | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>TraceWitness · Auditing agent reasoning</p>
+<h1 id="slide-1">A plausible explanation can describe the wrong run</h1>
+<p>TraceWitness audits reconstructed chains of thought against a specific agent run, showing that an account can resemble the original reasoning while recovering few of its annotated steps.</p>
+<p>16.21% Annotated steps recovered by Trace Inversion on DeepSeek Web-Bench, despite 71.75/100 semantic similarity</p>
+<p><cite>TraceWitness: Evidence-Grounded Evaluation of Chain-of-Thought Reconstructions</cite><br>
+Qi Wang, Han Zheng, Chengcheng Wan, YuYang Zhao · <time datetime="2026-12-03">2026-12-03</time></p>
+<p><a href="https://arxiv.org/abs/2612.05074v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.05074v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>Chain-of-thought (CoT) reconstructions can offer plausible reasoning while misrepresenting what a tool-using agent did or knew before acting in a specific run. Across non-agentic question answering tasks without external tools, CoT construction methods yield relatively close scores, but shifting to multi-turn tool-using agent tasks widens performance gaps sharply and exposes discrepancies between overall semantic resemblance and execution fidelity. We introduce TraceWitness, a benchmark and evaluation framework that assesses each reconstruction against a designated execution. When native CoT is available, the native-reference track measures recovery of annotated reasoning steps; when unavailable, the observable track tests whether the reconstruction explains logged decisions using evidence available before each action. Both tracks evaluate tool-fact coverage, tool-evidence precision, and critical errors, supported by a deterministic verifier that checks verbatim quotations, event references, and event order. Across seven methods evaluated on multiple benchmarks, six produced scorable reconstructions while one could not be reproduced on current models due to time sensitive applicability. On Web-Bench, Trace Inversion reaches 71.75/100 in semantic similarity to native CoT yet recovers only 16.21% of annotated steps on average, showing why execution grounded evaluation is needed to assess reconstruction methods and their data quality. We release the TraceWitness dataset on Hugging Face (Wang et al., 2026b). TraceWitness evaluator is available at https://github.com/C1ove-ai/tracewitness-evaluator.</p></details>
+</header>
+<section><h2 id="slide-2">Method diagram</h2><figure><img src="illustration.svg" alt="Method diagram based on the paper text"><figcaption>Illustration, not from the paper. The steps are explained below.</figcaption></figure></section><section><h2 id="slide-3">The right answer, the wrong timeline</h2><h3>Plausible account</h3><p>“I submitted because the tests had passed.” The tests did pass, and the final answer may be correct.</p><h3>Recorded execution</h3><p>The agent started the tests, submitted, and only then received the passing result. That result could not have informed the submission.</p><p>TraceWitness asks what the agent had seen when it acted, not just whether the story fits the outcome.</p></section><section><h2 id="slide-4">How the audit works</h2><ol><li><strong>Freeze one run</strong><p>Bind the candidate to a task, public answer, and ordered tool log. Select the required tool facts and scoring items before reviewers see the reconstruction.</p></li><li><strong>Choose the reference</strong><p>If the run exposes native reasoning, check which annotated steps the candidate recovers. Otherwise, check whether it links pre-action evidence to a supported inference and the action actually taken.</p></li><li><strong>Review and verify</strong><p>Two model judges review independently, with disagreements sent to an adjudicator. A deterministic verifier checks exact quotations, event IDs, and timing; judges decide whether claims are supported and errors are consequential.</p></li><li><strong>Score the reconstruction</strong><p>For tool-using runs, quality weights alignment, required-fact coverage, and absence of a confirmed critical error at 45/30/25. Tool-claim precision and semantic similarity are reported separately. Unresolved reviews leave the quality score missing.</p></li></ol></section><section><h2 id="slide-5">Similar wording, different recovery</h2><div class="table" role="region" aria-labelledby="slide-5" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">Semantic similarity (/100) (higher is better)</th><th scope="col">Native-step recovery (%) (higher is better)</th><th scope="col">Tool-fact coverage (%) (higher is better)</th><th scope="col">Quality (/100) (higher is better)</th></tr></thead><tbody><tr><th scope="row">RECAST</th><td>71.64</td><td>99.47</td><td>100.00</td><td>99.76</td></tr><tr><th scope="row">Trace Inversion</th><td>71.75</td><td>16.21</td><td>64.93</td><td>51.32</td></tr><tr><th scope="row">Global CoT</th><td>58.60</td><td>12.12</td><td>53.45</td><td>44.92</td></tr></tbody></table></div><p>Selected methods from the DeepSeek Web-Bench native-reference cohort. Quality means use 80, 46, and 84 candidates with all three components, respectively, so these are not identical task subsets.</p></section><section><h2 id="slide-6">What the evidence can establish</h2><ul><li><strong>Logs don&#x27;t reveal private reasoning</strong><p>Several explanations can fit the same action. The observable track tests support from the record, while the native track measures recovery of selected steps rather than every detail.</p></li><li><strong>High agreement has a high baseline</strong><p>On the observable Web-Bench retest, judges reached 95.10% weighted agreement with a model-assisted reference. On the same valid slots, always assigning full credit reached 94.76%.</p></li><li><strong>Controlled tests have limits</strong><p>The evaluator caught all 70 planted errors, including claims that used later tool results too early. That does not establish how often it catches naturally occurring errors.</p></li><li><strong>Comparisons depend on what&#x27;s scored</strong><p>Missing generations and invalid reviews can change which candidates enter a method&#x27;s mean. Tool-free QA also uses a different scoring formula, so its raw quality scores are not directly comparable.</p></li></ul></section><section><h2 id="slide-7">Takeaways</h2><ul><li>Treat semantic resemblance and fidelity to a specific run as separate measurements.</li><li>Report both which required facts were covered and which claims were supported: a reconstruction can do well on one and poorly on the other.</li><li>When a reconstruction explains an action, check that its evidence was available before the action happened.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.05074,
+  title = {TraceWitness: Evidence-Grounded Evaluation of Chain-of-Thought Reconstructions},
+  author = {Qi Wang and Han Zheng and Chengcheng Wan and YuYang Zhao},
+  year = {2026},
+  eprint = {2612.05074v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.05074v1}
+}</pre></details></section>
+</main>
+</body>
+</html>

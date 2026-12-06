@@ -987,6 +987,26 @@ when it is available through the Worker assets binding.
   interval without waiting. Run `make lint`, `make typecheck`, and `make test`.
   Issue 07 is in `done/`.
 
+## 09 Owner prototype review preparation (deck writer acceptance)
+
+- `make prototype-review` replays the recorded 4 December listing and runs
+  the ten selected versions through the shared arXiv client, deck writer,
+  figure handler, contract checker and number verifier. It records each
+  step's seconds and token use. It reports per-paper failures and reuses
+  completed decks. The local request count caps retries at fourteen requests.
+- The [offline review index](.scratch/paper-deck-app/prototype-review/index.html)
+  and [review form](.scratch/paper-deck-app/prototype-review/review.md) are
+  linked from issue 09. Both contract checkers accepted all ten live decks.
+  There are 50 flagged numbers, five credited arXiv HTML figures, five
+  original illustrations and 17 unselected papers tied at the cutoff.
+  Chromium opened the index, all ten decks and their figures offline at
+  390 px. The PDFs are ignored by Git and can be restored by the target.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The live `make prototype-review` run made ten generation requests.
+  The repeat run reused all ten decks and made zero generation requests.
+  The personal subscription has no configured per-token dollar rate.
+- The owner or trusted reviewer now records errors and review time for
+  each deck, makes the four decisions and updates the spec's open items.
 ## 51 Figure-first cover merge gate (decision 9)
 
 - The extra evidence entry was `zero` at `/slides/0/figure/alt`. The same

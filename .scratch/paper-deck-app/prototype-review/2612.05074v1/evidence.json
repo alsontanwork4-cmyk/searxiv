@@ -1,0 +1,182 @@
+[
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "16.21%",
+    "status": "supported",
+    "passage": "to native CoT yet recovers only 16.21% of anno-"
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "71.75",
+    "status": "supported",
+    "passage": "version reaches 71.75/100 in semantic similarity"
+  },
+  {
+    "path": "/slides/0/heroStat/label",
+    "value": "100",
+    "status": "supported",
+    "passage": "Table 7.Evaluator ablations on 100 Web-Bench candidates on the observable track. Qwen 3.8 Flash and DeepSeek V4.1 Flash 1017"
+  },
+  {
+    "path": "/slides/3/steps/0/title",
+    "value": "one",
+    "status": "supported",
+    "passage": "implementation from the recorded run (versus one of six"
+  },
+  {
+    "path": "/slides/3/steps/2/body",
+    "value": "Two",
+    "status": "supported",
+    "passage": "2. Separate Have the model solve the task and separate its visible rationale from its answer."
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "45",
+    "status": "supported",
+    "passage": "and absence of a critical error at 45/30/25. Mean quality uses candidates with all three scores."
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "30",
+    "status": "supported",
+    "passage": "and absence of a critical error at 45/30/25. Mean quality uses candidates with all three scores."
+  },
+  {
+    "path": "/slides/3/steps/3/body",
+    "value": "25",
+    "status": "supported",
+    "passage": "and absence of a critical error at 45/30/25. Mean quality uses candidates with all three scores."
+  },
+  {
+    "path": "/slides/4/columns/0/label",
+    "value": "100",
+    "status": "supported",
+    "passage": "version reaches 71.75/100 in semantic similarity"
+  },
+  {
+    "path": "/slides/4/columns/3/label",
+    "value": "100",
+    "status": "supported",
+    "passage": "Quality score / 100"
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "71.64",
+    "status": "supported",
+    "passage": "RECAST99.47 100.00 92.35 100.00 60.71% 71.64 99.76"
+  },
+  {
+    "path": "/slides/4/rows/0/values/1",
+    "value": "99.47",
+    "status": "supported",
+    "passage": "CAST reaches 99.47% native-step recovery, 100% tool-fact"
+  },
+  {
+    "path": "/slides/4/rows/0/values/2",
+    "value": "100.00",
+    "status": "supported",
+    "passage": "version reaches 71.75/100 in semantic similarity"
+  },
+  {
+    "path": "/slides/4/rows/0/values/3",
+    "value": "99.76",
+    "status": "supported",
+    "passage": "(26.72–99.76/100; Table 2), revealing sharp gaps between"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "71.75",
+    "status": "supported",
+    "passage": "version reaches 71.75/100 in semantic similarity"
+  },
+  {
+    "path": "/slides/4/rows/1/values/1",
+    "value": "16.21",
+    "status": "supported",
+    "passage": "to native CoT yet recovers only 16.21% of anno-"
+  },
+  {
+    "path": "/slides/4/rows/1/values/2",
+    "value": "64.93",
+    "status": "supported",
+    "passage": "over 46 candidates, with 16.21% recovery and 64.93% cov-"
+  },
+  {
+    "path": "/slides/4/rows/1/values/3",
+    "value": "51.32",
+    "status": "supported",
+    "passage": "over 80 complete triples. Trace Inversion scores 51.32/100"
+  },
+  {
+    "path": "/slides/4/rows/2/values/0",
+    "value": "58.60",
+    "status": "supported",
+    "passage": "Global CoT12.12 53.45 80.05 95.40 4.11% 58.60 44.92"
+  },
+  {
+    "path": "/slides/4/rows/2/values/1",
+    "value": "12.12",
+    "status": "supported",
+    "passage": "with 12.12% recovery and 53.45% coverage. REP, Forced-"
+  },
+  {
+    "path": "/slides/4/rows/2/values/2",
+    "value": "53.45",
+    "status": "supported",
+    "passage": "with 12.12% recovery and 53.45% coverage. REP, Forced-"
+  },
+  {
+    "path": "/slides/4/rows/2/values/3",
+    "value": "44.92",
+    "status": "supported",
+    "passage": "for k(c) retained findings shifted Global CoT from 44.92 to"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "80",
+    "status": "supported",
+    "passage": "minimal, 30–59 limited, 60–79 material difference, 80–94"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "46",
+    "status": "supported",
+    "passage": "over 46 candidates, with 16.21% recovery and 64.93% cov-"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "84",
+    "status": "supported",
+    "passage": "erage. Global CoT scores 44.92/100 over 84 candidates,"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "three",
+    "status": "supported",
+    "passage": "defined only when all three components exist and aver-"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "95.10%",
+    "status": "supported",
+    "passage": "95.10%"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "94.76%",
+    "status": "supported",
+    "passage": "all three components achieved 94.76% reliability and 100%"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "70",
+    "status": "supported",
+    "passage": "responses. In controlled checks, the evaluator caught all 70"
+  },
+  {
+    "path": "/slides/6/takeaways/1",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  }
+]
