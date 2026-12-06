@@ -296,3 +296,21 @@ title as the main heading on the paper page. Both waits work without JavaScript.
 The existing Chromium likes tests cover liking from the Feed, unliking on the
 paper page, double-tapping a slide there, and finding liked papers in the Library.
 Run `make lint`, `make typecheck`, and `make test`. Both issues are already in `done/`.
+
+## 17 Paper page and slide links merge with 19 Explore grid
+
+Chromium can reach the destination address before its headings are visible.
+Delaying the main HTML from the local Worker reproduced all three reported
+failures at the expected addresses. The same browser tests passed with the
+delayed responses after switching the heading checks to Playwright's visibility
+waits.
+
+- `web/test/app.test.js` waits for the Feed headline and the paper title after
+  following links from the not-found page. `web/test/explore.test.js` waits for
+  the deck cover on the paper page after pressing Enter. The test still advances
+  to the second slide.
+- `web/test/reader-shell.test.js` waits for each destination's main heading
+  before checking the active navigation link. The Privacy and Terms test hit
+  the same race in the full suite and now waits for the heading and review
+  notice. All existing tests were kept.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 17 is already in `done/`.

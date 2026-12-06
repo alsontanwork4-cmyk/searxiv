@@ -34,11 +34,11 @@ test("a reader can return from a not-found page to the feed and open a paper", a
 
     await page.getByRole("link", { name: "Back to the feed" }).click();
     assert.equal(page.url(), `${baseUrl}/`);
-    assert.ok(await page.getByRole("heading", { name: headline }).isVisible());
+    await page.getByRole("heading", { name: headline }).waitFor();
 
     await page.getByRole("link", { name: headline }).click();
     assert.equal(page.url(), `${baseUrl}/p/2612.00001`);
-    assert.ok(await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 }).isVisible());
+    await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 }).waitFor();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
 

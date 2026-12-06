@@ -111,7 +111,7 @@ test("opening a cover with the keyboard takes the guest to its paper", async () 
     const cover = page.getByRole("link", { name: "Cache less and still reuse work", exact: true });
     await cover.press("Enter");
     assert.equal(new URL(page.url()).pathname, "/p/2612.00001");
-    assert.ok(await page.getByRole("heading", { name: "Cache less and still reuse work" }).isVisible());
+    await page.getByRole("heading", { name: "Cache less and still reuse work" }).waitFor();
     await page.getByRole("button", { name: "Next slide" }).click();
     assert.ok(await page.getByRole("heading", { name: "What gets kept?" }).isVisible());
   });
