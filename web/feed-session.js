@@ -68,6 +68,7 @@ export async function readSessionPaper(db, guestId, date, arxivId) {
   return {
     paper: paper ? {
       ...paper, previousArxivId: boards[index - 1]?.arxivId, nextArxivId: boards[index + 1]?.arxivId,
+      nextBoardNumber: boards[index + 1]?.boardNumber,
     } : null,
     cursor: undefined,
   };

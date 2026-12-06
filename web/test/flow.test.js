@@ -58,8 +58,9 @@ test("a direct Flow address serves one deck in a full-screen reader on desktop a
     const main = page.getByRole("main");
     await expect(main.getByRole("region", { name: sampleTitle })).toBeVisible();
     await expect(main.getByRole("region")).toHaveCount(1);
-    await expect(main.getByRole("group")).toHaveCount(1);
-    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await expect(main.getByRole("group", { name: /^\d+ of \d+$/ })).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Flow", exact: true })).toHaveAttribute("aria-current", "page");
 
     for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 667 }]) {
       await page.setViewportSize(viewport);
@@ -67,9 +68,11 @@ test("a direct Flow address serves one deck in a full-screen reader on desktop a
         const screen = await main.boundingBox();
         const slide = await main.getByRole("group", { name: "1 of 8" }).boundingBox();
         assert.ok(screen && slide);
-        assert.deepEqual(screen, { x: 0, y: 0, ...viewport });
-        assert.ok(slide.x >= 0 && slide.x + slide.width <= viewport.width);
-        assert.ok(slide.y >= 0 && slide.y + slide.height <= viewport.height);
+        assert.deepEqual(screen, viewport.width === 1440
+          ? { x: 248, y: 0, width: 1192, height: 900 }
+          : { x: 0, y: 0, width: 375, height: 603 });
+        assert.ok(slide.x >= screen.x && slide.x + slide.width <= screen.x + screen.width);
+        assert.ok(slide.y >= screen.y && slide.y + slide.height <= screen.y + screen.height);
       });
     }
   });

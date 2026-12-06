@@ -70,13 +70,16 @@ function enableLikes(controls, initialState) {
   const feedback = controls.querySelector("[role=alert]");
   if (!deck || !button?.disabled || !count || !feedback) return;
 
+  const announcement = count.querySelector("[data-like-count-announcement]") ?? count;
+  const displayCount = count.querySelector("[data-like-count-display]");
   let state = initialState;
   let pending = false;
 
   const render = (/** @type {LikeState} */ next) => {
     button.setAttribute("aria-pressed", String(next.liked));
     const label = `${next.count} ${next.count === 1 ? "like" : "likes"}`;
-    if (count.textContent !== label) count.textContent = label;
+    if (announcement.textContent !== label) announcement.textContent = label;
+    if (displayCount && displayCount.textContent !== String(next.count)) displayCount.textContent = String(next.count);
   };
 
   const toggleLike = async () => {

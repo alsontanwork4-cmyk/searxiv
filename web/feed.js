@@ -201,7 +201,10 @@ export async function readFeedPaper(db, selection, guestId, arxivId, cursor) {
   const position = cursor && usesReadingOrder(selection)
     ? await findFeedCursor(db, cursorSelection(selection, guestId), cursor) : null;
   const { sql, bindings } = rankedFeed(selection, guestId, position?.savedScores ?? null, { flow: true, currentPaper: arxivId });
-  /** @type {(import("./catalogue.js").PublishedCard & { previousArxivId: string | null, nextArxivId: string | null }) | null} */
+  /** @type {(import("./catalogue.js").PublishedCard & {
+   * boardNumber: number | null, sessionDate: string | null, boardTotal: number,
+   * previousArxivId: string | null, nextArxivId: string | null, nextBoardNumber: number | null
+   * }) | null} */
   const paper = await db.prepare(`
     ${sql},
     ordered AS (
@@ -215,8 +218,14 @@ export async function readFeedPaper(db, selection, guestId, arxivId, cursor) {
       WHERE (? IS NULL OR arxivId = ?)
       ORDER BY ${feedOrderBy} LIMIT 1
     )
-    SELECT cards.*, chosen.previousArxivId, chosen.nextArxivId FROM cards
+    SELECT cards.*, chosen.previousArxivId, chosen.nextArxivId, next_board.board_number AS nextBoardNumber,
+      board.board_number AS boardNumber, board.session_date AS sessionDate,
+      (SELECT count(*) FROM session_boards AS member JOIN published_decks AS deck ON deck.arxiv_id = member.arxiv_id
+        WHERE member.session_date = board.session_date) AS boardTotal
+    FROM cards
     LEFT JOIN chosen USING (arxivId)
+    LEFT JOIN session_boards AS board ON board.arxiv_id = cards.arxivId
+    LEFT JOIN session_boards AS next_board ON next_board.arxiv_id = chosen.nextArxivId
     WHERE cards.arxivId = COALESCE(?, chosen.arxivId)
   `).bind(...bindings, arxivId, arxivId, arxivId).first();
   return { paper, cursor: position ? cursor : undefined };

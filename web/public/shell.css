@@ -319,6 +319,12 @@
   --theme-to-dark: flex;
   --theme-to-light: none;
   --stage-control-fill: rgb(255 255 255 / 14%);
+  --stage-ink: var(--panel-light);
+  --stage-ink-secondary: color-mix(in srgb, var(--stage-ink) 82%, transparent);
+  --stage-ink-meta: color-mix(in srgb, var(--stage-ink) 78%, transparent);
+  --flow-header-height: 58px;
+  --flow-reading-width: 488px;
+  --flow-board-size: 32px;
 
   color-scheme: light dark;
   background: var(--ground);
