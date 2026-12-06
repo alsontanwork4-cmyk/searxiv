@@ -1,10 +1,19 @@
 import { execFileSync, fork } from "node:child_process";
-import { once } from "node:events";
+import { EventEmitter, once } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before } from "node:test";
 import { chromium } from "playwright";
+import { expect as playwrightExpect } from "playwright/test";
+
+const testTimeout = 30_000;
+export const expect = playwrightExpect.configure({ timeout: testTimeout });
+
+/** @param {() => Promise<void>} check */
+export function expectBrowserState(check) {
+  return expect(check).toPass({ timeout: testTimeout });
+}
 
 /** @typedef {{ seed?: (directory: string) => void, vars?: Record<string, string> }} LocalAppOptions */
 
@@ -51,7 +60,7 @@ async function startLocalApp({ seed, vars } = {}) {
     let output = "";
     const startupTimeout = setTimeout(() => {
       reject(new Error(`Wrangler did not start:\n${output}`));
-    }, 20_000);
+    }, testTimeout);
 
     child.once("error", (error) => {
       clearTimeout(startupTimeout);
@@ -89,12 +98,34 @@ async function stopLocalApp() {
 export async function withBrowserPage(read, options) {
   // Restricted macOS shells can run headless Chromium without its Mach port rendezvous service.
   const args = process.platform === "darwin" ? ["--single-process", "--in-process-gpu"] : [];
-  const browser = await chromium.launch({ args });
+  const browser = await chromium.launch({ args, timeout: testTimeout });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
-    page.setDefaultTimeout(3_000);
+    page.setDefaultTimeout(testTimeout);
     await read(page);
   } finally {
     await browser.close();
+  }
+}
+
+/**
+ * Hold one real request while checking the UI, then let it reach the local Worker.
+ * @param {import("playwright").Page} page
+ * @param {string | RegExp} url
+ * @param {() => Promise<void>} observe
+ */
+export async function observeBeforeResponse(page, url, observe) {
+  const gate = new EventEmitter();
+  const released = once(gate, "release");
+  await page.route(url, async (route) => {
+    await released;
+    await route.continue();
+  }, { times: 1 });
+
+  try {
+    await observe();
+    return page.waitForResponse(url);
+  } finally {
+    gate.emit("release");
   }
 }

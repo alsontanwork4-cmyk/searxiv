@@ -354,3 +354,16 @@ waits.
   the same race in the full suite and now waits for the heading and review
   notice. All existing tests were kept.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 17 is already in `done/`.
+
+## 20 Search merge gate and browser test waits
+
+The arXiv lookup browser test checks the paper title as the main heading and the
+published deck headline as the cover heading. A longer simulated response reproduced
+the old likes test's three-second timeout. The likes and feed tests now hold a real
+request until the count or loading message appears, then let the local Worker respond.
+
+- `web/test/local-app.js` shares a 30-second timeout between Playwright assertions,
+  browser operations and Worker startup. Browser tests in `web/test/` wait for the
+  expected state, including layout and focus. The touch likes test supplies gesture
+  timestamps so scheduling delays between browser commands do not change the gesture.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 20 is already in `done/`.

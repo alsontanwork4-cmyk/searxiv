@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
-import { URL } from "node:url";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp({ seed: seedSearch });
 
@@ -69,29 +68,34 @@ test("Explore keeps the submitted search in the address and Back restores it", a
     const query = "  Selective Caching  ";
     await search.fill(query);
     await search.press("Enter");
-    assert.equal(new URL(page.url()).searchParams.get("q"), query);
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === query);
 
     await page.reload();
-    assert.equal(await search.inputValue(), query);
+    await expect(search).toHaveValue(query);
     const cover = page.getByRole("link", { name: "Cache less and still reuse work" });
     await cover.press("Enter");
-    assert.equal(new URL(page.url()).pathname, "/p/2612.00001");
+    await expect(page).toHaveURL((url) => url.pathname === "/p/2612.00001");
 
     await page.goBack();
-    assert.equal(new URL(page.url()).searchParams.get("q"), query);
-    assert.equal(await search.inputValue(), query);
-    assert.ok(await cover.isVisible());
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === query);
+    await expect(search).toHaveValue(query);
+    await expect(cover).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
 });
 
 test("an arXiv id or link opens the matching published deck directly", async () => {
+  const title = "Selective Caching for Repeated Requests";
+  const headline = "Cache less and still reuse work";
   const references = [
-    { query: "2612.00001", id: "2612.00001", headline: "Cache less and still reuse work" },
-    { query: "https://arxiv.org/abs/2612.00001v1", id: "2612.00001", headline: "Cache less and still reuse work" },
-    { query: "https://arxiv.org/pdf/cs.AI/0612001v2.pdf#page=2", id: "cs.AI/0612001", headline: "An earlier benchmark" },
+    { query: "2612.00001", id: "2612.00001", title, headline },
+    { query: "https://arxiv.org/abs/2612.00001v1", id: "2612.00001", title, headline },
+    {
+      query: "https://arxiv.org/pdf/cs.AI/0612001v2.pdf#page=2", id: "cs.AI/0612001",
+      title: "An Earlier Benchmark", headline: "An earlier benchmark",
+    },
   ];
   await withBrowserPage(async (page) => {
-    for (const { query, id, headline } of references) {
+    for (const { query, id, title, headline } of references) {
       const response = await fetch(`${baseUrl}/api/search?q=${encodeURIComponent(query)}`);
       assert.equal(response.status, 200, query);
       const { items } = await response.json();
@@ -102,8 +106,9 @@ test("an arXiv id or link opens the matching published deck directly", async () 
       const search = page.getByRole("searchbox", { name: "Search papers" });
       await search.fill(query);
       await search.press("Enter");
-      assert.equal(new URL(page.url()).pathname, `/p/${encodeURIComponent(id)}`);
-      assert.ok(await page.getByRole("heading", { name: headline, level: 1 }).isVisible());
+      await expect(page).toHaveURL((url) => url.pathname === `/p/${encodeURIComponent(id)}`);
+      await expect(page.getByRole("heading", { name: title, level: 1, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: headline, level: 2, exact: true })).toBeVisible();
     }
   }, { javaScriptEnabled: false });
 });
@@ -125,10 +130,10 @@ test("Explore explains a search miss and suggests what to try", async () => {
       const search = page.getByRole("searchbox", { name: "Search papers" });
       await search.fill(query);
       await search.press("Enter");
-      assert.equal(new URL(page.url()).searchParams.get("q"), query);
-      assert.ok(await page.getByText(message, { exact: true }).isVisible());
-      assert.ok(await page.getByText("Try another title or author name, or check the arXiv link or ID.").isVisible());
-      assert.equal(await page.getByRole("list", { name: "Deck covers" }).getByRole("link").count(), 0);
+      await expect(page).toHaveURL((url) => url.searchParams.get("q") === query);
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      await expect(page.getByText("Try another title or author name, or check the arXiv link or ID.")).toBeVisible();
+      await expect(page.getByRole("list", { name: "Deck covers" }).getByRole("link")).toHaveCount(0);
     }
   }, { javaScriptEnabled: false });
 });
@@ -138,22 +143,23 @@ test("paging search results keeps the query and topic active", async () => {
     await page.goto(`${baseUrl}/explore?q=benchmark`);
     const topics = page.getByRole("navigation", { name: "Explore topics" });
     await topics.getByRole("link", { name: "Efficient inference" }).click();
-    assert.equal(new URL(page.url()).searchParams.get("q"), "benchmark");
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "benchmark"
+      && url.searchParams.get("topic") === "Efficient inference");
 
     const search = page.getByRole("searchbox", { name: "Search papers" });
     await search.fill("benchmark result");
     await search.press("Enter");
-    const params = new URL(page.url()).searchParams;
-    assert.equal(params.get("topic"), "Efficient inference");
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "benchmark result"
+      && url.searchParams.get("topic") === "Efficient inference");
 
     const covers = page.getByRole("list", { name: "Deck covers" });
-    assert.equal(await covers.getByRole("link").count(), 24);
+    await expect(covers.getByRole("link")).toHaveCount(24);
     const lastResult = covers.getByRole("link", { name: "Benchmark Result 1", exact: true });
     await page.keyboard.press("End");
     await lastResult.waitFor();
-    assert.equal(await covers.getByRole("link").count(), 25);
-    assert.equal(await covers.getByRole("link", { name: "An earlier benchmark", exact: true }).count(), 0);
-    assert.ok(await page.getByText("No more covers.").isVisible());
-    assert.equal(new URL(page.url()).searchParams.get("q"), "benchmark result");
+    await expect(covers.getByRole("link")).toHaveCount(25);
+    await expect(covers.getByRole("link", { name: "An earlier benchmark", exact: true })).toHaveCount(0);
+    await expect(page.getByText("No more covers.")).toBeVisible();
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "benchmark result");
   }, { viewport: { width: 375, height: 667 } });
 });

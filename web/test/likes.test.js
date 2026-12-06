@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, observeBeforeResponse, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -53,35 +53,32 @@ test("the Like button changes the count immediately and the saved state follows 
     await page.goto(baseUrl);
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
     const like = card.getByRole("button", { name: "Like", exact: true, pressed: false });
-    await like.waitFor();
-    assert.ok(await card.getByText("0 likes", { exact: true }).isVisible());
+    await expect(like).toBeEnabled();
+    await expect(card.getByText("0 likes", { exact: true })).toBeVisible();
 
-    const network = await page.context().newCDPSession(page);
-    await network.send("Network.emulateNetworkConditions", {
-      offline: false, latency: 1000, downloadThroughput: -1, uploadThroughput: -1,
+    const saveUrl = `${baseUrl}${likesPath}/${arxivId}`;
+    const saved = await observeBeforeResponse(page, saveUrl, async () => {
+      await like.press("Enter");
+      await expect(card.getByText("1 like", { exact: true }), "count updates before the save response").toBeVisible();
+      await expect(card.getByRole("button", { name: "Like", exact: true, pressed: true })).toBeVisible();
     });
-    const saved = page.waitForResponse((response) => response.url() === `${baseUrl}${likesPath}/${arxivId}`);
-    await like.press("Enter");
-    await Promise.race([
-      card.getByText("1 like", { exact: true }).waitFor(),
-      saved.then(() => { throw new Error("The count waited for the save response."); }),
-    ]);
-    await card.getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor();
-    assert.equal((await saved).status(), 200);
-    await network.detach();
+    assert.equal(saved.request().method(), "PUT");
+    assert.equal(saved.status(), 200);
 
     await page.reload();
     await card.getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor();
-    assert.ok(await card.getByText("1 like", { exact: true }).isVisible());
+    await expect(card.getByText("1 like", { exact: true })).toBeVisible();
 
     await card.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
     const unlike = page.getByRole("button", { name: "Like", exact: true, pressed: true });
-    const removed = page.waitForResponse((response) => response.request().method() === "DELETE");
-    await unlike.click();
-    assert.equal((await removed).status(), 200);
+    const [removed] = await Promise.all([
+      page.waitForResponse((response) => response.url() === saveUrl && response.request().method() === "DELETE"),
+      unlike.click(),
+    ]);
+    assert.equal(removed.status(), 200);
     await page.reload();
-    await page.getByRole("button", { name: "Like", exact: true, pressed: false }).waitFor();
-    assert.ok(await page.getByText("0 likes", { exact: true }).isVisible());
+    await expect(page.getByRole("button", { name: "Like", exact: true, pressed: false })).toBeEnabled();
+    await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
   });
 });
 
@@ -90,24 +87,32 @@ test("a touch guest can like and unlike by double-tapping a slide", async () => 
     await page.goto(`${baseUrl}/p/${arxivId}`);
     const slide = page.getByRole("group", { name: "1 of 8" });
     const like = page.getByRole("button", { name: "Like", exact: true, pressed: false });
-    await like.waitFor();
+    await expect(like).toBeEnabled();
     await slide.scrollIntoViewIfNeeded();
     const box = await slide.boundingBox();
     assert.ok(box);
-    const tap = () => page.touchscreen.tap(box.x + box.width - 20, box.y + 20);
+    const touch = await page.context().newCDPSession(page);
+    const point = { x: box.x + box.width - 20, y: box.y + 20 };
+    let tapTime = Date.now() / 1_000;
+    async function tap() {
+      // Keep each gesture's timing independent of delays between test commands.
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point], timestamp: tapTime });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: tapTime + 0.05 });
+      tapTime += 0.12;
+    }
 
     await tap();
-    assert.ok(await like.isVisible());
+    await expect(like).toBeVisible();
     await tap();
     const liked = page.getByRole("button", { name: "Like", exact: true, pressed: true });
-    await liked.and(page.locator(":not([aria-disabled=true])")).waitFor();
-    assert.ok(await page.getByText("1 like", { exact: true }).isVisible());
-    assert.ok(await slide.isVisible());
+    await expect(liked).toBeEnabled();
+    await expect(page.getByText("1 like", { exact: true })).toBeVisible();
+    await expect(slide).toBeVisible();
 
     await tap();
     await tap();
-    await like.and(page.locator(":not([aria-disabled=true])")).waitFor();
-    assert.ok(await page.getByText("0 likes", { exact: true }).isVisible());
+    await expect(like).toBeEnabled();
+    await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
   }, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 });
 
@@ -117,13 +122,13 @@ test("the Library lists the guest's liked papers and removes them when unliked",
     await page.goto(baseUrl);
     await page.getByRole("link", { name: "Library" }).click();
     await page.getByRole("heading", { name: "Liked papers" }).waitFor();
-    assert.ok(await page.getByText("You haven't liked any papers yet.").isVisible());
+    await expect(page.getByText("You haven't liked any papers yet.")).toBeVisible();
 
     await page.getByRole("link", { name: "Feed" }).click();
     const like = page.getByRole("button", { name: "Like", exact: true, pressed: false });
     await like.click();
     const liked = page.getByRole("button", { name: "Like", exact: true, pressed: true });
-    await liked.and(page.locator(":not([aria-disabled=true])")).waitFor();
+    await expect(liked).toBeEnabled();
 
     await page.getByRole("link", { name: "Library" }).click();
     const paperLink = page.getByRole("link", { name: title });
@@ -137,11 +142,11 @@ test("the Library lists the guest's liked papers and removes them when unliked",
     assert.deepEqual(await otherList.json(), { items: [] });
 
     await paperLink.click();
-    assert.equal(page.url(), `${baseUrl}/p/${arxivId}`);
+    await expect(page).toHaveURL(`${baseUrl}/p/${arxivId}`);
     await liked.click();
-    await like.and(page.locator(":not([aria-disabled=true])")).waitFor();
+    await expect(like).toBeEnabled();
     await page.getByRole("link", { name: "Library" }).click();
-    assert.ok(await page.getByText("You haven't liked any papers yet.").isVisible());
-    assert.equal(await paperLink.count(), 0);
+    await expect(page.getByText("You haven't liked any papers yet.")).toBeVisible();
+    await expect(paperLink).toHaveCount(0);
   });
 });
