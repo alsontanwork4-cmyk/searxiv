@@ -2,7 +2,11 @@ import { Hono } from "hono";
 import { html, raw } from "hono/html";
 import { commentAssets, commentCount, readDiscussion, renderComments } from "./comments.js";
 import { renderDeckText } from "./deck-text.js";
-import { carouselAssets, renderDeck } from "./deck.js";
+import { carouselAssets } from "./deck.js";
+import {
+  paperPageAssets, readPaperApproval, readPaperSession, renderPaperArticle,
+  renderPaperDetails, renderRelatedPapers, slideLinkNotice,
+} from "./paper-page.js";
 import { page } from "./reader-shell.js";
 import { previewMetadata } from "./sharing.js";
 
@@ -67,20 +71,23 @@ catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
   const deck = /** @type {Deck} */ (JSON.parse(paper.content));
   const firstSlide = deck.slides[0];
   const cover = firstSlide.type === "cover" ? firstSlide : undefined;
+  const lastSlide = deck.slides.at(-1);
+  const outro = lastSlide?.type === "outro" ? lastSlide : undefined;
   const slide = c.req.param("slide") ?? "1";
   const initialSlide = Number(slide);
   if (!/^[1-9][0-9]*$/.test(slide) || initialSlide > deck.slides.length) return c.notFound();
   c.set("usageDeck", paper.arxivId);
 
-  /** @type {import("@cloudflare/workers-types").D1Result<Pick<PublishedCard, "arxivId" | "title">>} */
-  const { results: morePapers } = await c.env.DB.prepare(`
-    WITH cards AS (${selectDeck})
-    SELECT arxivId, title FROM cards WHERE arxivId != ?
-    ORDER BY paperDate DESC, arxivId DESC LIMIT 6
-  `).bind(paper.arxivId).all();
-  const discussion = await readDiscussion(c.env.DB, paper.arxivId, c.get("guest").id);
+  const guest = c.get("guest");
+  const [session, discussion, approval] = await Promise.all([
+    readPaperSession(c.env.DB, paper.arxivId, guest.id),
+    readDiscussion(c.env.DB, paper.arxivId, guest.id),
+    readPaperApproval(c.env.DB, paper.arxivId, deck.paperVersion),
+  ]);
+  const related = await renderRelatedPapers(c.env.DB, paper.arxivId, session);
   const canonical = new globalThis.URL(paperPath(paper.arxivId), c.req.url).href;
   const textPath = `${paperPath(paper.arxivId)}/text`;
+  const details = renderPaperDetails(paper, deck, cover, outro, approval);
   const metadata = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "ScholarlyArticle",
@@ -92,26 +99,16 @@ catalogueRoutes.get("/p/:arxivId/:slide?", async (c) => {
     identifier: `arXiv:${paper.arxivId}`,
   }).replaceAll("<", "\\u003c");
   return page(c, paper.title, html`
-    <article aria-labelledby="paper-title">
-      <p>Shared paper</p>
-      <h1 id="paper-title">${paper.title}</h1>
-      ${cover ? html`<p>${cover.authors}</p>` : ""}
-      <p>${deck.summary}</p>
-      ${renderDeck(paper, deck, { initialSlide })}
-      <p><a href="${textPath}">Read deck as plain text</a></p>
-    </article>
-    ${discussion ? renderComments(discussion, paper.arxivId, c.get("guest").displayName) : ""}
-    ${morePapers.length ? html`
-      <section aria-labelledby="more-papers">
-        <h2 id="more-papers">More papers</h2>
-        <ul>${morePapers.map((paper) => html`
-          <li><a href="${paperPath(paper.arxivId)}">${paper.title}</a></li>
-        `)}</ul>
-      </section>
-    ` : ""}
-  `, { head: html`
+    ${c.req.param("slide") ? slideLinkNotice(initialSlide) : ""}
+    ${renderPaperArticle(paper, deck, cover, outro, {
+      initialSlide, textPath, board: session.find((board) => board.arxivId === paper.arxivId), abstract: details.abstract,
+      comments: discussion ? renderComments(discussion, paper.arxivId, guest.displayName) : html``,
+    })}
+    ${related}
+  `, { currentPath: "/", sideColumn: details.about, sideColumnLabel: "About this paper", head: html`
     ${carouselAssets}
     ${commentAssets}
+    ${paperPageAssets}
     <link rel="canonical" href="${canonical}">
     <link rel="alternate" type="text/plain" href="${textPath}">
     <meta name="description" content="${deck.summary}">

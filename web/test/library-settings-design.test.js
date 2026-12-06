@@ -15,12 +15,13 @@ test("the Library marks the chosen tab in yellow and explains guest history", as
     const tabs = main.getByRole("tablist", { name: "Library" });
     const recentlyRead = tabs.getByRole("tab", { name: "Recently read", selected: true });
     const liked = tabs.getByRole("tab", { name: "Liked", exact: true });
-    const collections = tabs.getByRole("tab", { name: "Collections" });
+    const readingList = tabs.getByRole("tab", { name: "Reading List" });
+    await expect(tabs.getByRole("tab")).toHaveText(["Reading List", "Liked", "Recently read"]);
     const yellow = "rgb(255, 210, 31)";
     await expect(recentlyRead.getByText("Recently read")).toHaveCSS("background-color", yellow);
     await expect(liked.getByText("Liked", { exact: true })).toHaveCSS("color", "rgb(92, 98, 109)");
 
-    const bounds = await Promise.all([collections, liked, recentlyRead].map((tab) => tab.boundingBox()));
+    const bounds = await Promise.all([readingList, liked, recentlyRead].map((tab) => tab.boundingBox()));
     for (const box of bounds) {
       assert.ok(box && box.height >= 44);
       assert.ok(Math.abs(box.width - (bounds[0]?.width ?? 0)) < 1);

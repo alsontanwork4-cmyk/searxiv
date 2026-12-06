@@ -28,7 +28,7 @@ export function shellIcon(shape) {
     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
 }
 
-const searchIcon = shellIcon(html`<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>`);
+export const searchIcon = shellIcon(html`<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>`);
 const shortcutsIcon = shellIcon(html`
   <rect x="2.5" y="6" width="19" height="12" rx="2.4"/>
   <path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M7.5 14h9"/>
@@ -62,11 +62,15 @@ function themeToggle(address) {
  *   status?: 200 | 400 | 401 | 404,
  *   head?: ReturnType<typeof html>,
  *   sideColumn?: ReturnType<typeof html>,
+ *   sideColumnLabel?: string,
+ *   currentPath?: string,
  *   publicContent?: boolean,
  *   fullScreen?: boolean,
  * }} [options]
  */
-export function page(c, title, content, { status = 200, head, sideColumn, publicContent = false, fullScreen = false } = {}) {
+export function page(c, title, content, {
+  status = 200, head, sideColumn, sideColumnLabel, currentPath = c.req.path, publicContent = false, fullScreen = false,
+} = {}) {
   c.header("Cache-Control", publicContent ? "public, max-age=0, must-revalidate" : "private, no-store");
   const theme = publicContent ? "system" : readerTheme(c);
   if (!publicContent && c.get("guest")?.account) syncOfflineTheme(c, theme);
@@ -84,6 +88,7 @@ export function page(c, title, content, { status = 200, head, sideColumn, public
         <link rel="stylesheet" href="/shell.css">
         ${sheetAssets}
         <link rel="stylesheet" href="/shortcuts.css">
+        ${!publicContent && c.get("guest")?.account ? html`<link rel="stylesheet" href="/collections.css">` : ""}
         ${quietStateStyles}
         <script type="module" src="/offline.js"></script>
         <script type="module" src="/shortcuts.js"></script>
@@ -100,7 +105,7 @@ export function page(c, title, content, { status = 200, head, sideColumn, public
             </div>
             <nav class="primary-nav" aria-label="Main">
               ${primaryLinks.map(([href, label, icon]) => html`
-                <a href="${href}" aria-current="${href === c.req.path ? "page" : "false"}">
+                <a href="${href}" aria-current="${href === currentPath ? "page" : "false"}">
                   <span class="nav-icon">${shellIcon(icon)}</span>
                   <span>${label}</span>
                 </a>
@@ -119,7 +124,7 @@ export function page(c, title, content, { status = 200, head, sideColumn, public
           ${content}
         </main>
         ${fullScreen ? "" : html`
-          <aside aria-label="${sideColumn ? "Feed details" : "About searxiv"}">
+          <aside aria-label="${sideColumnLabel ?? (sideColumn ? `${title} details` : "About searxiv")}">
             ${sideColumn ?? html`<p>Short slide decks explaining AI papers from arXiv.</p>`}
           </aside>
         `}

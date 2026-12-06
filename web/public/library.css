@@ -38,6 +38,7 @@ body:has(> main > .library) {
 
 .library-tabs [role="tab"] {
   flex: 1 1 0;
+  min-inline-size: 0;
   padding: 0;
 }
 
@@ -112,30 +113,38 @@ body:has(> main > .library) {
   }
 }
 
-.library-papers {
+.library-list {
   margin: var(--space-hair) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.library-papers li {
+.library-list > li {
   border-block-end: var(--hairline);
 }
 
-.library-reading-row[href] {
+.library-row[href] {
   display: flex;
+  align-items: center;
   gap: var(--space-md);
   min-block-size: var(--sheet-row-height);
   padding-block: var(--space-10);
   text-decoration: none;
 }
 
-.library-reading-summary {
+.library-row-with-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.library-row-summary {
   flex: 1;
   min-inline-size: 0;
 }
 
-.library-reading-title {
+.library-row-title {
   display: -webkit-box;
   overflow: hidden;
   font-size: var(--size-tab);
@@ -178,7 +187,7 @@ body:has(> main > .library) {
   background: var(--ink);
 }
 
-.library-reading-row > svg {
+.library-row > svg {
   flex: none;
   inline-size: var(--space-18);
   block-size: var(--space-18);

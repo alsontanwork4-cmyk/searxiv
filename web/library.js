@@ -2,8 +2,12 @@ import { Hono } from "hono";
 import { html } from "hono/html";
 import { renderBoardTile } from "./board-tile.js";
 import { paperPath } from "./catalogue.js";
+import { collectionLibrary } from "./collection-controls.js";
+import { collectionRoutes } from "./collections.js";
 import { dateLabel } from "./feed-session.js";
+import { libraryLink } from "./library-row.js";
 import { protectGuestWrite } from "./protection.js";
+import { sheetIcon } from "./reader-sheets.js";
 import { changeSave } from "./reading-list.js";
 import { page } from "./reader-shell.js";
 
@@ -11,6 +15,8 @@ import { page } from "./reader-shell.js";
 
 /** @type {Hono<GuestEnv>} */
 export const libraryRoutes = new Hono();
+
+libraryRoutes.route("/api/library/collections", collectionRoutes);
 
 /** @typedef {{ arxivId: string, title: string }} LibraryPaper */
 /** @typedef {LibraryPaper & {
@@ -121,31 +127,27 @@ function readingTimeLabel(date, now) {
 }
 
 /** @param {ReadingRow} paper @param {Date} now */
-function renderReadingRow(paper, now) {
+function readingLink(paper, now) {
   const finished = paper.finished === 1;
   const slide = Math.min(paper.furthestSlide, paper.slides);
   const time = new Date(`${paper.lastReadAt.replace(" ", "T")}Z`);
-  return html`<li>
-    <a class="library-reading-row" href="${paperPath(paper.arxivId)}" aria-labelledby="history-${paper.arxivId}">
-      ${paper.boardNumber === null ? "" : renderBoardTile(paper.boardNumber, paper.primaryTopic,
-        { size: "list", read: finished, label: true })}
-      <span class="library-reading-summary">
-        <span class="library-reading-title" id="history-${paper.arxivId}">${paper.title}</span>
-        <span class="library-reading-detail">
-          <progress aria-label="Deck progress" value="${finished ? paper.slides : slide}" max="${paper.slides}"></progress>
-          <span><span>${finished ? "Finished" : `Slide ${slide} of ${paper.slides}`}</span> ·
-            <time datetime="${time.toISOString()}">${readingTimeLabel(time, now)}</time>
-          </span>
+  return libraryLink(paperPath(paper.arxivId), paper.title, {
+    leading: paper.boardNumber === null ? undefined : renderBoardTile(paper.boardNumber, paper.primaryTopic,
+      { size: "list", read: finished, label: true }),
+    detail: html`
+      <span class="library-reading-detail">
+        <progress aria-label="Deck progress" value="${finished ? paper.slides : slide}" max="${paper.slides}"></progress>
+        <span><span>${finished ? "Finished" : `Slide ${slide} of ${paper.slides}`}</span> ·
+          <time datetime="${time.toISOString()}">${readingTimeLabel(time, now)}</time>
         </span>
       </span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-    </a>
-  </li>`;
+    `,
+  });
 }
 
 const libraryTabs = [
-  { id: "reading-list", label: "Collections", read: readSavedPapers, empty: "You haven't saved any papers yet." },
+  { id: "reading-list", label: "Reading List", read: readSavedPapers, empty: "You haven't saved any papers yet." },
+  { id: "collections", label: "Collections" },
   { id: "liked", label: "Liked", read: readLikedPapers, empty: "You haven't liked any papers yet." },
   { id: "recently-read", label: "Recently read", read: readRecentPapers, empty: "You haven't read any papers yet." },
 ];
@@ -153,15 +155,27 @@ const libraryTabs = [
 libraryRoutes.get("/library", async (c) => {
   const { account, displayName } = c.get("guest");
   const tab = c.req.query("tab");
-  const selected = libraryTabs.find(({ id }) => id === tab) ?? libraryTabs[account ? 0 : 1];
-  const papers = await selected.read(c);
-  const empty = !account && selected.id === "reading-list"
-    ? "Your Reading List is available when you're signed in." : selected.empty;
-  const now = new Date();
-  const results = papers.length ? html`
-    <ul class="library-papers">${papers.map((paper) => hasReadingProgress(paper)
-      ? renderReadingRow(paper, now) : html`<li><a href="${paperPath(paper.arxivId)}">${paper.title}</a></li>`)}</ul>
-  ` : html`<p>${empty}</p>`;
+  const tabs = libraryTabs.filter(({ id }) => account || id !== "collections");
+  const selected = tabs.find(({ id }) => id === tab) ?? tabs[account ? 0 : 1];
+  let results;
+  if (selected.read) {
+    const papers = await selected.read(c);
+    const empty = !account && selected.id === "reading-list"
+      ? "Your Reading List is available when you're signed in." : selected.empty;
+    const now = new Date();
+    const icon = selected.id === "liked" ? "heart" : "bookmark";
+    results = papers.length ? html`
+      <ul class="library-list" role="list">
+        ${papers.map((paper) => html`<li>${hasReadingProgress(paper) ? readingLink(paper, now)
+          : libraryLink(paperPath(paper.arxivId), paper.title, {
+            leading: html`<span class="sheet-row-icon">${sheetIcon(icon)}</span>`,
+          })}</li>`)}
+      </ul>
+    ` : html`<p>${empty}</p>`;
+  } else {
+    results = await collectionLibrary(c);
+    if (!results) return c.notFound();
+  }
 
   return page(c, "Library", html`
     <div class="library">
@@ -175,16 +189,15 @@ libraryRoutes.get("/library", async (c) => {
         `}
       </header>
       <div class="library-tabs" role="tablist" aria-label="Library" data-navigation-tabs>
-        ${libraryTabs.map(({ id, label }) => html`
+        ${tabs.map(({ id, label }) => html`
           <a id="library-tab-${id}" role="tab" href="/library?tab=${id}#library-tab-${id}"
             aria-controls="library-panel-${id}" aria-selected="${String(id === selected.id)}"
             tabindex="${id === selected.id ? 0 : -1}"><span>${label}</span></a>
         `)}
       </div>
-      ${libraryTabs.map(({ id }) => html`
+      ${tabs.map(({ id }) => html`
         <section id="library-panel-${id}" role="tabpanel" aria-labelledby="library-tab-${id}"
           tabindex="0" ${id === selected.id ? "" : "hidden"}>
-          ${id === selected.id && id === "reading-list" && account ? html`<h2>Reading List</h2>` : ""}
           ${id === selected.id ? results : ""}
         </section>
       `)}
@@ -193,5 +206,6 @@ libraryRoutes.get("/library", async (c) => {
     <link rel="stylesheet" href="/library.css">
     <link rel="stylesheet" href="/board-tile.css">
     <script type="module" src="/tabs.js"></script>
+    ${selected.id === "collections" ? html`<script type="module" src="/collections.js"></script>` : ""}
   ` });
 });

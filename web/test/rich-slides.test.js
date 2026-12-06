@@ -61,7 +61,7 @@ async function openSlide(page, number, path = paperPath) {
 test("an equation slide serves a typeset fraction, intuition and symbol legend", async () => {
   const response = await fetch(`${baseUrl}${paperPath}`);
   assert.equal(response.status, 200);
-  assert.ok((await response.text()).includes("<mfrac><mi>f</mi><mi>c</mi></mfrac>"),
+  assert.match(await response.text(), /<mfrac>.*?<mi>f<\/mi>.*?<mi>c<\/mi>.*?<\/mfrac>/,
     "the paper should serve the numerator and denominator as MathML");
 
   await withBrowserPage(async (page) => {
@@ -84,16 +84,15 @@ test("a results table shows the better direction, the proposed method, deltas an
     const table = slide.getByRole("table", { name: "Latency on repeated requests" });
     await expect(table).toBeVisible();
     await expect(table.getByRole("columnheader", { name: /Median latency \(ms\).*Lower is better/ })).toBeVisible();
-    await expect(table.getByRole("columnheader", { name: "Delta" })).toBeVisible();
 
     const baseline = table.getByRole("row", { name: /Keep all/ });
     await expect(baseline.getByRole("cell", { name: "40", exact: true })).toBeVisible();
     await expect(baseline.getByText("Proposed", { exact: true })).toHaveCount(0);
 
     const proposed = table.getByRole("row", { name: /Selective cache/ });
-    await expect(proposed.getByRole("rowheader", { name: "Selective cache Proposed" })).toBeVisible();
+    await expect(proposed.getByRole("rowheader", { name: "Selective cache Proposed Delta −25%" })).toBeVisible();
     await expect(proposed.getByRole("cell", { name: "30", exact: true })).toBeVisible();
-    await expect(proposed.getByRole("cell", { name: "−25%", exact: true })).toBeVisible();
+    await expect(proposed.getByText("−25%", { exact: true })).toBeVisible();
     await expect(slide.getByText("Measured on a synthetic replay of repeated requests.")).toBeVisible();
   });
 });
@@ -117,7 +116,8 @@ test("figure slides display their image, caption and paper or illustration credi
     const illustrationImage = illustration.getByRole("img", { name: "Request flow" });
     await expect(illustrationImage).toBeVisible();
     await illustrationImage.evaluate((image) => (/** @type {HTMLImageElement} */ (image)).decode());
-    await expect(illustration.getByText("Illustration, not from the paper", { exact: true })).toBeVisible();
+    await expect(illustration.getByText("Illustration", { exact: true })).toBeVisible();
+    await expect(illustration.getByText("Drawn by searxiv. Not a figure from the paper.", { exact: true })).toBeVisible();
     await expect(illustration.getByText("Licence")).toHaveCount(0);
   });
 });
@@ -177,7 +177,7 @@ test("at phone width, wide equations and tables scroll inside their slide frame"
     for (const name of [/Success rate \(%\).*Higher is better/, /Trials.*No preferred direction/]) {
       await expect(table.getByRole("columnheader", { name })).toBeVisible();
     }
-    await expect(table.getByRole("cell", { name: "0", exact: true })).toBeVisible();
+    await expect(table.getByRole("rowheader", { name: /Delta 0/ }).getByText("0", { exact: true })).toBeVisible();
 
     const results = resultsSlide.getByRole("region", { name: "Results table" });
     await results.scrollIntoViewIfNeeded();

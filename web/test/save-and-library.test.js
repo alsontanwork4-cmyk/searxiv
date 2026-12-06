@@ -140,7 +140,8 @@ test("the Library has keyboard-accessible tabs with the same papers on both devi
   /** @param {import("playwright").Page} page */
   async function checkLibrary(page) {
     const tabs = page.getByRole("tablist", { name: "Library" });
-    const readingList = tabs.getByRole("tab", { name: "Collections" });
+    const readingList = tabs.getByRole("tab", { name: "Reading List" });
+    const collections = tabs.getByRole("tab", { name: "Collections" });
     const liked = tabs.getByRole("tab", { name: "Liked", exact: true });
     const recent = tabs.getByRole("tab", { name: "Recently read" });
 
@@ -148,10 +149,12 @@ test("the Library has keyboard-accessible tabs with the same papers on both devi
     await expect(page.getByText("Likes and history stay on this device until you sign in.")).toHaveCount(0);
     await expect(readingList).toHaveAttribute("aria-selected", "true");
     await expect(liked).toHaveAttribute("tabindex", "-1");
-    await expect(page.getByRole("tabpanel", { name: "Collections" }).getByRole("link", { name: title })).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Reading List" }).getByRole("link", { name: title })).toBeVisible();
     await expect(page.getByRole("tabpanel")).toHaveCount(1);
     await page.waitForLoadState("domcontentloaded");
     await readingList.press("ArrowRight");
+    await expect(collections).toBeFocused();
+    await collections.press("ArrowRight");
     await expect(liked).toBeFocused();
     await expect(readingList).toHaveAttribute("aria-selected", "true");
     await liked.press("Space");
