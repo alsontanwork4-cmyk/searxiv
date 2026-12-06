@@ -80,12 +80,10 @@ test("confirming deletion revokes every session and returns Settings to a fresh 
   const account = await (await request("/api/me", otherSession)).json();
   await withBrowserPage(async (page) => {
     await page.goto(`${app.origin}/settings`);
-    await page.getByRole("radio", { name: "Dark", exact: true }).check();
-    await page.getByRole("button", { name: "Save theme" }).click();
+    await page.getByRole("radio", { name: "Dark", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await openSignedInSettings(page, subject);
-    await page.getByRole("radio", { name: "Dark", exact: true }).check();
-    await page.getByRole("button", { name: "Save theme" }).click();
+    await page.getByRole("radio", { name: "Dark", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
     await page.getByRole("button", { name: "Delete account", exact: true }).click();

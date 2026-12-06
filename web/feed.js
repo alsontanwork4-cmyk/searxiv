@@ -28,6 +28,7 @@ import { publicationRevision } from "./review.js";
  *   browseAll: boolean,
  *   codeOnly: boolean,
  *   hideRead: boolean,
+ *   hideReadByDefault?: boolean,
  * }} FeedSelection */
 
 const pageSize = 6;
@@ -38,29 +39,31 @@ const feedOrderBy = "sortKey, paperDate DESC, arxivId DESC";
 
 /**
  * @param {Record<string, string>} query
- * @param {import("./identity.js").Preferences | null} [preferences]
+ * @param {import("./identity.js").Guest | null} [preferences]
  * @returns {FeedSelection}
  */
 export function feedSelection(query, preferences) {
   const tab = query.tab ?? preferences?.defaultTab ?? "for-you";
   const sort = query.sort ?? preferences?.defaultSort ?? "default";
+  const hideReadByDefault = preferences?.hideRead === 1;
   return {
     tab: Object.hasOwn(tabOptions, tab) ? /** @type {FeedSelection["tab"]} */ (tab) : "for-you",
     sort: Object.hasOwn(sortOptions, sort) ? /** @type {FeedSelection["sort"]} */ (sort) : "default",
     window: Object.hasOwn(windowOptions, query.window) ? /** @type {FeedSelection["window"]} */ (query.window) : "all",
     browseAll: query.window === "all",
     codeOnly: query.codeOnly === "true",
-    hideRead: query.hideRead === "true",
+    hideRead: query.hideRead === undefined ? hideReadByDefault : query.hideRead === "true",
+    hideReadByDefault,
   };
 }
 
 /** @param {FeedSelection} selection @param {{ omitTabOrder?: boolean }} [options] */
-export function feedQuery({ tab, sort, window, browseAll, codeOnly, hideRead }, { omitTabOrder = false } = {}) {
+export function feedQuery({ tab, sort, window, browseAll, codeOnly, hideRead, hideReadByDefault }, { omitTabOrder = false } = {}) {
   const query = new globalThis.URLSearchParams({ tab });
   if (!omitTabOrder || sort !== "default") query.set("sort", sort);
   if (window !== "all" || browseAll) query.set("window", window);
   if (codeOnly) query.set("codeOnly", "true");
-  if (hideRead) query.set("hideRead", "true");
+  if (hideRead || hideReadByDefault) query.set("hideRead", String(hideRead));
   return query;
 }
 
@@ -393,12 +396,13 @@ feedRoutes.post("/feed/hides", protectHideWrite, async (c) => {
 });
 
 feedRoutes.post("/feed/topics", protectGuestWrite("topics", 20), async (c) => {
-  const { topic, state } = await c.req.parseBody();
+  const { topic, state, returnTo } = await c.req.parseBody();
   if (typeof topic !== "string" || !topic || (state !== "followed" && state !== "muted" && state !== "clear")) {
     return c.text("Choose a topic and an action.", 400);
   }
   const saved = await setTopicChoice(c.env.DB, c.get("guest").id, topic, state);
   if (state !== "clear" && !saved.meta.changes) return c.text("Topic not found.", 404);
+  if (returnTo === "settings") return c.redirect(`/settings#settings-topic-${encodeURIComponent(encodeURIComponent(topic))}`, 303);
   const selection = feedSelection({ ...c.req.query(), tab: "topics" }, c.get("guest"));
   return c.redirect(`/?${feedQuery(selection)}#manage-topics`, 303);
 });

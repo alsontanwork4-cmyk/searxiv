@@ -158,7 +158,7 @@ test("finishing decks updates the strip, post and Library and closes the session
     await page.getByRole("link", { name: "Library", exact: true }).click();
     await page.getByRole("tab", { name: "Recently read" }).click();
     const recent = page.getByRole("tabpanel", { name: "Recently read" });
-    await expect(recent.getByText("Read", { exact: true })).toHaveCount(2);
+    await expect(recent.getByText("Finished", { exact: true })).toHaveCount(2);
   }, { viewport: { width: 390, height: 844 }, colorScheme: "dark", userAgent: visitorUserAgent });
 });
 

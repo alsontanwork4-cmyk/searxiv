@@ -1,9 +1,8 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { html } from "hono/html";
 
 /** @typedef {import("hono").Context} ReaderContext */
 
-const themeOptions = { light: "Light", dark: "Dark", system: "Match system" };
+export const themeOptions = { system: "Match system", light: "Light", dark: "Dark" };
 
 /**
  * @param {unknown} value
@@ -44,23 +43,6 @@ export function readerTheme(c) {
 /** @param {ReaderContext} c @param {keyof typeof themeOptions} theme */
 export function syncOfflineTheme(c, theme) {
   if (getCookie(c, "offline-theme") !== theme) setCookie(c, "offline-theme", theme, themeCookieOptions(c));
-}
-
-/** @param {ReaderContext} c */
-export function themeForm(c) {
-  const selected = readerTheme(c);
-  return html`
-    <form method="post" action="/settings">
-      <fieldset>
-        <legend>Theme</legend>
-        ${Object.entries(themeOptions).map(([value, label]) => html`
-          <div><label><input type="radio" name="theme" value="${value}"
-            ${value === selected ? "checked" : ""}> ${label}</label></div>
-        `)}
-      </fieldset>
-      <button type="submit">Save theme</button>
-    </form>
-  `;
 }
 
 /**

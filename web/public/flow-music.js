@@ -1,3 +1,5 @@
+import { setFlowSoundToggle } from "./shortcuts.js";
+
 const button = document.querySelector("button[data-flow-music]");
 const audio = document.querySelector("audio[data-flow-music]");
 const hint = document.getElementById("flow-music-hint");
@@ -23,7 +25,7 @@ if (button instanceof globalThis.HTMLButtonElement && audio instanceof globalThi
     else button.textContent = "Play ambient music";
   };
 
-  button.addEventListener("click", (event) => {
+  const toggleMusic = (/** @type {Event} */ event) => {
     if (!event.isTrusted || document.hidden) return;
     if (hint) hint.hidden = true;
     button.removeAttribute("aria-describedby");
@@ -38,7 +40,9 @@ if (button instanceof globalThis.HTMLButtonElement && audio instanceof globalThi
     } else {
       audio.pause();
     }
-  });
+  };
+  button.addEventListener("click", toggleMusic);
+  setFlowSoundToggle(toggleMusic);
 
   audio.addEventListener("play", updateButton);
   audio.addEventListener("pause", updateButton);
