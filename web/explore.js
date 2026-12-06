@@ -148,7 +148,7 @@ exploreRoutes.get("/explore", async (c) => {
       <input type="search" id="paper-search" name="q" value="${query}"
         placeholder="Title, author, arXiv link or ID">
       ${topic ? html`<input type="hidden" name="topic" value="${topic}">` : ""}
-      <button type="submit">Search</button>
+      <button class="button-primary" type="submit">Search</button>
     </form>
     <nav class="explore-topics" aria-label="Explore topics">
       <a href="${exploreAddress(null, query)}" aria-current="${topic === null ? "page" : "false"}">All topics</a>

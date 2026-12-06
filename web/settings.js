@@ -44,7 +44,7 @@ function guestSettingsForm(c, { saved = false, error } = {}) {
         <label for="default-sort">Default order</label>
         <select id="default-sort" name="defaultSort">${selectOptions(sortOptions, guest.defaultSort)}</select>
       </p>
-      <button type="submit">Save settings</button>
+      <button class="button-primary" type="submit">Save settings</button>
     </form>
   `;
 }
@@ -75,7 +75,7 @@ settingsRoutes.get("/settings", (c) => settingsPage(c, { saved: c.req.query("sav
 settingsRoutes.post("/settings", csrf(), async (c) => {
   c.header("Cache-Control", "private, no-store");
   const body = await c.req.parseBody().catch(() => null);
-  if (body && Object.hasOwn(body, "theme")) return saveTheme(c, body.theme);
+  if (body && Object.hasOwn(body, "theme")) return saveTheme(c, body.theme, body.returnTo);
   const { update, error } = parseGuestUpdate({
     displayName: body?.displayName ?? "",
     preferences: { defaultTab: body?.defaultTab ?? "", defaultSort: body?.defaultSort ?? "" },

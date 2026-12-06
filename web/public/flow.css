@@ -14,13 +14,7 @@ body.reader-full-screen {
   min-block-size: 100%;
   padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-  background: color-mix(in srgb, Canvas 82%, var(--deck-accent, Canvas));
 }
-
-[data-flow-palette="blue"] { --deck-accent: #567a9e; }
-[data-flow-palette="green"] { --deck-accent: #5e846c; }
-[data-flow-palette="amber"] { --deck-accent: #a27a49; }
-[data-flow-palette="violet"] { --deck-accent: #896e9f; }
 
 .flow-controls {
   display: flex;
@@ -47,7 +41,6 @@ body.reader-full-screen {
 
 .reader-full-screen [data-slide] {
   font-size: max(0.875rem, 4.5cqw);
-  background: color-mix(in srgb, Canvas 93%, var(--deck-accent, Canvas));
 }
 
 .reader-full-screen :is([data-slide-counter], [data-carousel] > p) {

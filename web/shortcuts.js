@@ -24,7 +24,7 @@ export const shortcutDialogs = (c, publicContent) => html`
     ${c.get("guest")?.account
       ? html`<p id="save-paper-message">Saving papers is coming soon.</p>`
       : html`<p id="save-paper-message">Sign in with Google to save this paper.</p>
-             ${publicContent ? "" : googleSignInControl(c)}`}
+             ${publicContent ? "" : googleSignInControl(c, "button-primary")}`}
     <form method="dialog"><button autofocus>Close</button></form>
   </dialog>
 `;

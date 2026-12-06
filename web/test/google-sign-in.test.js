@@ -87,6 +87,8 @@ describe("Google sign-in", () => {
       await page.goto(`${app.origin}/settings`);
       const continueButton = page.getByRole("button", { name: "Continue with Google" });
       await expect(continueButton).toBeVisible();
+      await expect(continueButton).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(page.getByRole("button", { name: "Save settings" })).toHaveCSS("background-color", "rgb(20, 22, 26)");
       const guest = await (await page.request.get(`${app.origin}/api/me`)).json();
       const [start, callback] = await Promise.all([
         page.waitForResponse(`${app.origin}/auth/google`),
@@ -99,7 +101,23 @@ describe("Google sign-in", () => {
       const account = await (await page.request.get(`${app.origin}/api/me`)).json();
       assert.equal(account.account, true);
       assert.equal(account.id, guest.id);
-    });
+    }, { colorScheme: "light" });
+  });
+
+  test("the Save paper dialog offers Google sign-in as its primary action", async () => {
+    await withBrowserPage(async (page) => {
+      await followGoogleInBrowser(page, "save-paper-sign-in");
+      await page.goto(`${app.origin}/p/2612.00001`);
+      const cover = page.getByRole("group", { name: "1 of 8", exact: true });
+      await expect(cover).toBeVisible();
+      await cover.press("s");
+      const dialog = page.getByRole("dialog", { name: "Save paper" });
+      const continueButton = dialog.getByRole("button", { name: "Continue with Google" });
+      await expect(continueButton).toHaveCSS("background-color", "rgb(20, 22, 26)");
+      await continueButton.click();
+      await expect(page).toHaveURL(`${app.origin}/settings`);
+      await expect(page.getByText("Signed in with Google.", { exact: true })).toBeVisible();
+    }, { colorScheme: "light", viewport: { width: 390, height: 844 } });
   });
 
   test("signing out starts a fresh guest and revokes only this browser's session", async () => {
@@ -138,6 +156,45 @@ describe("Google sign-in", () => {
       assert.equal(replay.account, undefined);
       assert.equal((await (await request("/api/me", otherDevice)).json()).id, account.id);
     });
+  });
+
+  test("a cached deck follows the account theme and resets to Match system after sign-out", async () => {
+    const subject = "offline-theme";
+    const otherDevice = await signIn(await newGuest(), subject);
+    const saved = await request("/settings", otherDevice, { method: "POST",
+      body: new globalThis.URLSearchParams({ theme: "dark" }),
+    });
+    assert.equal(saved.status, 303);
+
+    await withBrowserPage(async (page) => {
+      await followGoogleInBrowser(page, subject);
+      const settings = `${app.origin}/settings`;
+      const address = `${app.origin}/p/2612.00001`;
+      const root = page.locator("html");
+      await page.goto(settings);
+      await page.getByRole("radio", { name: "Light", exact: true }).check();
+      await page.getByRole("button", { name: "Save theme" }).click();
+      await expect(root).toHaveAttribute("data-theme", "light");
+      const signInButton = page.getByRole("button", { name: "Continue with Google" });
+      await signInButton.click();
+      const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+      await expect(signOut).toBeVisible();
+      await expect(root).toHaveAttribute("data-theme", "dark");
+
+      await page.goto(address);
+      await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
+      await page.context().setOffline(true);
+      assert.ok((await page.reload())?.fromServiceWorker());
+      await expect(root).toHaveCSS("background-color", "rgb(21, 23, 27)");
+
+      await page.context().setOffline(false);
+      await page.goto(settings);
+      await signOut.click();
+      await expect(signInButton).toBeVisible();
+      await page.context().setOffline(true);
+      assert.ok((await page.goto(address))?.fromServiceWorker());
+      await expect(root).toHaveCSS("background-color", "rgb(238, 240, 243)");
+    }, { colorScheme: "light" });
   });
 
   test("the first sign-in keeps the guest's likes, comments, reading history and Settings", async () => {

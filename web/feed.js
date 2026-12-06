@@ -434,7 +434,7 @@ feedRoutes.get("/", async (c) => {
         <input type="checkbox" name="hideRead" value="true" ${selection.hideRead ? "checked" : ""}>
         Hide read papers
       </label>
-      <button type="submit">Apply</button>
+      <button class="button-primary" type="submit">Apply</button>
     </form>
     <p>${items.length ? feedOrder(selection).description : emptyMessage}</p>
     <div class="feed-cards" data-feed-cards>${items.map((item) => raw(item.html))}</div>
