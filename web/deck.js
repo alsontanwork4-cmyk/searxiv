@@ -122,21 +122,28 @@ function renderSlide(slide, paperHref) {
   }
 }
 
-/** @param {StoredDeck} paper @param {string} [paperHref] @param {Deck} [deck] */
-export function renderDeck(paper, paperHref, deck = JSON.parse(paper.content)) {
+/**
+ * @param {StoredDeck} paper
+ * @param {{ paperHref?: string, deck?: Deck, slideNumber?: number, flowHref?: string }} [options]
+ */
+export function renderDeck(paper, {
+  paperHref, deck = JSON.parse(paper.content), slideNumber = 1, flowHref,
+} = {}) {
   const { slides } = deck;
   const total = slides.length;
+  const current = Number.isSafeInteger(slideNumber) && slideNumber >= 1 && slideNumber <= total ? slideNumber : 1;
   return html`
     <section data-carousel aria-label="${paper.title}" aria-roledescription="carousel">
-      <progress aria-label="Deck progress" value="1" max="${total}"></progress>
+      <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       <div data-slide-controls hidden>
-        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="true">←</button>
-        <button type="button" data-next-slide aria-label="Next slide">→</button>
+        <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
+        <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">→</button>
       </div>
-      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide 1 of ${total}</p>
+      <p data-slide-counter aria-live="polite" aria-atomic="true">Slide ${current} of ${total}</p>
+      ${flowHref ? html`<p><a data-open-flow href="${flowHref}">Open in Flow</a></p>` : ""}
       ${slides.map((slide, index) => html`
         <div data-slide tabindex="0" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${total}"
-          ${index === 0 ? "" : "hidden"}>
+          ${index + 1 === current ? "" : "hidden"}>
           ${renderSlide(slide, paperHref)}
         </div>
       `)}

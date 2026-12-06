@@ -10,7 +10,7 @@ test("primary navigation reaches each reader page", async () => {
     const navigation = page.getByRole("navigation", { name: "Main" });
     const main = page.getByRole("main");
     for (const [name, path] of [
-      ["Explore", "/explore"], ["Flow", "/flow"], ["Library", "/library"],
+      ["Explore", "/explore"], ["Library", "/library"],
       ["Settings", "/settings"], ["Feed", "/"],
     ]) {
       const link = navigation.getByRole("link", { name, exact: true });
@@ -19,6 +19,9 @@ test("primary navigation reaches each reader page", async () => {
       assert.equal(page.url(), `${baseUrl}${path}`);
       assert.equal(await link.getAttribute("aria-current"), "page");
     }
+    await navigation.getByRole("link", { name: "Flow", exact: true }).click();
+    await main.getByRole("heading", { name: "Flow", level: 1 }).waitFor();
+    assert.equal(page.url(), `${baseUrl}/flow`);
   });
 });
 

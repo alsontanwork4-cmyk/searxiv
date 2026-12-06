@@ -1,4 +1,3 @@
-import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { html } from "hono/html";
 
@@ -32,9 +31,9 @@ function readerTheme(c) {
  * @param {ReaderContext} c
  * @param {string} title
  * @param {ReturnType<typeof html>} content
- * @param {{ status?: 200 | 400 | 404, head?: ReturnType<typeof html> }} [options]
+ * @param {{ status?: 200 | 400 | 404, head?: ReturnType<typeof html>, fullScreen?: boolean }} [options]
  */
-export function page(c, title, content, { status = 200, head } = {}) {
+export function page(c, title, content, { status = 200, head, fullScreen = false } = {}) {
   c.header("Cache-Control", "private, no-store");
   return c.html(html`<!doctype html>
     <html lang="en" data-theme="${readerTheme(c)}">
@@ -45,29 +44,29 @@ export function page(c, title, content, { status = 200, head } = {}) {
         <link rel="stylesheet" href="/shell.css">
         ${head}
       </head>
-      <body>
+      <body class="${fullScreen ? "reader-full-screen" : ""}">
         <a class="skip-link" href="#main-content">Skip to main content</a>
-        <header><a href="/">searxiv</a></header>
-        <nav class="primary-nav" aria-label="Main">
-          ${primaryLinks.map(([href, label, icon]) => html`
-            <a href="${href}" aria-label="${label}" title="${label}"
-              aria-current="${href === c.req.path ? "page" : "false"}">
-              <span class="nav-icon" aria-hidden="true">${icon}</span>
-              <span class="nav-label">${label}</span>
-            </a>
-          `)}
-        </nav>
+        ${fullScreen ? "" : html`
+          <header><a href="/">searxiv</a></header>
+          <nav class="primary-nav" aria-label="Main">
+            ${primaryLinks.map(([href, label, icon]) => html`
+              <a href="${href}" aria-label="${label}" title="${label}"
+                aria-current="${href === c.req.path ? "page" : "false"}">
+                <span class="nav-icon" aria-hidden="true">${icon}</span>
+                <span class="nav-label">${label}</span>
+              </a>
+            `)}
+          </nav>
+        `}
         <main id="main-content" tabindex="-1">${content}</main>
-        <aside aria-label="About searxiv">
-          <p>Short slide decks explaining AI papers from arXiv.</p>
-        </aside>
+        ${fullScreen ? "" : html`
+          <aside aria-label="About searxiv">
+            <p>Short slide decks explaining AI papers from arXiv.</p>
+          </aside>
+        `}
       </body>
     </html>`, status);
 }
-
-export const readerRoutes = new Hono();
-
-readerRoutes.get("/flow", (c) => page(c, "Flow", html`<h1>Flow</h1>`));
 
 /** @param {ReaderContext} c */
 export function notFoundPage(c) {

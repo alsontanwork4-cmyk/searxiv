@@ -24,8 +24,8 @@ export const selectDeck = `
     ON metadata.arxiv_id = deck.arxiv_id AND metadata.paper_version = deck.paper_version
 `;
 
-/** @param {PublishedCard} paper */
-export function renderCard(paper) {
+/** @param {PublishedCard} paper @param {string} flowHref */
+export function renderCard(paper, flowHref) {
   const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content));
   const cover = deck.slides[0];
   const outro = deck.slides.at(-1);
@@ -37,7 +37,7 @@ export function renderCard(paper) {
       <h2><a href="${href}">${paper.title}</a></h2>
       ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
-      ${renderDeck(paper, href, deck)}
+      ${renderDeck(paper, { paperHref: href, deck, flowHref })}
       <details>
         <summary>Summary and abstract</summary>
         <h3>Summary</h3>

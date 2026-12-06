@@ -23,9 +23,10 @@ const tabs = /** @type {[FeedSelection["tab"], string][]} */ (Object.entries(tab
 const feedSortOptions = { default: "Tab order", ...sortOptions };
 const windowOptions = { today: "Today", "7d": "7 days", "30d": "30 days", all: "All time" };
 const daysBeforeToday = { today: 0, "7d": 6, "30d": 29 };
+const feedOrderBy = "sortKey, paperDate DESC, arxivId DESC";
 
 /** @param {Record<string, string>} query @returns {FeedSelection} */
-function feedSelection(query) {
+export function feedSelection(query) {
   return {
     tab: Object.hasOwn(tabOptions, query.tab) ? /** @type {FeedSelection["tab"]} */ (query.tab) : "for-you",
     sort: Object.hasOwn(feedSortOptions, query.sort) ? /** @type {FeedSelection["sort"]} */ (query.sort) : "default",
@@ -35,7 +36,7 @@ function feedSelection(query) {
 }
 
 /** @param {FeedSelection} selection */
-function feedQuery({ tab, sort, window, codeOnly }) {
+export function feedQuery({ tab, sort, window, codeOnly }) {
   const query = new globalThis.URLSearchParams({ tab });
   if (sort !== "default") query.set("sort", sort);
   if (window !== "all") query.set("window", window);
@@ -68,41 +69,80 @@ function feedOrder({ tab, sort }) {
   return feedOrders[tab === "fresh" ? "newest" : tab];
 }
 
-/** @param {Database} db @param {FeedSelection} selection @param {FeedPosition} [position] */
-async function readFeed(db, selection, position) {
-  const selectionKey = feedQuery(selection).toString();
+/** @param {FeedSelection} selection */
+function rankedFeed(selection) {
   const { key } = feedOrder(selection);
   const dateOffset = selection.window === "all" ? null : `-${daysBeforeToday[selection.window]} days`;
   const filters = [];
   if (dateOffset !== null) filters.push("paperDate BETWEEN date('now', ?) AND date('now')");
   if (selection.codeOnly) filters.push("json_extract(content, '$.slides[#-1].links.code') IS NOT NULL");
-  const rows = db.prepare(`
+  const sql = `
     WITH cards AS (${selectDeck}),
     ranked AS (
       SELECT cards.*, ${key} AS sortKey FROM cards
       ${filters.length ? `WHERE ${filters.join(" AND ")}` : ""}
+    )
+  `;
+  return { sql, bindings: dateOffset === null ? [] : [dateOffset] };
+}
+
+/**
+ * @param {Database} db
+ * @param {FeedSelection} selection
+ * @param {string | null} arxivId
+ * @returns {Promise<(import("./catalogue.js").PublishedCard & { nextArxivId: string | null }) | null>}
+ */
+export function readFeedPaper(db, selection, arxivId) {
+  const { sql, bindings } = rankedFeed(selection);
+  return db.prepare(`
+    ${sql},
+    ordered AS (
+      SELECT arxivId, paperDate, sortKey,
+        LEAD(arxivId) OVER (ORDER BY ${feedOrderBy}) AS nextArxivId
+      FROM ranked
     ),
+    chosen AS (
+      SELECT arxivId, nextArxivId FROM ordered
+      WHERE (? IS NULL OR arxivId = ?)
+      ORDER BY ${feedOrderBy} LIMIT 1
+    )
+    SELECT cards.*, chosen.nextArxivId FROM cards
+    LEFT JOIN chosen USING (arxivId)
+    WHERE cards.arxivId = COALESCE(?, chosen.arxivId)
+  `).bind(...bindings, arxivId, arxivId, arxivId).first();
+}
+
+/** @param {Database} db @param {FeedSelection} selection @param {FeedPosition} [position] */
+async function readFeed(db, selection, position) {
+  const selectionKey = feedQuery(selection).toString();
+  const { sql, bindings } = rankedFeed(selection);
+  const rows = db.prepare(`
+    ${sql},
     page AS (
       SELECT ranked.*, json_quote(sortKey) AS sortPosition FROM ranked
       ${position ? "WHERE sortKey > ? OR (sortKey = ? AND (paperDate, arxivId) < (?, ?))" : ""}
-      ORDER BY sortKey, paperDate DESC, arxivId DESC LIMIT ?
+      ORDER BY ${feedOrderBy} LIMIT ?
     )
     SELECT page.*, cursor.token AS cursor FROM page
     LEFT JOIN feed_cursors AS cursor
       ON cursor.selection = ? AND cursor.sort_position = sortPosition
       AND cursor.paper_date = paperDate AND cursor.arxiv_id = arxivId
-    ORDER BY sortKey, paperDate DESC, arxivId DESC
+    ORDER BY ${feedOrderBy}
   `);
   const sortKey = position ? JSON.parse(position.sortPosition) : null;
   const { results } = await rows.bind(
-    ...(dateOffset === null ? [] : [dateOffset]),
+    ...bindings,
     ...(position ? [sortKey, sortKey, position.paperDate, position.arxivId] : []), pageSize + 1, selectionKey,
   ).all();
   const cards = /** @type {FeedCard[]} */ (results).slice(0, pageSize);
   const last = cards[pageSize - 1];
   const nextCursor = results.length > pageSize ? last.cursor ?? await cursorAfter(db, selectionKey, last) : null;
   return {
-    items: cards.map((card) => ({ arxivId: card.arxivId, html: renderCard(card).toString() })),
+    items: cards.map((card) => {
+      const query = new globalThis.URLSearchParams(selectionKey);
+      query.set("id", card.arxivId);
+      return { arxivId: card.arxivId, html: renderCard(card, `/flow?${query}`).toString() };
+    }),
     nextCursor,
   };
 }
