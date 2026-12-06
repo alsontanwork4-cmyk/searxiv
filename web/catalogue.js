@@ -63,7 +63,7 @@ export function renderCard(paper, flowHref, actions) {
       ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
       ${renderCardOptions(paper, outro, actions)}
-      ${renderDeck(paper, deck, { paperHref: href, flowHref })}
+      ${renderDeck(paper, deck, { flowHref })}
       <p><a href="${href}#comments">${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a></p>
       <details>
         <summary>Summary and abstract</summary>

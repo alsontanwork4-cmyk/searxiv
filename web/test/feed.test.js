@@ -48,12 +48,12 @@ test("a feed card gives readers the deck, its caption and the paper links", asyn
     await page.goto(baseUrl);
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
     await expect(card).toBeVisible();
-    await expect(card.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
+    await expect(card.getByRole("group", { name: "1 of 8" }).getByRole("heading", { name: "Selective Caching for Repeated Requests" })).toBeVisible();
     for (const text of ["The Example Research Group", "Efficient inference", "8 slides", "2 min read"]) {
       await expect(card.getByText(text, { exact: true }).first(), text).toBeVisible();
     }
 
-    const summary = card.getByText("A selective cache reduces repeated work in a small offline benchmark.");
+    const summary = card.locator("details").getByText("A selective cache reduces repeated work in a small offline benchmark.");
     const abstract = card.getByText("We compare selective retention with a cache that retains every result.");
     await expect(summary).toBeHidden();
     await card.getByText("Summary and abstract", { exact: true }).press("Enter");
@@ -80,7 +80,7 @@ test("the feed pages through published papers in newest order and refuses forged
   assert.deepEqual(first.items.map((/** @type {{ arxivId: string }} */ item) => item.arxivId), [
     "2612.00006", "2612.00005", "2612.00004", "2612.00003", "2612.00002", "2612.00001",
   ]);
-  assert.match(first.items[0].html, /Deck 2612\.00006 v1/);
+  assert.match(first.items[0].html, /data-carousel="2612\.00006" data-paper-version="1"/);
   assert.doesNotMatch(first.items[0].html, />Code</);
   assert.equal(typeof first.nextCursor, "string");
   assert.ok(first.nextCursor.length > 0);

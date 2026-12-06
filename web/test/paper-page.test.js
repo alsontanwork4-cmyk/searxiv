@@ -46,7 +46,8 @@ test("a paper address renders the title, summary and authors on the server", asy
     const heading = page.getByRole("heading", { name: title, level: 1 });
     await expect(heading).toBeVisible();
     await expect(heading).toHaveCount(1);
-    await expect(page.getByText(summary, { exact: true })).toBeVisible();
+    const introduction = page.getByRole("article", { name: title }).locator(":scope > p");
+    await expect(page.getByText(summary, { exact: true }).and(introduction)).toBeVisible();
     await expect(page.getByText(authors, { exact: true }).first()).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });

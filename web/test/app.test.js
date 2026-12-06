@@ -4,13 +4,13 @@ import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
-const headline = "Cache less and still reuse work";
+const paperTitle = "Selective Caching for Repeated Requests";
 
-test("the feed serves the seeded deck headline in HTML", async () => {
+test("the feed serves the seeded deck title in HTML", async () => {
   const response = await fetch(baseUrl);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/);
-  assert.ok((await response.text()).includes(headline));
+  assert.ok((await response.text()).includes(paperTitle));
 });
 
 test("a paper address serves its deck in HTML or gives 404 for an unknown paper", async () => {
@@ -19,7 +19,7 @@ test("a paper address serves its deck in HTML or gives 404 for an unknown paper"
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/);
   const paperPage = await response.text();
   assert.ok(paperPage.includes("Selective Caching for Repeated Requests"));
-  assert.ok(paperPage.includes(headline));
+  assert.ok(paperPage.includes('<meta property="og:title" content="Cache less and still reuse work">'));
 
   const missingPaper = await fetch(`${baseUrl}/p/2612.99999`, { redirect: "manual" });
   assert.equal(missingPaper.status, 404);
@@ -34,9 +34,9 @@ test("a reader can return from a not-found page to the feed and open a paper", a
 
     await page.getByRole("link", { name: "Go to the feed" }).click();
     await expect(page).toHaveURL(`${baseUrl}/`);
-    await page.getByRole("heading", { name: headline }).waitFor();
+    await expect(page.getByRole("group", { name: "1 of 8" }).getByRole("heading", { name: paperTitle })).toBeVisible();
 
-    await page.getByRole("link", { name: headline }).click();
+    await page.getByRole("link", { name: paperTitle }).click();
     await expect(page).toHaveURL(`${baseUrl}/p/2612.00001`);
     await page.getByRole("heading", { name: "Selective Caching for Repeated Requests", level: 1 }).waitFor();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
