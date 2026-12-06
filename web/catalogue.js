@@ -42,8 +42,8 @@ export function readPublishedPaper(db, arxivId) {
   return db.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`).bind(arxivId).first();
 }
 
-/** @param {PublishedCard} paper */
-export function renderCard(paper) {
+/** @param {PublishedCard} paper @param {string} flowHref */
+export function renderCard(paper, flowHref) {
   const deck = /** @type {Deck} */ (JSON.parse(paper.content));
   const cover = deck.slides[0];
   const outro = deck.slides.at(-1);
@@ -55,7 +55,7 @@ export function renderCard(paper) {
       <h2><a href="${href}">${paper.title}</a></h2>
       ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
-      ${renderDeck(paper, deck, { paperHref: href })}
+      ${renderDeck(paper, deck, { paperHref: href, flowHref })}
       <p><a href="${href}#comments">${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a></p>
       <details>
         <summary>Summary and abstract</summary>
