@@ -107,7 +107,10 @@ async function stopWorker() {
 
 async function stopLocalApp() {
   await stopWorker();
-  if (stateDirectory) await rm(stateDirectory, { recursive: true, force: true });
+  if (stateDirectory) {
+    await rm(stateDirectory, { recursive: true, force: true });
+    stateDirectory = "";
+  }
 }
 
 /**

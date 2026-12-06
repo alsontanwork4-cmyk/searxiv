@@ -814,6 +814,27 @@ when it is available through the Worker assets binding.
   nothing. `make smoke` passed against the live address. A newly registered
   workers.dev name takes a few minutes before its certificate is issued.
 
+## 48 Usage figures (story 101)
+
+- `/owner/usage` shows daily visitors, likes added, comments posted and first
+  recorded deck completions, plus the ten most-opened decks over the last 30
+  UTC days. Collection starts when this change goes live.
+- `web/usage-figures.js` records successful browser navigations and accepted
+  reading events. Migration `0048_usage_figures.sql` uses daily salts and
+  separate fingerprints for visitors and each deck. The first eligible
+  navigation or reading event on a later UTC day replaces them.
+  Likes, comments and first finishes update daily totals in their reader
+  write transactions. The Privacy page describes the collection.
+- `web/owner-access.js` checks the owner secret in constant time and issues
+  an eight-hour signed, secure cookie. With the secret unset the report
+  returns 404. Switch this file to the signed-in owner check when roles land.
+  For local development, set `OWNER_ACCESS_SECRET` in `web/.dev.vars`.
+  Before the next deploy, set the Worker secret with
+  `./node_modules/.bin/wrangler secret put OWNER_ACCESS_SECRET --config web/wrangler.jsonc`.
+- `web/test/usage-figures.test.js` exercises the running Worker in Chromium
+  and over HTTP with temporary local D1. The deploy tests cover the Worker
+  secret check. Passed `make lint`, `make typecheck`, and `make test` with 10
+  contract tests, 9 pipeline tests, and 164 Node tests.
 ## 50 The look in the reader shell (decision 9, parent 13)
 
 - `web/public/shell.css` defines the shared light and dark colors, nine topic palettes, type,
@@ -842,7 +863,7 @@ when it is available through the Worker assets binding.
   OAI metadata, Atom metadata and versioned PDFs. The lock and three-second
   interval are shared across clients in the pipeline process, including
   redirects. HTTPX uses one connection at a time and identifies the pipeline
-  as `searxiv-pipeline/1.0`.
+  with the client name configured in `pipeline/arxiv.py`.
 - `pipeline/listing.py` closes its client after each command. Its tests and the
   one-paper tests replay arXiv at the HTTP transport. The combined replay
   checks the interval between the final listing request and first deck request.
@@ -873,3 +894,62 @@ when it is available through the Worker assets binding.
   in `.ralph-shots/` were checked at 390×844 and 1440×900 in both themes against the phone drawings
   and Components. The app uses its current Feed and seeded paper behind the sheets. Flagging,
   reporting and downloads are tracked by issues 40, 41 and 61.
+## 08 Prototype figures experiment (stories 19, 93)
+
+- The pipeline tried the LaTeX archive, arXiv HTML, and PDF for ten
+  versioned papers. LaTeX and HTML found candidates for nine papers each.
+  PDF embedded rasters were present in eight. Manual crops recovered
+  complete vector plots from the two PDFs with zero raster objects.
+- Start with HTML for approved paper figures, use LaTeX for missed or poor
+  HTML assets, and leave PDF cropping as a reviewer fallback. The methods,
+  licence decisions, review notes, and per-asset measurements are in
+  `docs/figures-experiment.md` and its companion JSON and CSV.
+- `pipeline/figures_experiment.py` uses the existing rate-limited arXiv
+  client for metadata and assets. `pipeline/figure_handler.py` measures
+  candidates. `pipeline/figure_review.py` writes and validates decks.
+  `pipeline/figure_licences.toml` allows CC BY 4.0 for the prototype.
+  Pillow supports image measurement and PDF raster extraction.
+- The recorded run under `.claude/cache/figures-experiment/issue-08/` has
+  three attributed paper figures and seven original SVG illustrations.
+  Both contract checkers accepted all ten decks and Chromium opened the
+  previews offline at 390 px. Figures and PDF crops remain in ignored
+  storage. This pass made one AI model-list request and zero generation
+  requests.
+- Re-run with `uv run --locked --no-sync python -m pipeline.figures_experiment
+  --choices docs/figures-experiment-choices.json`. The focused replay tests
+  are in `pipeline/tests/test_figures_experiment.py`. Issue 08 moved to
+  `done/`.
+## 07 Prototype number checking (stories 79, 80)
+
+- `pipeline/verifier.py` checks each number occurrence in the deck's editorial
+  fields against the text of the versioned PDF. Numeric evidence includes a
+  JSON Pointer, the number as displayed, and a verbatim passage when found.
+  Unsupported entries have `status: suspicious` and a null passage. The
+  prototype holds these entries in `evidence.json` alongside `deck.json` and
+  records `numberCheck.checked` and `numberCheck.unsupported` in `run.json`.
+- `pipeline/ingest.py` and `web/ingest.js` carry those entries through the
+  existing private evidence field. Older `{path, passage}` entries still work.
+  The reviewer should check the meaning of a matched quantity in context.
+- The Adam review deck in `.scratch/paper-deck-app/prototype-review/1412.6980v9/`
+  was checked against the full PDF. Its report counted 13 occurrences and
+  flagged three. No live AI requests were made. `pipeline/test_number_checking.py`
+  replays the Adam excerpts and recorded completion, including a variant with
+  4 substituted for 100 epochs. `web/test/number-checking.test.js` verifies the
+  private ingest receipt and retry over local HTTP.
+- The shared arXiv client sends `paper-deck-pipeline/1.0`. The listing and deck
+  tests share an injected clock where appropriate and exercise the three-second
+  interval without waiting. Run `make lint`, `make typecheck`, and `make test`.
+  Issue 07 is in `done/`.
+
+## 59 Sheets, toasts and quiet states merge with main
+
+- `web/comments.js` imports the shared sheet and icons alongside main's usage
+  counter. The Comments sheet still updates after a post, and the accepted
+  comment and its count are written in the same D1 batch.
+- The focused Comments, Share, sheets and states, and usage figures suites
+  passed all 23 tests against the local Worker and headless Chromium shell.
+- Recaptured and compared all 28 screenshots in `.ralph-shots/` at 390×844
+  and 1440×900 in light and dark.
+- `make lint`, `make typecheck`, and `make test` passed. The full suite ran
+  37 Python tests and 178 Node tests. Issue 59 is already in `done/`. The
+  orchestrator stages and commits the merge.

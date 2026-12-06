@@ -27,11 +27,17 @@ on. They are reference for behaviour and structure only.
   `pipeline/` (the Python pipeline). Follow whatever already exists.
 - Guests are identified by a cookie; Google sign-in is the only sign-in; a human approves every deck.
 
-# VISUAL DESIGN IS OUT OF SCOPE
+# VISUAL DESIGN BELONGS TO THE DESIGN ISSUES
 
-The owner will raise separate design issues later. Build working, semantic, accessible, responsive
-UI with minimal neutral styling. Meet any layout behaviour the issue's criteria name, and stop there.
-Never copy InstaXiv's colours, logo, artwork, wording or CSS.
+The look is being applied by separate design issues (49 to 61) that land on main while you work.
+`DESIGN.md` at the repository root holds the rules. Your job is behaviour, not the look:
+
+- Build working, semantic, accessible, responsive UI. For anything new you add, reuse the shared
+  styles, tokens and components already on main; do not invent a new look or restyle a screen.
+- Do not change the appearance of existing screens, and keep every design test passing.
+- When main's design work and your change touch the same markup, keep the design's structure and
+  class names and fit your behaviour into it.
+- Never copy InstaXiv's colours, logo, artwork, wording or CSS.
 
 # TEST-DRIVEN DEVELOPMENT (required)
 
@@ -72,6 +78,10 @@ You run in a sandbox: you can write only inside this worktree, the repository's 
 the download caches already set in your environment (npm, uv, bun, Playwright browsers). Keep every
 other file the tools create (virtual environments, node_modules, test databases) inside the worktree
 or the system temporary directory.
+
+The only browser is Playwright's headless Chromium shell, which `make setup` installs and the tests
+already use. Never install or launch Firefox or WebKit, in a test or in a one-off probe: Firefox
+cannot start inside this sandbox, and every attempt puts a crash dialog on the owner's screen.
 
 Installed here: Node 26, npm 11, bun 1.3, Python 3.15, uv. Not installed globally: pnpm, ruff (use
 them through npx or uv if you want them).

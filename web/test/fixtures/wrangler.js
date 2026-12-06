@@ -31,7 +31,10 @@ switch (command) {
     }
     process.stdout.write(JSON.stringify(process.env.SEARXIV_TEST_WORKER === "empty"
       ? []
-      : [{ name: "PIPELINE_INGEST_TOKEN", type: "secret_text" }]));
+      : [
+        { name: "PIPELINE_INGEST_TOKEN", type: "secret_text" },
+        ...(process.env.SEARXIV_TEST_WORKER === "ingest-only" ? [] : [{ name: "OWNER_ACCESS_SECRET", type: "secret_text" }]),
+      ]));
     break;
   case "d1 list --json":
     process.stdout.write(JSON.stringify(alreadyRan("d1 create ") ? [{

@@ -1,0 +1,3 @@
+# Prototype allowlist pending legal review. A matching paper licence still
+# requires a figure-level credit check before the figure is used in a deck.
+reuse_allowed = ["https://creativecommons.org/licenses/by/4.0/"]

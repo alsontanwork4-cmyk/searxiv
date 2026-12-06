@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 dependencies = [
     "httpx>=0.28,<1",
     "jsonschema==4.26.0",
+    "pillow>=12,<13",
     "pypdf[fonts]>=6,<7",
     "python-dotenv>=1,<2",
 ]

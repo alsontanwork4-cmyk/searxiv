@@ -1,0 +1,150 @@
+{
+  "1412.6980v9": {
+    "heading": "Turn a noisy gradient into a parameter update",
+    "summary": "Adam scales each parameter update using running estimates of the gradient and its square.",
+    "caption": "The update uses two running estimates, with a correction for their zero initialization.",
+    "limitation": "The suggested settings come from the tested machine-learning problems.",
+    "takeaway": "Each parameter gets a step scaled by its gradient history.",
+    "evidence": "Section 2, Algorithm 1 and the following paragraph describe the moment estimates, bias correction and example settings.",
+    "steps": [
+      ["Read a stochastic gradient", "Compute the gradient at the current parameters."],
+      ["Update two estimates", "Smooth the gradient with 0.9 and its square with 0.999."],
+      ["Correct the initial bias", "Adjust both estimates for starting from zero."],
+      ["Scale and apply the step", "Divide by the square-root scale plus epsilon and use a step size of 0.001."]
+    ]
+  },
+  "1512.03385v1": {
+    "heading": "Learn the change to the input",
+    "summary": "Residual blocks learn a transformation to add to a shortcut carrying the input.",
+    "caption": "For a block with matching dimensions, the shortcut can carry the input unchanged.",
+    "limitation": "The paper evaluates the architecture on image recognition tasks.",
+    "takeaway": "A stack of residual blocks reached 152 layers in the ImageNet experiments.",
+    "evidence": "Abstract for 152 layers, and section 3.2, equation 1 for the identity shortcut and the sum.",
+    "steps": [
+      ["Start with the input", "A stack of layers receives the input to the block."],
+      ["Compute a residual", "The stack learns the change it should make to the input."],
+      ["Add the shortcut", "With matching dimensions, add the original input to the learned change."],
+      ["Repeat the block", "The paper evaluates networks up to 152 layers deep."]
+    ]
+  },
+  "1706.03762v7": {
+    "heading": "Translate with attention",
+    "summary": "The Transformer uses attention and feed-forward layers to encode a sentence and generate a translation.",
+    "caption": "The encoder reads the source sequence and the decoder attends to it while generating output.",
+    "limitation": "The original experiments focus on machine translation and include a separate parsing experiment.",
+    "takeaway": "Decoder self-attention sees preceding positions, while cross-attention reads the encoded source.",
+    "evidence": "Sections 3.1 and 3.2.3 describe the six layers in each stack, decoder masking and encoder–decoder attention.",
+    "steps": [
+      ["Encode the source", "Six encoder layers mix information across the input tokens."],
+      ["Read earlier output tokens", "Masked decoder attention guards against seeing future output."],
+      ["Attend to the encoded source", "Six decoder layers use source information to predict the next token."]
+    ]
+  },
+  "2407.10671v4": {
+    "heading": "Share attention state across query heads",
+    "summary": "Qwen2 uses grouped query attention to reduce the amount of cached state needed during inference.",
+    "caption": "Several query heads share each group’s key and value heads.",
+    "limitation": "The variants use different amounts of training data and have different context limits.",
+    "takeaway": "Grouped query attention changes how the model stores keys and values as it generates.",
+    "evidence": "Section 2.2 describes grouped query attention. Table 1 reports 7 trillion training tokens for Qwen2-7B.",
+    "steps": [
+      ["Train the 7B model", "The paper reports 7 trillion tokens of pre-training data for this variant."],
+      ["Group query heads", "Several query heads share a key head and a value head."],
+      ["Cache the shared state", "During inference, the model stores fewer key and value arrays."]
+    ]
+  },
+  "2407.21783v3": {
+    "heading": "Train and refine the 405B model",
+    "summary": "The flagship Llama 3 model goes through pre-training, context extension and post-training.",
+    "caption": "Longer sequences and instruction tuning enter at different stages.",
+    "limitation": "The report describes a family of models. The figures here refer to its 405B variant.",
+    "takeaway": "The model combines large-scale pre-training with a separate post-training process.",
+    "evidence": "Section 1 reports 15.6 trillion pre-training tokens, the 128K context target, and the post-training stages.",
+    "steps": [
+      ["Pre-train the base model", "Train a 405B-parameter model on 15.6 trillion text tokens."],
+      ["Extend the context", "Increase the supported context window up to 128K tokens."],
+      ["Refine the responses", "Use supervised fine-tuning, rejection sampling and preference optimization."]
+    ]
+  },
+  "2412.19437v2": {
+    "heading": "Route each token to a subset of experts",
+    "summary": "DeepSeek-V3 uses sparse expert routing so that each token activates only part of the model.",
+    "caption": "The token uses shared experts and the routed experts selected for it.",
+    "limitation": "The 37B active-parameter figure describes the model architecture. Inference speed depends on the serving setup.",
+    "takeaway": "The report gives 671B total parameters and 37B activated per token.",
+    "evidence": "Section 1 reports parameter counts. Section 2.1.2 describes shared experts and top-k routing.",
+    "steps": [
+      ["Compute routing scores", "The router scores the token against available experts."],
+      ["Select routed experts", "The model uses the chosen routed experts alongside shared experts."],
+      ["Combine the expert outputs", "37B of the model’s 671B parameters are activated for each token."]
+    ]
+  },
+  "2501.12948v2": {
+    "heading": "Build a reasoning model in stages",
+    "summary": "DeepSeek-R1 alternates supervised examples with reinforcement learning.",
+    "caption": "The process uses cold-start examples, reasoning rewards, rejection sampling and a final reinforcement-learning stage.",
+    "limitation": "The training stages use different objectives. The example counts refer to the later supervised tuning dataset.",
+    "takeaway": "The later tuning dataset combines roughly 600,000 reasoning and 200,000 non-reasoning examples.",
+    "evidence": "Section 3 outlines the stages. Supplementary section B.3.3 gives the two dataset counts.",
+    "steps": [
+      ["Start with examples", "Use cold-start examples before the first reinforcement-learning stage."],
+      ["Reward reasoning", "Train with reinforcement learning on reasoning tasks."],
+      ["Sample and fine-tune", "Use roughly 600,000 reasoning examples and 200,000 non-reasoning examples."],
+      ["Refine general behaviour", "Run a final reinforcement-learning stage across a broader set of tasks."]
+    ]
+  },
+  "2612.04555v1": {
+    "heading": "How reweighting changes an eight-item pool",
+    "summary": "The worked example shows how increasing the weight on reward concentrates the sampling distribution.",
+    "caption": "In the authors’ eight-item toy example, reweighting increases the share of the strongest-scoring candidates.",
+    "limitation": "This figure illustrates the weighting rule on a small example.",
+    "takeaway": "Reward-based reweighting changes the share of each candidate before resampling.",
+    "evidence": "Figure 3 and its caption describe the eight-item example and the weighting rule.",
+    "figure": {
+      "source": "html",
+      "reference": "fig_gpa_walkthrough_score.svg",
+      "label": "Figure 3"
+    },
+    "steps": [
+      ["Start with eight items", "Give each candidate one eighth of the initial weight."],
+      ["Score each candidate", "Use the reward to increase weights by different amounts."],
+      ["Normalize the weights", "Rescale the weights so they sum to one."]
+    ]
+  },
+  "2612.06101v1": {
+    "heading": "Decode an action inside a game",
+    "summary": "The paper compares action decoding within a known game and on games held out from training.",
+    "caption": "Action probes performed better within known environments than when transferred to held-out games.",
+    "limitation": "The result applies to the encoders and environments tested in the paper.",
+    "takeaway": "Within-game probe accuracy alone gives limited evidence about transfer.",
+    "evidence": "Figure 1 and the Q1–Q3 experiment descriptions distinguish baseline, in-game decoding and held-out transfer.",
+    "figure": {
+      "source": "html",
+      "reference": "figures/fig2_q1q2q3_ladder.png",
+      "label": "Figure 1"
+    },
+    "steps": [
+      ["Measure the baseline", "Compare a probe against the most common action."],
+      ["Decode within a game", "Train and test action decoding in a known environment."],
+      ["Hold games out", "Reuse the trained probe weights to test transfer to different games."]
+    ]
+  },
+  "2612.06285v1": {
+    "heading": "Train a phone agent in simulated apps",
+    "summary": "FireAnt uses app simulations to supply training tasks and expert demonstrations.",
+    "caption": "The authors’ overview connects app modelling, data generation, training and device execution.",
+    "limitation": "The training simulations model the target applications described in the paper.",
+    "takeaway": "A portable action layer connects the trained agent to available controls.",
+    "evidence": "Figure 1 and sections 4–6 describe the mock app servers, data generation, action layer and training.",
+    "figure": {
+      "source": "html",
+      "reference": "figures/overview.png",
+      "label": "Figure 1"
+    },
+    "steps": [
+      ["Model target apps", "Represent each target app as a mock server."],
+      ["Generate examples", "Use the simulated apps to generate tasks and expert trajectories."],
+      ["Train and run the agent", "Use a portable action layer to connect it to device controls."]
+    ]
+  }
+}

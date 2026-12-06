@@ -1,0 +1,137 @@
+"""Build the figure review decks and draw illustrations from text notes."""
+
+import json
+import textwrap
+from html import escape
+from pathlib import Path
+from typing import Any
+
+from pipeline.arxiv import Paper
+from pipeline.deck_contract import check_deck
+
+_ILLUSTRATION_LABEL = "Illustration, not from the paper"
+_WIDTH = 720
+
+
+def _draw_diagram(
+    directory: Path, heading: str, steps: list[list[str]]
+) -> tuple[str, float]:
+    top = 26
+    cards = []
+    for title, body in steps:
+        lines = textwrap.wrap(body, width=50)
+        height = 72 + len(lines) * 32
+        if cards:
+            cards.append(
+                f'<path d="M360 {top - 38}v25m-9 -9 9 9 9 -9" fill="none" stroke="#334155" stroke-width="3"/>'
+            )
+        cards.append(
+            f'<rect x="24" y="{top}" width="672" height="{height}" rx="12" fill="#f1f5f9"/>'
+            f'<text x="52" y="{top + 42}" font-size="30" font-weight="700">{escape(title)}</text>'
+        )
+        cards.extend(
+            f'<text x="52" y="{top + 78 + index * 32}" font-size="26">{escape(line)}</text>'
+            for index, line in enumerate(lines)
+        )
+        top += height + 52
+    height = top - 26
+    image = "illustration.svg"
+    (directory / image).write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_WIDTH} {height}" role="img">'
+        f"<title>{escape(heading)}. {_ILLUSTRATION_LABEL}</title>"
+        f'<g font-family="system-ui, sans-serif" fill="#172033">{"".join(cards)}</g></svg>\n',
+        encoding="utf-8",
+    )
+    return image, _WIDTH / height
+
+
+def write_review(
+    paper: Paper,
+    choice: dict[str, Any],
+    directory: Path,
+    figure_slide: dict[str, Any] | None,
+) -> None:
+    """Write a four-slide deck and a standalone preview from the same figure slide."""
+    directory.mkdir(parents=True, exist_ok=True)
+    if figure_slide is None:
+        image, aspect_ratio = _draw_diagram(
+            directory, choice["heading"], choice["steps"]
+        )
+        figure_slide = {
+            "figureReference": "Method diagram",
+            "image": image,
+            "aspectRatio": aspect_ratio,
+            "source": {"type": "illustration"},
+        }
+    caption = choice["caption"]
+    if figure_slide["source"]["type"] == "illustration":
+        caption = f"{_ILLUSTRATION_LABEL}. {caption}"
+    figure_slide.update(
+        type="figure", number=2, heading=choice["heading"], caption=caption
+    )
+    deck = {
+        "schemaVersion": 1,
+        "arxivId": paper.arxiv_id,
+        "paperVersion": paper.version,
+        "summary": choice["summary"],
+        "readTimeSeconds": 45,
+        "slides": [
+            {
+                "type": "cover",
+                "number": 1,
+                "kicker": "Figure experiment",
+                "headline": choice["heading"],
+                "originalTitle": paper.title,
+                "authors": paper.authors,
+                "date": paper.published_date,
+            },
+            figure_slide,
+            {
+                "type": "limitations",
+                "number": 3,
+                "heading": "Scope",
+                "caveats": [
+                    {"title": "What the paper studied", "detail": choice["limitation"]}
+                ],
+            },
+            {
+                "type": "outro",
+                "number": 4,
+                "takeaways": [choice["takeaway"]],
+                "links": {"arxiv": paper.arxiv_url, "pdf": paper.pdf_url},
+                "bibtex": (
+                    f"@misc{{arxiv:{paper.arxiv_id}, title={{{paper.title}}}, "
+                    f"year={{{paper.published_date[:4]}}}, url={{{paper.arxiv_url}}}}}"
+                ),
+            },
+        ],
+    }
+    verdict = check_deck(deck)
+    if not verdict["valid"]:
+        raise ValueError(
+            f"Invalid figure deck for {paper.arxiv_id}: {verdict['errors']}"
+        )
+    (directory / "deck.json").write_text(
+        json.dumps(deck, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    source = figure_slide["source"]
+    credit = ""
+    if source["type"] == "paper":
+        credit = (
+            f"<p>From the paper · {escape(source['attribution'])} "
+            f'· <a href="{escape(source["licence"])}">Licence</a></p>'
+        )
+    (directory / "index.html").write_text(
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>{escape(paper.title)} | searxiv figure experiment</title>"
+        "<style>body{font:1rem/1.55 system-ui;max-width:42rem;margin:auto;padding:1rem}"
+        "figure{margin:1rem 0}img{display:block;width:100%;height:auto}</style>"
+        f'<main><h1>{escape(choice["heading"])}</h1><p><a href="{escape(paper.arxiv_url)}">'
+        f"{escape(paper.title)}</a></p><p>{escape(choice['summary'])}</p>"
+        f'<figure><img src="{escape(figure_slide["image"])}" alt="{escape(figure_slide["figureReference"])}">'
+        f"<figcaption>{escape(caption)}{credit}</figcaption></figure>"
+        f"<p>{escape(choice['limitation'])}</p><p>{escape(choice['takeaway'])}</p>"
+        f"<p>Review evidence: {escape(choice['evidence'])}</p></main></html>",
+        encoding="utf-8",
+    )
