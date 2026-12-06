@@ -58,8 +58,8 @@ libraryRoutes.get("/library", async (c) => {
     <section aria-labelledby="recently-read">
       <h2 id="recently-read">Recently read</h2>
       ${recent.length ? html`
-        <ul>${recent.map(({ arxivId, title }) => html`
-          <li><a href="/p/${encodeURIComponent(arxivId)}">${title}</a></li>
+        <ul>${recent.map(({ arxivId, title, finished }) => html`
+          <li><a href="/p/${encodeURIComponent(arxivId)}">${title}</a> <small>${finished ? "Read" : "In progress"}</small></li>
         `)}</ul>
       ` : html`<p>You haven't read any papers yet.</p>`}
     </section>

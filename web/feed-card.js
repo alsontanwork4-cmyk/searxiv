@@ -1,7 +1,9 @@
 import { html } from "hono/html";
+import { boardNumber, renderBoardTile } from "./board-tile.js";
 import { renderCardOptions } from "./card-options.js";
 import { paperPath } from "./catalogue.js";
 import { renderDeck } from "./deck.js";
+import { boardAnchor, dateLabel } from "./feed-session.js";
 import { shellIcon } from "./reader-shell.js";
 
 /** @typedef {ReturnType<typeof html>} Markup */
@@ -12,7 +14,7 @@ const commentIcon = shellIcon(html`<path d="M6 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 
 const shareIcon = shellIcon(html`<path d="M12 15V3m-4 4 4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>`);
 const saveIcon = shellIcon(html`<path d="M6.5 4h11v16.4l-5.5-4.1-5.5 4.1z"/>`);
 
-/** @param {PublishedCard} paper @param {string | undefined} flowHref @param {Markup} actions */
+/** @param {PublishedCard & import("./feed-session.js").BoardPosition} paper @param {string | undefined} flowHref @param {Markup} actions */
 export function renderCard(paper, flowHref, actions) {
   const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content));
   const first = deck.slides[0];
@@ -24,9 +26,11 @@ export function renderCard(paper, flowHref, actions) {
     ? `${deck.readTimeSeconds} sec` : `${Math.ceil(deck.readTimeSeconds / 60)} min`;
   const href = paperPath(paper.arxivId);
   const commentsHref = `${href}#comments`;
+  const day = paper.sessionDate === new Date().toISOString().slice(0, 10) ? "Today" : dateLabel(paper.sessionDate);
 
   const header = html`
     <header class="feed-post-header">
+      ${renderBoardTile(paper.boardNumber, paper.primaryTopic, { read: paper.boardRead === 1, size: "post", label: true })}
       <div class="feed-byline">
         <div class="feed-publisher">
           <strong>${cover?.affiliation || "arXiv"}</strong>
@@ -60,11 +64,12 @@ export function renderCard(paper, flowHref, actions) {
         <p>${paper.abstract ?? "Abstract unavailable."}</p>
       </details>
       <a href="${commentsHref}">View all ${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a>
+      <p class="feed-board-date">${day}, board ${boardNumber(paper.boardNumber)} of ${paper.boardTotal}</p>
     </div>
   `;
 
   return html`
-    <article aria-label="${paper.title}">
+    <article id="${boardAnchor(paper.arxivId)}" aria-label="${paper.title}">
       ${renderDeck(paper, deck, { paperHref: href, post: { header, footer, likeIcon, shareIcon } })}
     </article>
   `;

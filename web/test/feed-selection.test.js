@@ -188,14 +188,14 @@ test("code only shows published papers with a code link and explains an empty re
 
 test("the Topics tab groups papers from followed topics and Fresh leads with the newest paper", async () => {
   await withBrowserPage(async (page) => {
-    await page.goto(baseUrl);
+    await page.goto(`${baseUrl}/?window=all`);
     await page.getByRole("tab", { name: "Topics" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "topics");
     for (const topic of ["Learning", "Systems"]) {
       await page.getByRole("button", { name: `Follow ${topic}`, exact: true }).click();
       await expect(page.getByRole("button", { name: `Unfollow ${topic}`, exact: true })).toBeVisible();
     }
-    await page.goto(`${baseUrl}/?tab=topics`);
+    await page.goto(`${baseUrl}/?tab=topics&window=all`);
     await expect(page.getByText("Papers grouped by topic.")).toBeVisible();
     await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4"]);
     await page.getByRole("status").getByText("Scroll for more papers.", { exact: true }).scrollIntoViewIfNeeded();
@@ -212,7 +212,7 @@ test("the Topics tab groups papers from followed topics and Fresh leads with the
 test("a shared feed address restores every choice on reload, in a fresh browser and on Back", async () => {
   let sharedUrl = "";
   await withBrowserPage(async (page) => {
-    await page.goto(baseUrl);
+    await page.goto(`${baseUrl}/?window=all`);
     const open = page.getByRole("button", { name: "Sort and filter" });
     const longest = page.getByRole("radio", { name: "Longest first" });
     const month = page.getByRole("radio", { name: "30 days" });
@@ -252,7 +252,7 @@ test("a shared feed address restores every choice on reload, in a fresh browser 
     await page.keyboard.press("Escape");
 
     await page.goBack();
-    await expect(page).toHaveURL((url) => url.search === "");
+    await expect(page).toHaveURL(`${baseUrl}/?window=all`);
     await open.click();
     await expect(page.getByRole("radio", { name: "Default for this tab" })).toBeChecked();
     await expect(page.getByRole("radio", { name: "All time" })).toBeChecked();

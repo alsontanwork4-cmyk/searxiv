@@ -147,6 +147,7 @@
   --space-20: 20px;
   --space-22: 22px;
   --space-xl: 24px;
+  --space-26: 26px;
   --phone-gutter: var(--space-lg);
   --slide-pad: 38px;
   --slide-header-top: 34px;
@@ -174,6 +175,11 @@
   --sheet-row-height: 56px;
   --sheet-cell-size: 38px;
   --chip-height: 34px;
+  --board-size: 36px;
+  --board-panel-size: 31px;
+  --board-list-size: 40px;
+  --board-ratio: 4 / 5;
+  --board-ring-alpha: 28%;
   --switch-width: 46px;
   --switch-height: 28px;
   --switch-knob: 22px;
