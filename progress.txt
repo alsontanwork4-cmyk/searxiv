@@ -333,6 +333,30 @@ liked papers and links to their published decks. This covers stories 39 and 40.
   the published headings after navigation to avoid a timing race in the full suite.
   Run `make lint`, `make typecheck`, and `make test`.
 
+## 29 Topics and hiding
+
+Guests can follow and mute published primary topics from the Topics tab. Topics
+shows only followed papers, and For you filters muted topics on every page.
+See fewer like this removes a paper from the feed and offers Undo even after
+reloading. In the default For you ranking, each hidden paper subtracts a week
+of recency weight from papers with its primary topic.
+
+- Apply `web/migrations/0029_topics_and_hiding.sql` before deploying. It stores
+  topic choices and paper hides by guest ID. `web/reactions.js` shares hide writes
+  between feed forms and `PUT` or `DELETE /api/reactions/hides/:arxivId`, registered
+  in `web/app.js`.
+- `web/feed.js`, `web/catalogue.js`, and `web/public/feed.js` apply the same
+  preferences to HTML and API pages. Cookie-bearing feed responses use
+  `private, no-store`. Anonymous feed responses retain the shared cache and
+  vary by Cookie. Scroll requests carry the resolved tab, order and filters.
+- `web/identity.js` exposes Tab order as the initial order for new guests.
+  The feed uses the guest's stored Settings values for choices omitted from
+  the URL, including any previously stored Newest order.
+- `web/test/topics-and-hiding.test.js` covers reloads, guest isolation, paging,
+  undo and retried writes through HTTP and Chromium against temporary local
+  D1 state. The existing feed, identity, likes and reader-shell tests cover
+  the updated default and cache behavior. Run `make lint`, `make typecheck`,
+  and `make test`.
 ## 21 Flow
 
 Flow shows one deck in a full-screen reader. Swipe up or press Down Arrow for
@@ -630,3 +654,23 @@ when it is available through the Worker assets binding.
   that slide's PNG. Both branches' tests are retained.
 - Issue 18 is already in `done/`. Verify with `make lint`, `make typecheck`,
   and two runs of `make test`. The orchestrator stages and commits the merge.
+## 29 Topics and hiding merge with main
+
+- Feed and Flow share the ranked paper query in `web/feed.js`. For you blends
+  date, likes, reading history, and a penalty for papers related to hidden
+  papers. Topics shows followed topics. Flow skips muted and hidden papers
+  across every tab while keeping the feed's order.
+- `web/app.js`, `web/identity.js`, `web/catalogue.js`, and `web/reactions.js`
+  retain the paper and slide routes, guest-cookie checks, reading events, and
+  hide and Undo controls. Hide and Undo share the write quota across the API and
+  forms. Follow and mute use the shared protection with their own quota. The
+  Feed document uses a same-origin referrer policy so native forms retain the
+  Origin header required by that protection.
+- `web/public/feed.js` sends the resolved Settings defaults and filters to
+  `/api/feed/personal` for paging. `/api/feed` remains cacheable for anonymous
+  requests and returns the same private ranking when a guest cookie is present.
+  Keep D1 migration 0029 with the merge.
+- The Feed, Flow, Identity, Likes, Reading History, and Topics and Hiding tests
+  retain both branches' scenarios and use the shared 30-second browser waits.
+  Issue 29 is already in `done/`. Verify with `make lint`, `make typecheck`, and
+  two runs of `make test`. The orchestrator stages and commits the merge.

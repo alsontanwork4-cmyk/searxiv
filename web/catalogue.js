@@ -4,7 +4,6 @@ import { commentAssets, commentCount, readDiscussion, renderComments } from "./c
 import { renderDeckText } from "./deck-text.js";
 import { carouselAssets, renderDeck, renderPaperLinks } from "./deck.js";
 import { page } from "./reader-shell.js";
-import { likeCount } from "./reactions.js";
 import { previewMetadata } from "./sharing.js";
 
 /** @typedef {import("./deck.js").StoredDeck} StoredDeck */
@@ -14,6 +13,8 @@ import { previewMetadata } from "./sharing.js";
 
 /** @type {Hono<CatalogueEnv>} */
 export const catalogueRoutes = new Hono();
+
+export const likeCount = "(SELECT COUNT(*) FROM likes WHERE arxiv_id = deck.arxiv_id)";
 
 export const selectDeck = `
   SELECT deck.arxiv_id AS arxivId,
@@ -27,6 +28,10 @@ export const selectDeck = `
   FROM published_decks AS deck
   LEFT JOIN paper_metadata AS metadata
     ON metadata.arxiv_id = deck.arxiv_id AND metadata.paper_version = deck.paper_version
+`;
+
+export const selectPublishedTopics = `
+  SELECT DISTINCT COALESCE(primaryTopic, 'AI') AS topic FROM (${selectDeck})
 `;
 
 /** @param {string} arxivId */
@@ -43,8 +48,8 @@ export function readPublishedPaper(db, arxivId) {
   return db.prepare(`${selectDeck} WHERE deck.arxiv_id = ?`).bind(arxivId).first();
 }
 
-/** @param {PublishedCard} paper @param {string} flowHref */
-export function renderCard(paper, flowHref) {
+/** @param {PublishedCard} paper @param {string | undefined} flowHref @param {ReturnType<typeof html>} actions */
+export function renderCard(paper, flowHref, actions) {
   const deck = /** @type {Deck} */ (JSON.parse(paper.content));
   const cover = deck.slides[0];
   const outro = deck.slides.at(-1);
@@ -56,6 +61,7 @@ export function renderCard(paper, flowHref) {
       <h2><a href="${href}">${paper.title}</a></h2>
       ${cover.type === "cover" ? html`<p>${cover.authors}</p>` : ""}
       <p><span>${paper.primaryTopic ?? "AI"}</span> · <span>${deck.slides.length} slides</span> · <span>${readTime}</span></p>
+      ${actions}
       ${renderDeck(paper, deck, { paperHref: href, flowHref })}
       <p><a href="${href}#comments">${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a></p>
       <details>

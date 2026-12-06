@@ -111,6 +111,10 @@ test("ArrowDown and the next paper link continue in the filtered feed order acro
   const feed = `${baseUrl}/?tab=topics&sort=shortest&window=7d&codeOnly=true`;
   await withBrowserPage(async (page) => {
     await page.goto(feed);
+    for (const topic of ["AI", "Learning", "Vision"]) {
+      await page.getByRole("button", { name: `Follow ${topic}`, exact: true }).click();
+      await expect(page.getByRole("button", { name: `Unfollow ${topic}`, exact: true })).toBeVisible();
+    }
     await page.getByRole("article", { name: "Paper 10" }).getByRole("link", { name: "Open in Flow" }).click();
     const first = page.getByRole("region", { name: "Paper 10" });
     await expect(first.getByRole("group", { name: "1 of 8" })).toBeVisible();
@@ -131,7 +135,7 @@ test("ArrowDown and the next paper link continue in the filtered feed order acro
     await expect(page).toHaveURL(feed);
     await expect(page.getByRole("tab", { selected: true })).toHaveText("Topics");
     await expect(page.getByRole("checkbox", { name: "Papers with code only" })).toBeChecked();
-  });
+  }, { userAgent: visitorUserAgent });
 });
 
 test("a horizontal swipe moves a slide and an upward swipe opens the next paper on a phone", async () => {

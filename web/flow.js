@@ -19,13 +19,16 @@ function paletteForTopic(topic) {
 
 flowRoutes.get("/flow", async (c) => {
   const arxivId = c.req.query("id") ?? null;
-  const selection = feedSelection(c.req.query());
-  const { paper, cursor } = await readFeedPaper(c.env.DB, selection, c.get("guest").id, arxivId, c.req.query("cursor"));
+  const guest = c.get("guest");
+  const selection = feedSelection(c.req.query(), guest);
+  const { paper, cursor } = await readFeedPaper(c.env.DB, selection, guest.id, arxivId, c.req.query("cursor"));
   if (arxivId !== null && !paper) return c.notFound();
 
   const query = feedQuery(selection);
-  if (selection.tab === "for-you") query.delete("tab");
-  const feedHref = query.size ? `/?${query}` : "/";
+  const backQuery = new globalThis.URLSearchParams(query);
+  if (selection.tab === guest.defaultTab) backQuery.delete("tab");
+  if (selection.sort === guest.defaultSort) backQuery.delete("sort");
+  const feedHref = backQuery.size ? `/?${backQuery}` : "/";
   if (cursor) query.set("cursor", cursor);
   if (paper?.nextArxivId) query.set("id", paper.nextArxivId);
   const nextHref = paper?.nextArxivId ? `/flow?${query}` : null;
