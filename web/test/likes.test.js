@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, expect, observeBeforeResponse, useLocalApp, withBrowserPage } from "./local-app.js";
+import {
+  baseUrl, expect, observeBeforeResponse, useLocalApp, visitorUserAgent, visitorWriteHeaders, withBrowserPage,
+} from "./local-app.js";
 
 useLocalApp();
 
@@ -17,8 +19,8 @@ async function guestHeaders() {
 test("a guest can like a published paper once, and only their private state shows it as liked", async () => {
   const guest = await guestHeaders();
   const otherGuest = await guestHeaders();
-  const setLike = (/** @type {string} */ method, /** @type {HeadersInit} */ headers) =>
-    fetch(`${baseUrl}${likesPath}/${arxivId}`, { method, headers });
+  const setLike = (/** @type {string} */ method, /** @type {{ cookie: string }} */ headers) =>
+    fetch(`${baseUrl}${likesPath}/${arxivId}`, { method, headers: visitorWriteHeaders(headers.cookie) });
   const readLikes = (/** @type {HeadersInit} */ headers) =>
     fetch(`${baseUrl}${likesPath}?paper=${arxivId}`, { headers });
 
@@ -66,7 +68,7 @@ test("the Like button changes the count immediately and the saved state follows 
     assert.equal(saved.status(), 200);
 
     await page.reload();
-    await card.getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor();
+    await expect(card.getByRole("button", { name: "Like", exact: true, pressed: true })).toBeEnabled();
     await expect(card.getByText("1 like", { exact: true })).toBeVisible();
 
     await card.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
@@ -79,7 +81,7 @@ test("the Like button changes the count immediately and the saved state follows 
     await page.reload();
     await expect(page.getByRole("button", { name: "Like", exact: true, pressed: false })).toBeEnabled();
     await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
-  });
+  }, { userAgent: visitorUserAgent });
 });
 
 test("a touch guest can like and unlike by double-tapping a slide", async () => {
@@ -102,7 +104,7 @@ test("a touch guest can like and unlike by double-tapping a slide", async () => 
     }
 
     await tap();
-    await expect(like).toBeVisible();
+    await expect(like).toBeEnabled();
     await tap();
     const liked = page.getByRole("button", { name: "Like", exact: true, pressed: true });
     await expect(liked).toBeEnabled();
@@ -113,16 +115,17 @@ test("a touch guest can like and unlike by double-tapping a slide", async () => 
     await tap();
     await expect(like).toBeEnabled();
     await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
-  }, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  }, { userAgent: visitorUserAgent, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 });
 
 test("the Library lists the guest's liked papers and removes them when unliked", async () => {
   await withBrowserPage(async (page) => {
     const title = "Selective Caching for Repeated Requests";
+    const empty = page.getByText("You haven't liked any papers yet.", { exact: true });
     await page.goto(baseUrl);
     await page.getByRole("link", { name: "Library" }).click();
-    await page.getByRole("heading", { name: "Liked papers" }).waitFor();
-    await expect(page.getByText("You haven't liked any papers yet.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Liked papers" })).toBeVisible();
+    await expect(empty).toBeVisible();
 
     await page.getByRole("link", { name: "Feed" }).click();
     const like = page.getByRole("button", { name: "Like", exact: true, pressed: false });
@@ -132,7 +135,7 @@ test("the Library lists the guest's liked papers and removes them when unliked",
 
     await page.getByRole("link", { name: "Library" }).click();
     const paperLink = page.getByRole("link", { name: title });
-    await paperLink.waitFor();
+    await expect(paperLink).toBeVisible();
     const jsonUrl = `${baseUrl}/api/library/liked`;
     const ownList = await page.request.get(jsonUrl);
     assert.equal(ownList.status(), 200);
@@ -146,7 +149,7 @@ test("the Library lists the guest's liked papers and removes them when unliked",
     await liked.click();
     await expect(like).toBeEnabled();
     await page.getByRole("link", { name: "Library" }).click();
-    await expect(page.getByText("You haven't liked any papers yet.")).toBeVisible();
+    await expect(empty).toBeVisible();
     await expect(paperLink).toHaveCount(0);
-  });
+  }, { userAgent: visitorUserAgent });
 });

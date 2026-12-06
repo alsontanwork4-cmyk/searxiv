@@ -329,6 +329,42 @@ or an empty search result shows a message and a suggestion.
   against temporary local D1. It covers title and author queries, direct lookup, Back,
   empty results, publication visibility and paging. Run `make lint`, `make typecheck`
   and `make test`.
+## 27 Write protection
+
+Like and unlike requests require a valid guest cookie and same-origin browser
+headers. The Worker refuses requests with crawler or headless user agents.
+Each guest can send 20 like or unlike requests per minute across all papers.
+Excess requests receive a 429 response with `Retry-After`. When a write fails,
+the card shows the reason and restores the last confirmed count and pressed state.
+This covers stories 53, 98 and 99.
+
+- `web/protection.js` exports `protectGuestWrite(action, limit)` for use after
+  guest identification on mutation routes. Give comments, flags and reports
+  their own action and rate limit. `web/identity.js` records whether the request
+  presented an existing guest cookie. `web/reactions.js` shares a quota across
+  PUT and DELETE. Apply `web/migrations/0027_guest_write_limits.sql` before
+  deploying the Worker. The quota reserves each attempt atomically in D1.
+- `web/public/write-feedback.js` displays the API error or a caller-supplied
+  fallback in an alert. `web/public/likes.js` keeps confirmed state for rollback.
+- `web/test/write-protection.test.js` exercises the gate, quota and rollback
+  over HTTP and Chromium against local D1. The existing likes tests use the
+  same gate with visitor request headers and a desktop browser user agent from
+  `web/test/local-app.js`. There is no protection bypass or credential to configure.
+  Bot detection uses request signals that a client can imitate.
+- `make setup`, `make lint`, `make typecheck`, and `make test` passed. Issue 27
+  is in `done/`.
+
+## 27 Write protection merge-gate follow-up
+
+The Library test could check visibility before Chromium reached the empty-state
+paragraph. A local HTTP proxy held that part of the real Library response and
+reproduced the failure after a successful unlike and an empty Library API result.
+The waiting assertion passed with the same delayed response.
+
+- `web/test/likes.test.js` and `web/test/write-protection.test.js` now wait for
+  the expected page, messages, controls, counts, and paper-link removal. Wait
+  for the Like button to be enabled before using keyboard or touch input.
+- Verification uses `make lint`, `make typecheck`, and two runs of `make test`.
 ## 17 Paper page and slide links merge with 26 Likes
 
 `web/test/ingest.test.js` waits for the deck headline on the Feed and the paper
@@ -367,3 +403,16 @@ request until the count or loading message appears, then let the local Worker re
   expected state, including layout and focus. The touch likes test supplies gesture
   timestamps so scheduling delays between browser commands do not change the gesture.
 - Run `make lint`, `make typecheck`, and `make test`. Issue 20 is already in `done/`.
+
+## 20 Search merge with 27 Write protection
+
+- `web/test/likes.test.js` retains the HTTP and Chromium coverage from both
+  sides of the merge. Successful writes use the visitor headers or browser user
+  agent from `web/test/local-app.js`. Browser checks use the shared timeout and
+  retain the held save request and timestamped touch gestures.
+- `web/test/write-protection.test.js` keeps the HTTP checks for refused scripts,
+  invalid guest cookies, and the per-guest quota. The Chromium test holds the
+  real write until the card shows the pending like, then waits for the refusal
+  alert, unpressed and enabled Like button, and restored count.
+- Run `make lint`, `make typecheck`, and three consecutive runs of `make test`.
+  Issue 20 is already in `done/`.
