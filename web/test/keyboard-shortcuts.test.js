@@ -219,6 +219,7 @@ test("the Like shortcut updates the selected Feed paper and can toggle it back i
     assert.equal(saved.status(), 200);
     assert.deepEqual(await saved.json(), { items: [{ arxivId: "2612.00006", title: "Paper 6" }] });
 
+    await deck.getByLabel("More options", { exact: true }).click();
     await deck.getByRole("link", { name: "Open in Flow" }).click();
     await expect(liked).toBeEnabled();
     await page.keyboard.press("f");

@@ -1075,6 +1075,31 @@ when it is available through the Worker assets binding.
 - Issue 31 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 54 Feed post in the look (decision 9, parent 13)
+
+- `web/feed-card.js` renders the affiliation, linked Code tag, topic byline,
+  More options, the icon actions and the two-line caption. The caption opens
+  to show the full summary and abstract. Save opens the existing guest
+  sign-in dialog with the paper's title.
+- `web/feed.js` puts the filter disclosure beside the tabs and keeps the
+  addressable sort and filter form. `web/public/feed.css` uses shared tokens
+  for both themes, a full-width phone deck, and the shell's 520 px desktop
+  reading column. The Code tag follows the 12 px floor in `DESIGN.md` and
+  controls use 44 px targets.
+- `web/deck.js` and the carousel, likes and shortcut scripts keep the same
+  slide and reaction state on initial and paged cards. Arrow controls stay
+  visible on touch and appear on hover or focus with a pointer. More options
+  keeps the paper links, hide action and current-slide Flow link available.
+- `web/test/feed-design.test.js` exercises the running Worker and local D1
+  in Chromium. Existing browser tests open the filter and More options to
+  exercise the same sort, hide, link, paging and Flow behavior. The focused
+  design and regression tests passed.
+- Compared the four captures in `.ralph-shots/` with Main, PhoneDark,
+  DeskFeed and DeskDark. They use the seeded cache deck at 390×844 and
+  1440×900. Issue 55 covers the session strip, panel and board numbers.
+  Issue 59 covers the sheets.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The full test run covered 38 Python tests and 189 Node tests.
 ## 38 Review queue and approval (stories 77–80, 84, 89, 100)
 
 - `web/review.js` serves the private queue, deck preview, evidence and
@@ -1140,6 +1165,57 @@ when it is available through the Worker assets binding.
 - Issue 59 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 52 Text slides in the look (decision 9, parent 13)
+
+- Contrast, steps, limitations and outro use the cover's 4:5 frame, wordmark,
+  progress segments, counter and foot through `web/slide-frame.js`,
+  `web/deck.js`, `web/cover.js` and `web/public/carousel.css`.
+- `web/public/text-slides.css` applies the shared shell tokens. The contrast
+  uses an ink wash, step numerals and caveat markers use ink, and the
+  limitations slide pins its ruled closing sentence above the foot.
+- The outro uses 44 px link and button targets. Share deck opens the existing
+  slide Share sheet. The BibTeX block scrolls sideways on phones and the
+  copy control preserves the full entry. Recent offline decks precache the
+  text slide stylesheet.
+- `web/test/text-slides-design.test.js` exercises the local Worker, D1 and
+  Chromium. A denser deck covers the 360, 390 and 520 px sheet widths in
+  both themes. The text body inherits the carousel's touch setting so it
+  can scroll vertically and still support horizontal slide swipes.
+- Compared all 16 captures in `.ralph-shots/` against the four slide drawings
+  and the themed Feed references. The screenshots use the seeded caching
+  deck. Per `DESIGN.md`, inactive segments are 20% ink and the limitations
+  markers are ink. The outro keeps the requested BibTeX block and uses
+  44 px targets.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The final run passed 47 Python tests and 196 Node tests, including the
+  existing phone swipe test. Issue 52 is in `done/`.
+## 54 Feed post in the look merge with main
+
+- `web/feed-card.js`, `web/card-options.js` and `web/deck.js` keep the post
+  header, action row and caption and use the shared More and Share sheets.
+  The More sheet keeps the paper and arXiv links, the current-slide Flow link,
+  BibTeX, hide and mute. A disclosure keeps those links and forms reachable
+  without JavaScript. Both Feed comment links lead to the paper's Comments
+  sheet.
+- `web/feed.js` and `web/feed-filters.js` keep the filter at the end of the
+  tabs and submit the addressable choices from the shared sheet. The active
+  filter dot has an accessible description. The anonymous feed uses a new
+  cache key for the merged card HTML.
+- `web/public/feed.css` scopes icon styles to the action row so the Share
+  sheet uses the shared row dimensions. The phone offline band starts below
+  the top bar. `eslint.config.js` checks feed, cover and overlay CSS using
+  the shared tokens.
+- The browser tests exercise the merged sheet triggers, the filter's keyboard
+  focus, Share's current slide and the existing no-JavaScript and paging paths.
+  Compared the four captures in `.ralph-shots/` with Main, PhoneDark, DeskFeed
+  and DeskDark at 390×844 and 1440×900. They use the seeded cache deck and the
+  12 px Code tag from `DESIGN.md`. The session strip, panel and board numbers
+  are covered by issue 55.
+- Issue 54 is already in `done/`. The orchestrator stages the resolved files
+  and commits the merge.
+- `make lint`, `make typecheck` and `make test` passed with 47 Python tests
+  and 200 Node tests. A separate headless Chromium check copied BibTeX and
+  muted a topic from the More sheet.
 ## 38 Review queue and approval merge with main
 
 - `web/feed.js` keeps main's Feed markup and sheet actions. The Feed reads

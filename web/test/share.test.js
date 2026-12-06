@@ -54,6 +54,9 @@ test("the Share sheet copies the current slide from a Feed card and the link pre
     await expect(sheet.getByText("Slide 2 of 8. Links open on this slide.")).toBeVisible();
     await expect(sheet.getByRole("heading")).toHaveCSS("font-size", "21px");
     const copy = sheet.getByRole("button", { name: "Copy link to this slide" });
+    await expect(copy).toHaveCSS("min-height", "56px");
+    await expect(copy).toHaveCSS("padding-inline-start", "10px");
+    await expect(copy.locator("svg")).toHaveCSS("width", "20px");
     const [recorded] = await Promise.all([page.waitForResponse(shareEndpoint(samplePaper)), copy.click()]);
     await expect(card.getByRole("status").getByText("Slide link copied.")).toBeVisible();
     assert.equal(recorded.request().method(), "POST");

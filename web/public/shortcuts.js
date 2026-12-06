@@ -24,6 +24,15 @@ export function setFeedPageLoader(load) {
   loadFeedPage = load;
 }
 
+/** @param {Element | null | undefined} deck */
+export function openSavePrompt(deck) {
+  const name = deck?.getAttribute("aria-label");
+  if (!savePrompt || !savePaperName || !name) return false;
+  savePaperName.textContent = name;
+  savePrompt.showModal();
+  return true;
+}
+
 if (help) {
   for (const button of document.querySelectorAll("button[data-show-shortcuts]")) {
     if (!(button instanceof globalThis.HTMLButtonElement)) continue;
@@ -110,12 +119,8 @@ document.addEventListener("keydown", (event) => {
     help.showModal();
     return;
   }
-  if (event.key === "s" && savePrompt && savePaperName) {
-    const name = currentDeck(focus)?.getAttribute("aria-label");
-    if (!name) return;
+  if (event.key === "s" && openSavePrompt(currentDeck(focus))) {
     event.preventDefault();
-    savePaperName.textContent = name;
-    savePrompt.showModal();
     return;
   }
 
