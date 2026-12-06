@@ -47,6 +47,7 @@ test("the paper's affiliation, code and byline sit above a 520 px deck beside th
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
+    const board = card.getByRole("img", { name: "Board 01, unread" });
     const affiliation = card.getByText("Example Lab", { exact: true });
     const byline = card.getByText("The Example Research Group in Efficient inference", { exact: true });
     const code = card.getByRole("link", { name: "Code", exact: true });
@@ -60,12 +61,13 @@ test("the paper's affiliation, code and byline sit above a 520 px deck beside th
     await expect(code.getByText("Code")).toHaveCSS("font-size", "12px");
     await expect(sheet).toHaveCSS("background-color", "rgb(31, 34, 39)");
     await expectBrowserState(async () => {
-      const [rail, org, control, slide] = await Promise.all([
-        page.getByRole("banner").boundingBox(), affiliation.boundingBox(), more.boundingBox(), sheet.boundingBox(),
+      const [rail, tile, org, control, slide] = await Promise.all([
+        page.getByRole("banner").boundingBox(), board.boundingBox(), affiliation.boundingBox(), more.boundingBox(), sheet.boundingBox(),
       ]);
-      assert.ok(rail && org && control && slide);
+      assert.ok(rail && tile && org && control && slide);
       assert.deepEqual({ x: slide.x, width: slide.width, height: slide.height }, { x: 424, width: 520, height: 650 });
-      assert.ok(rail.x + rail.width < slide.x && org.x === slide.x);
+      assert.ok(rail.x + rail.width < slide.x && tile.x === slide.x);
+      assert.deepEqual([tile.width, tile.height, org.x - tile.x - tile.width], [36, 36, 12]);
       assert.ok(control.width >= 44 && control.height >= 44);
       assert.ok(control.y + control.height < slide.y && org.x < control.x);
     });

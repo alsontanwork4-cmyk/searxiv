@@ -225,9 +225,28 @@ test("deleting an account removes its activity and leaves empty comments with th
   });
 });
 
+test("deleting an account removes its Reading List and leaves another account's saves intact", async () => {
+  const subject = "delete-reading-list";
+  const session = await signIn(subject);
+  const other = await signIn("keep-reading-list");
+  const paper = "2612.00001";
+  const saves = `/api/library/saves?paper=${paper}`;
+  for (const account of [session, other]) {
+    assert.equal((await request(`/api/library/saves/${paper}`, account, { method: "PUT" })).status, 204);
+    assert.deepEqual(await (await request(saves, account)).json(), { account: true, saved: [paper] });
+  }
+
+  const deleted = await deleteAccount(session, await deletionConfirmation(session));
+  assert.equal(deleted.status, 204, await deleted.text());
+  assert.deepEqual(await (await request(saves, session)).json(), { account: false, saved: [] });
+  assert.deepEqual(await (await request(saves, await signIn(subject))).json(), { account: true, saved: [] });
+  assert.deepEqual(await (await request(saves, other)).json(), { account: true, saved: [paper] });
+});
+
 // Account ownership inventory. New reference columns need a deletion policy.
 const accountOwnership = {
   "account_sessions.guest_id": "CASCADE",
+  "collections.guest_id": "CASCADE", // Collection saves cascade through their collection.
   "comment_likes.guest_id": "CASCADE",
   "comments.guest_id": "NO ACTION", // The deletion trigger empties comments and detaches the author.
   "google_accounts.guest_id": "CASCADE",
@@ -237,7 +256,9 @@ const accountOwnership = {
   "likes.guest_id": "NO ACTION", // The deletion trigger removes legacy likes.
   "paper_hides.guest_id": "CASCADE",
   "paper_likes.guest_id": "CASCADE",
+  "reading_list_saves.guest_id": "CASCADE",
   "reading_progress.guest_id": "CASCADE",
+  "slide_flags.guest_id": "CASCADE",
   "topic_preferences.guest_id": "CASCADE",
 };
 

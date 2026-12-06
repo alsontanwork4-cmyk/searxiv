@@ -1,6 +1,9 @@
 import { html } from "hono/html";
-import { paletteForTopic, renderCover } from "./cover.js";
+import { collectionPickerButton } from "./collection-controls.js";
+import { renderCover, topicPalette } from "./cover.js";
+import { flagAssets, renderFlagAction, renderFlagSheet } from "./flags.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
+import { saveControl } from "./reading-list.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 import { renderSlideFrame } from "./slide-frame.js";
 
@@ -20,6 +23,7 @@ export const carouselAssets = html`
   <link rel="stylesheet" href="/rich-slides.css">
   <link rel="stylesheet" href="/text-slides.css">
   <script type="module" src="/carousel.js"></script>
+  ${flagAssets}
 `;
 
 /**
@@ -42,12 +46,13 @@ export const carouselAssets = html`
  * @typedef {CoverSlide | ContrastSlide | StepsSlide | LimitationsSlide | OutroSlide | EquationSlide | ResultsTableSlide | FigureSlide} Slide
  * @typedef {{paperVersion: number, summary: string, readTimeSeconds: number, slides: Slide[]}} Deck
  * @typedef {ReturnType<typeof html>} Markup
- * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup }} DeckActions
+ * @typedef {{ navigation: Markup, counter: Markup, like: Markup, likeCount: Markup, share: Markup, save: Markup }} DeckActions
  * @typedef {{
  *   header: Markup,
  *   footer: (actions: DeckActions) => Markup,
  *   likeIcon: Markup,
  *   shareIcon: Markup,
+ *   saveIcon: Markup,
  * }} PostChrome
  */
 
@@ -184,11 +189,13 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
       <span role="alert"></span>
     </div>
   `;
+  const save = saveControl(paper.arxivId, post ? { buttonClass: "feed-icon-button feed-save", icon: post.saveIcon } : undefined);
   const shareId = `share-${paper.arxivId}`;
   const share = html`
     <div data-paper-share>
       <button type="button" class="sheet-icon-button" data-show-sheet="${shareId}" aria-haspopup="dialog"
         aria-label="Share" hidden>${post?.shareIcon ?? sheetIcon("share")}</button>
+      ${post ? "" : renderFlagAction(paper.arxivId, true)}
       ${readerSheet(shareId, "Share", html`
         <p class="sheet-note" data-share-slide>Slide ${current} of ${total}. Links open on this slide.</p>
         <button type="button" class="sheet-row" data-copy-slide-link>
@@ -197,12 +204,19 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
         <button type="button" class="sheet-row" data-native-share disabled>
           ${sheetRow("share", "Share to an app")}
         </button>
+        <button type="button" class="sheet-row" data-download-slide>
+          ${sheetRow("download", "Download this slide")}
+        </button>
+        <button type="button" class="sheet-row" data-download-deck>
+          ${sheetRow("download", "Download the whole deck")}
+        </button>
         <p class="sheet-note" role="status"></p>
       `)}
+      ${post ? "" : html`${save}${collectionPickerButton()}`}
     </div>
   `;
   return html`
-    <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}" data-palette="${paletteForTopic(paper.primaryTopic)}"
+    <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}" data-palette="${topicPalette(paper.primaryTopic)}"
       ${preview ? "" : html`data-paper="/p/${encodeURIComponent(paper.arxivId)}"`}
       aria-label="${paper.title}" aria-roledescription="carousel">
       ${post?.header ?? ""}
@@ -222,7 +236,8 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
             ${index + 1 === current ? "" : "hidden"}>${content}</div>
         `;
       })}
-      ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share }) : html`${like}${share}<p>${arxivLink}</p>`}
+      ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share, save }) : html`${like}${share}<p>${arxivLink}</p>`}
+      ${renderFlagSheet(paper.arxivId)}
       <p role="status" data-offline-deck></p>`}
     </section>
   `;

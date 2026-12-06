@@ -5,6 +5,9 @@ import { selectDeck } from "./catalogue.js";
 import { carouselAssets } from "./deck.js";
 import { renderCard } from "./feed-card.js";
 import { renderFeedFilter, renderFilterButton, windowOptions } from "./feed-filters.js";
+import {
+  dailySession, finishedSession, isWeekend, mostSavedThisWeek, quietSession, readPreviousWeekdayBoards, readSessionBoards,
+} from "./feed-session.js";
 import { findGuest, sortOptions, tabOptions } from "./identity.js";
 import { protectGuestWrite } from "./protection.js";
 import { hiddenPaper, protectHideWrite, setPaperHidden, setTopicChoice, topicChoices } from "./reactions.js";
@@ -16,11 +19,13 @@ import { publicationRevision } from "./review.js";
 /** @typedef {FeedEnv["Bindings"]["DB"]} Database */
 /** @typedef {{ sortPosition: string, paperDate: string, arxivId: string }} FeedPosition */
 /** @typedef {FeedPosition & { sortKey: string | number, savedScores: string | null }} FeedCursor */
-/** @typedef {import("./catalogue.js").PublishedCard & FeedPosition & { cursor: string | null, muted: number }} FeedCard */
+/** @typedef {import("./catalogue.js").PublishedCard & import("./feed-session.js").BoardPosition & { muted: number }} BoardCard */
+/** @typedef {BoardCard & FeedPosition & { cursor: string | null }} FeedCard */
 /** @typedef {{
  *   tab: keyof typeof tabOptions,
  *   sort: keyof typeof sortOptions,
  *   window: keyof typeof windowOptions,
+ *   browseAll: boolean,
  *   codeOnly: boolean,
  *   hideRead: boolean,
  * }} FeedSelection */
@@ -43,16 +48,17 @@ export function feedSelection(query, preferences) {
     tab: Object.hasOwn(tabOptions, tab) ? /** @type {FeedSelection["tab"]} */ (tab) : "for-you",
     sort: Object.hasOwn(sortOptions, sort) ? /** @type {FeedSelection["sort"]} */ (sort) : "default",
     window: Object.hasOwn(windowOptions, query.window) ? /** @type {FeedSelection["window"]} */ (query.window) : "all",
+    browseAll: query.window === "all",
     codeOnly: query.codeOnly === "true",
     hideRead: query.hideRead === "true",
   };
 }
 
 /** @param {FeedSelection} selection @param {{ omitTabOrder?: boolean }} [options] */
-export function feedQuery({ tab, sort, window, codeOnly, hideRead }, { omitTabOrder = false } = {}) {
+export function feedQuery({ tab, sort, window, browseAll, codeOnly, hideRead }, { omitTabOrder = false } = {}) {
   const query = new globalThis.URLSearchParams({ tab });
   if (!omitTabOrder || sort !== "default") query.set("sort", sort);
-  if (window !== "all") query.set("window", window);
+  if (window !== "all" || browseAll) query.set("window", window);
   if (codeOnly) query.set("codeOnly", "true");
   if (hideRead) query.set("hideRead", "true");
   return query;
@@ -226,7 +232,13 @@ async function readFeed(db, selection, guestId, position) {
       ${position ? "WHERE sortKey > ? OR (sortKey = ? AND (paperDate, arxivId) < (?, ?))" : ""}
       ORDER BY ${feedOrderBy} LIMIT ?
     )
-    SELECT page.*, cursor.token AS cursor FROM page
+    SELECT page.*, cursor.token AS cursor, board.board_number AS boardNumber, board.session_date AS sessionDate,
+      coalesce(progress.finished, 0) AS boardRead,
+      (SELECT count(*) FROM session_boards AS member JOIN published_decks AS deck ON deck.arxiv_id = member.arxiv_id
+        WHERE member.session_date = board.session_date) AS boardTotal
+    FROM page
+    JOIN session_boards AS board ON board.arxiv_id = page.arxivId
+    LEFT JOIN reading_progress AS progress ON progress.arxiv_id = page.arxivId AND progress.guest_id = ?
     LEFT JOIN feed_cursors AS cursor
       ON cursor.selection = ? AND cursor.sort_position = sortPosition
       AND cursor.paper_date = paperDate AND cursor.arxiv_id = arxivId
@@ -235,7 +247,7 @@ async function readFeed(db, selection, guestId, position) {
   const { results } = await rows.bind(
     ...bindings,
     ...(position ? [position.sortKey, position.sortKey, position.paperDate, position.arxivId] : []),
-    pageSize + 1, selectionKey,
+    pageSize + 1, guestId, selectionKey,
   ).all();
   const cards = /** @type {FeedCard[]} */ (results).slice(0, pageSize);
   const last = cards.at(-1);
@@ -244,25 +256,32 @@ async function readFeed(db, selection, guestId, position) {
   const cursor = last && (hasNextPage || useReadingOrder)
     ? last.cursor ?? await cursorAfter(db, selectionKey, last) : null;
   return {
-    items: cards.map((card) => {
-      const query = feedQuery(selection);
-      query.set("id", card.arxivId);
-      if (useReadingOrder && cursor) query.set("cursor", cursor);
-      const flowHref = card.muted ? undefined : `/flow?${query}`;
-      return { arxivId: card.arxivId, html: renderCard(card, flowHref, html`
-        ${hideForm(card.arxivId, selection)}
-        ${card.primaryTopic && !card.muted ? html`
-          <form method="post" action="/feed/topics?${feedQuery(selection)}">
-            <input type="hidden" name="topic" value="${card.primaryTopic}">
-            <button class="sheet-row" name="state" value="muted" aria-label="Mute ${card.primaryTopic}">
-              ${sheetRow("mute", `Mute ${card.primaryTopic}`, "Change this any time in Topics")}
-            </button>
-          </form>
-        ` : ""}
-      `).toString() };
-    }),
+    items: cards.map((card) => ({
+      arxivId: card.arxivId,
+      html: feedCard(card, selection, { cursor: useReadingOrder ? cursor : null }).toString(),
+    })),
     nextCursor: hasNextPage ? cursor : null,
   };
+}
+
+/** @param {BoardCard} card @param {FeedSelection} selection @param {{ cursor?: string | null, session?: boolean }} [options] */
+function feedCard(card, selection, { cursor, session } = {}) {
+  const query = feedQuery(selection);
+  query.set("id", card.arxivId);
+  if (cursor) query.set("cursor", cursor);
+  if (session) query.set("session", card.sessionDate);
+  const flowHref = card.muted ? undefined : `/flow?${query}`;
+  return renderCard(card, flowHref, html`
+    ${hideForm(card.arxivId, selection)}
+    ${card.primaryTopic && !card.muted ? html`
+      <form method="post" action="/feed/topics?${feedQuery(selection)}">
+        <input type="hidden" name="topic" value="${card.primaryTopic}">
+        <button class="sheet-row" name="state" value="muted" aria-label="Mute ${card.primaryTopic}">
+          ${sheetRow("mute", `Mute ${card.primaryTopic}`, "Change this any time in Topics")}
+        </button>
+      </form>
+    ` : ""}
+  `);
 }
 
 /** @param {Database} db @param {string} selection @param {FeedPosition} position @returns {Promise<string | null>} */
@@ -292,7 +311,7 @@ async function findFeedCursor(db, selection, token) {
 export const publicFeedRoutes = new Hono();
 
 const cacheAnonymousFeed = cache({
-  cacheName: "searxiv-feed-v5",
+  cacheName: "searxiv-feed-v6",
   cacheControl: "public, max-age=0, s-maxage=30",
   vary: "Cookie",
   keyGenerator: async (c) => {
@@ -305,7 +324,13 @@ const cacheAnonymousFeed = cache({
 });
 
 publicFeedRoutes.use("/", async (c, next) => {
-  if (!c.req.header("Cookie")) return cacheAnonymousFeed(c, next);
+  if (!c.req.header("Cookie")) {
+    const cached = await cacheAnonymousFeed(c, next);
+    if (cached) c.res = cached;
+    // The Worker cache is publication-versioned. Downstream caches must ask the Worker again.
+    if (c.res.ok) c.header("Cache-Control", "public, max-age=0, must-revalidate");
+    return;
+  }
   c.header("Cache-Control", "private, no-store");
   c.header("Vary", "Cookie");
   await next();
@@ -410,10 +435,24 @@ feedRoutes.get("/", async (c) => {
   const selection = feedSelection(c.req.query(), guest);
   const guestId = guest.id;
   const hidden = c.req.query("hidden");
-  const [{ items, nextCursor }, choices, canUndo] = await Promise.all([
-    readFeed(c.env.DB, selection, guestId),
+  const today = new Date().toISOString().slice(0, 10);
+  const requestedDate = c.req.query("session");
+  if (requestedDate && !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) return c.notFound();
+  const date = requestedDate || (!isWeekend(today) ? today : null);
+  const showCards = Boolean(requestedDate) || (
+    ["for-you", "fresh"].includes(selection.tab) && selection.sort === "default" && selection.window === "all"
+    && !selection.browseAll && !selection.codeOnly && !selection.hideRead
+  );
+  const boards = date ? await readSessionBoards(c.env.DB, guestId, date) : [];
+  if (requestedDate && !boards.length) return c.notFound();
+  const session = boards.length ? dailySession(boards, today, { selected: c.req.query("board"), showCards }) : null;
+  const quiet = showCards && !session;
+  const [{ items, nextCursor }, choices, canUndo, saved, previous] = await Promise.all([
+    session?.cards ? { items: [], nextCursor: null } : readFeed(c.env.DB, selection, guestId),
     selection.tab === "topics" ? topicChoices(c.env.DB, guestId) : [],
     hidden ? hiddenPaper(c.env.DB, guestId, hidden) : null,
+    session?.finished ? mostSavedThisWeek(c.env.DB) : [],
+    quiet ? readPreviousWeekdayBoards(c.env.DB, guestId, today) : [],
   ]);
   const emptyMessage = selection.tab === "topics" && !choices.some(({ state }) => state === "followed")
     ? "Follow topics to see their papers here."
@@ -428,19 +467,28 @@ feedRoutes.get("/", async (c) => {
     ` : ""}
     ${selection.tab === "topics" ? topicControls(choices, selection) : ""}
     ${renderFeedFilter(selection)}
-    <p class="feed-description">${items.length ? feedOrder(selection).description : emptyMessage}</p>
-    <div class="feed-cards" data-feed-cards>${items.map((item) => raw(item.html))}</div>
+    ${session?.strip ?? ""}
+    ${quiet ? quietSession(today, previous) : ""}
+    ${session?.finished ? finishedSession(session.date, today, session.total, saved) : html`
+    <p class="feed-description ${session?.cards ? "feed-session-description" : ""}">
+      ${session?.cards ? "The day's papers in board order." : items.length ? feedOrder(selection).description : emptyMessage}
+    </p>
+    <div class="feed-cards" data-feed-cards>
+      ${session?.cards ? session.cards.map((card) => feedCard(card, selection, { session: true })) : items.map((item) => raw(item.html))}
+    </div>
     <footer id="feed-end" data-feed-cursor="${nextCursor ?? ""}" data-feed-end="${weekdaySchedule}"
       data-feed-endpoint="/api/feed/personal" data-feed-query="${feedQuery(selection)}">
       <p role="status" tabindex="-1">${nextCursor ? "Scroll for more papers." : weekdaySchedule}</p>
       ${nextCursor ? html`<button type="button" hidden>Retry</button>` : ""}
+      ${session?.cards ? html`<a href="/?${feedQuery({ ...selection, window: "all", browseAll: true })}">Browse more papers</a>` : ""}
     </footer>
+    `}
   `;
   // Keep the Origin header on same-origin form submissions for guest write protection.
   return page(c, "Feed", html`
     <h1 class="feed-heading">Feed</h1>
     <div class="feed-toolbar">
-      <div class="feed-tabs" role="tablist" aria-label="Feed">
+      <div class="feed-tabs" role="tablist" aria-label="Feed" data-navigation-tabs>
         ${tabs.map(([tab, label]) => html`
           <a id="feed-tab-${tab}" role="tab" href="/?${feedQuery({ ...selection, tab })}#feed-tab-${tab}"
             aria-controls="feed-panel-${tab}" aria-selected="${tab === selection.tab ? "true" : "false"}"
@@ -455,11 +503,14 @@ feedRoutes.get("/", async (c) => {
         ${tab === selection.tab ? results : ""}
       </section>
     `)}
-  `, { head: html`
+  `, { sideColumn: session?.panel, head: html`
     <meta name="referrer" content="same-origin">
     ${carouselAssets}
     <link rel="stylesheet" href="/feed.css">
+    <link rel="stylesheet" href="/board-tile.css">
+    <link rel="stylesheet" href="/feed-session.css">
     <link rel="stylesheet" href="/feed-filters.css">
     <script type="module" src="/feed.js"></script>
+    <script type="module" src="/feed-session.js"></script>
   ` });
 });

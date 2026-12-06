@@ -8,10 +8,11 @@ import { clearDeviceTheme } from "./theme.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 
-/** @param {import("hono").Context} c @param {string} [buttonClass] */
-export function googleSignInControl(c, buttonClass = "") {
+/** @param {import("hono").Context} c @param {string} [buttonClass] @param {boolean} [savePaper] */
+export function googleSignInControl(c, buttonClass = "", savePaper = false) {
   return googleClient(c.env) ? html`
     <form action="/auth/google" method="post">
+      ${savePaper ? html`<input type="hidden" name="savePaper">` : ""}
       <button class="${buttonClass}" type="submit">Continue with Google</button>
     </form>
   ` : html`<p>Google sign-in is not configured.</p>`;
@@ -64,13 +65,14 @@ googleSignInRoutes.post("/google", async (c) => {
   const guest = await findGuest(c);
   if (!guest || guest.account) return signInFailed(c);
 
+  const { savePaper } = await c.req.parseBody();
   const { url, state, verifier, nonce } = await startGoogleAuthorization(client.id, callbackUrl(c));
   await c.env.DB.prepare(`
-    INSERT INTO google_sign_ins (guest_id, state, verifier, nonce, expires_at)
-    VALUES (?, ?, ?, ?, unixepoch() + 600)
+    INSERT INTO google_sign_ins (guest_id, state, verifier, nonce, expires_at, save_arxiv_id)
+    VALUES (?, ?, ?, ?, unixepoch() + 600, (SELECT arxiv_id FROM published_decks WHERE arxiv_id = ?))
     ON CONFLICT (guest_id) DO UPDATE SET state = excluded.state, verifier = excluded.verifier,
-        nonce = excluded.nonce, expires_at = excluded.expires_at
-  `).bind(guest.id, state, verifier, nonce).run();
+        nonce = excluded.nonce, expires_at = excluded.expires_at, save_arxiv_id = excluded.save_arxiv_id
+  `).bind(guest.id, state, verifier, nonce, typeof savePaper === "string" ? savePaper : null).run();
   return c.redirect(url.href, 303);
 });
 
@@ -82,19 +84,19 @@ googleSignInRoutes.get("/google/callback", async (c) => {
   const { state, code, error } = c.req.query();
   if (!guest || guest.account || !guestToken || !state) return signInFailed(c);
 
-  /** @type {{ verifier: string, nonce: string } | null} */
+  /** @type {{ verifier: string, nonce: string, savePaper: string | null } | null} */
   const attempt = await c.env.DB.prepare(`
     DELETE FROM google_sign_ins
     WHERE guest_id = ? AND state = ? AND expires_at > unixepoch()
-    RETURNING verifier, nonce
+    RETURNING verifier, nonce, save_arxiv_id AS savePaper
   `).bind(guest.id, state).first();
   if (!attempt || !code || error) return signInFailed(c);
   const identity = await exchangeGoogleCode(client, callbackUrl(c), code, attempt);
   if (!identity) return signInFailed(c);
 
-  if (!await openAccount(c, guest.id, guestToken, identity)) return signInFailed(c);
+  if (!await openAccount(c, guest.id, guestToken, identity, attempt.savePaper)) return signInFailed(c);
   clearGuestCookie(c);
-  return c.redirect("/settings", 303);
+  return c.redirect(attempt.savePaper ? `/p/${encodeURIComponent(attempt.savePaper)}` : "/settings", 303);
 });
 
 googleSignInRoutes.post("/sign-out", async (c) => {

@@ -1,14 +1,13 @@
-import { defaultFont, render } from "@cf-wasm/og/workerd";
 import { Hono } from "hono";
 import { html } from "hono/html";
 import { sha256 } from "hono/utils/crypto";
-import { encodeBase64 } from "hono/utils/encode";
 import { slideLines } from "./deck-text.js";
+import { portraitSlide } from "./portrait-slide.js";
 import { protectGuestWrite } from "./protection.js";
+import { imageFigure, renderSlideImage, textBox } from "./slide-image.js";
 
 /** @typedef {import("./deck.js").Slide} Slide */
 /** @typedef {import("./deck.js").Deck} Deck */
-/** @typedef {{ type: string, props: { style?: Record<string, unknown>, children?: string | PreviewElement[], src?: string } }} PreviewElement */
 /** @typedef {import("@cloudflare/workers-types").D1Database} D1Database */
 /** @typedef {import("@cloudflare/workers-types").R2Bucket} R2Bucket */
 /** @typedef {import("@cloudflare/workers-types").DurableObjectNamespace} DurableObjectNamespace */
@@ -57,61 +56,11 @@ export async function previewMetadata(pageUrl, paper, slide) {
   `;
 }
 
-/** @param {string | PreviewElement[]} children @param {Record<string, unknown>} style @returns {PreviewElement} */
-function textBox(children, style) {
-  return { type: "div", props: { style, children } };
-}
-
-/** @param {import("./deck.js").FigureSlide} slide @param {Assets} assets @param {string} requestUrl */
-async function previewFigure(slide, assets, requestUrl) {
-  const url = new globalThis.URL(requestUrl);
-  const src = globalThis.URL.parse(slide.image, url);
-  if (!src || src.origin !== url.origin) return;
-  const response = await assets.fetch(src.href);
-  const type = response.headers.get("Content-Type")?.split(";")[0];
-  if (!response.ok || !type || !["image/png", "image/jpeg", "image/svg+xml"].includes(type)) {
-    await response.body?.cancel();
-    return;
-  }
-
-  const height = Math.min(230, 900 / slide.aspectRatio);
-  const srcData = type === "image/svg+xml"
-    ? `data:image/png;base64,${encodeBase64(await rasterizeFigure(await response.text()))}`
-    : `data:${type};base64,${encodeBase64(await response.arrayBuffer())}`;
-  return {
-    type: "img",
-    props: {
-      src: srcData,
-      style: { width: Math.max(1, height * slide.aspectRatio), height: Math.max(1, height), marginBottom: 12 },
-    },
-  };
-}
-
-/** @param {string} svg */
-async function rasterizeFigure(svg) {
-  // Rasterize the figure with its font before embedding it in the preview.
-  const { Resvg } = await import("@cf-wasm/resvg");
-  const font = await defaultFont.get();
-  const rasterizer = await Resvg.async(svg, {
-    font: font ? { fontBuffers: [new Uint8Array(font)], sansSerifFamily: "Noto Sans" } : undefined,
-  });
-  try {
-    const image = rasterizer.render();
-    try {
-      return image.asPng().buffer;
-    } finally {
-      image.free();
-    }
-  } finally {
-    rasterizer.free();
-  }
-}
-
 /** @param {Slide} slide @param {Assets} assets @param {string} requestUrl */
 async function renderPreview(slide, assets, requestUrl) {
   const [title, ...details] = slideLines(slide);
-  const figure = slide.type === "figure" ? await previewFigure(slide, assets, requestUrl) : undefined;
-  const preview = textBox([
+  const figure = slide.type === "figure" ? await imageFigure(slide, assets, requestUrl, 900, 230) : undefined;
+  return textBox([
     textBox("searxiv", { fontSize: 26, color: "#525252" }),
     textBox(title ?? "", { fontSize: 54, margin: "20px 0", lineClamp: 3 }),
     ...(figure ? [figure] : []),
@@ -121,9 +70,6 @@ async function renderPreview(slide, assets, requestUrl) {
     display: "flex", flexDirection: "column", width: "100%", height: "100%",
     backgroundColor: "#fff", color: "#171717", padding: 64, overflow: "hidden",
   });
-
-  const { image } = await render(preview, { loadAdditionalAsset: () => [] }).asPng();
-  return image;
 }
 
 /** @param {D1Database} db @param {string} arxivId */
@@ -133,13 +79,12 @@ function readPublishedContent(db, arxivId) {
   `).bind(arxivId).first("content");
 }
 
-/** @param {D1Database} db @param {string} arxivId @param {number} number */
-async function readPublishedSlide(db, arxivId, number) {
+/** @param {D1Database} db @param {string} arxivId */
+export async function readPublishedDeck(db, arxivId) {
   const content = await readPublishedContent(db, arxivId);
   if (typeof content !== "string") return undefined;
   const deck = /** @type {Deck} */ (JSON.parse(content));
-  const slide = deck.slides[number - 1];
-  if (slide) return { slide, content, revision: await previewRevision(content) };
+  return { deck, content, revision: await previewRevision(content) };
 }
 
 /** @param {ArrayBuffer | Uint8Array<ArrayBuffer>} image @param {"hit" | "uri-miss" | "stale"} cache */
@@ -156,25 +101,42 @@ function previewPath(arxivId, number) {
   return `/api/og/${encodeURIComponent(arxivId)}/${number}`;
 }
 
-previewRoutes.get("/:arxivId/:slide", async (c) => {
-  const { arxivId, slide } = c.req.param();
-  if (!/^[1-9][0-9]*$/.test(slide)) return c.notFound();
-  const number = Number(slide);
-  const current = await readPublishedSlide(c.env.DB, arxivId, number);
-  if (!current) return c.notFound();
-
-  const key = previewPath(arxivId, number);
-  const stored = await c.env.PREVIEW_IMAGES.get(key);
-  if (stored?.customMetadata?.revision === current.revision) {
+/** @param {SharingEnv["Bindings"]} env @param {string} requestUrl @param {string} key @param {string} revision */
+async function storedSlideImage(env, requestUrl, key, revision) {
+  const stored = await env.PREVIEW_IMAGES.get(key);
+  if (stored?.customMetadata?.revision === revision) {
     return imageResponse(await stored.arrayBuffer(), "hit");
   }
   await stored?.body.cancel();
 
-  const address = new globalThis.URL(key, c.req.url);
-  const result = await c.env.PREVIEW_RENDERER.getByName(key).fetch(address.href);
+  const address = new globalThis.URL(key, requestUrl);
+  address.searchParams.set("v", revision);
+  const result = await env.PREVIEW_RENDERER.getByName(key).fetch(address.href);
   const response = /** @type {Response} */ (/** @type {unknown} */ (result));
   return new globalThis.Response(response.body, response);
+}
+
+/**
+ * @param {SharingEnv["Bindings"]} env @param {string} requestUrl @param {string} arxivId
+ * @param {number} number @param {string} revision
+ */
+export function storedPortrait(env, requestUrl, arxivId, number, revision) {
+  return storedSlideImage(env, requestUrl, `/api/slide-images/${encodeURIComponent(arxivId)}/${number}`, revision);
+}
+
+previewRoutes.get("/:arxivId/:slide", async (c) => {
+  const { arxivId, slide } = c.req.param();
+  if (!/^[1-9][0-9]*$/.test(slide)) return c.notFound();
+  const number = Number(slide);
+  const current = await readPublishedDeck(c.env.DB, arxivId);
+  if (!current?.deck.slides[number - 1]) return c.notFound();
+  return storedSlideImage(c.env, c.req.url, previewPath(arxivId, number), current.revision);
 });
+
+/** @param {404 | 503} status */
+function unavailableImage(status) {
+  return new globalThis.Response(null, { status, headers: { "Cache-Control": "no-store" } });
+}
 
 // Each image has one renderer across Worker isolates. Hits go straight to R2.
 export class PreviewRenderer {
@@ -186,12 +148,14 @@ export class PreviewRenderer {
 
   /** @param {Request} request */
   fetch(request) {
-    const { pathname: key } = new globalThis.URL(request.url);
-    const [, , , encodedId, number] = key.split("/");
+    const { pathname: key, searchParams } = new globalThis.URL(request.url);
+    const [, , format, encodedId, number] = key.split("/");
     const arxivId = decodeURIComponent(encodedId);
     return this.state.blockConcurrencyWhile(async () => {
-      const current = await readPublishedSlide(this.env.DB, arxivId, Number(number));
-      if (!current) return new globalThis.Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      const current = await readPublishedDeck(this.env.DB, arxivId);
+      const slide = current?.deck.slides[Number(number) - 1];
+      if (!current || !slide) return unavailableImage(404);
+      if (searchParams.get("v") !== current.revision) return unavailableImage(503);
 
       const stored = await this.env.PREVIEW_IMAGES.get(key);
       if (stored?.customMetadata?.revision === current.revision) {
@@ -199,13 +163,14 @@ export class PreviewRenderer {
       }
       await stored?.body.cancel();
 
-      const image = await renderPreview(current.slide, this.env.ASSETS, request.url);
+      const portrait = format === "slide-images";
+      const layout = portrait
+        ? await portraitSlide(current.deck, slide, arxivId, this.env.ASSETS, request.url)
+        : await renderPreview(slide, this.env.ASSETS, request.url);
+      const image = await renderSlideImage(layout, portrait);
       const latest = await readPublishedContent(this.env.DB, arxivId);
       if (latest !== current.content) {
-        return new globalThis.Response(null, {
-          status: latest === null ? 404 : 503,
-          headers: { "Cache-Control": "no-store" },
-        });
+        return unavailableImage(latest === null ? 404 : 503);
       }
       await this.env.PREVIEW_IMAGES.put(key, image, { customMetadata: { revision: current.revision } });
       return imageResponse(image, stored ? "stale" : "uri-miss");

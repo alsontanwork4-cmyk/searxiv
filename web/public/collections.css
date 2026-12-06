@@ -1,0 +1,39 @@
+.collection-choice {
+  position: relative;
+  display: block;
+}
+
+.collection-choice input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.collection-choice input:focus-visible + .sheet-row {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.collection-choice input:checked + .sheet-row {
+  background: var(--fill);
+}
+
+.collection-tick {
+  display: none;
+  flex: none;
+  inline-size: var(--space-20);
+  margin-inline-start: auto;
+}
+
+.collection-tick svg {
+  display: block;
+  inline-size: 100%;
+}
+
+.collection-choice input:checked + .sheet-row .collection-tick {
+  display: block;
+}

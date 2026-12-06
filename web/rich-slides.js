@@ -15,7 +15,7 @@ import { sheetIcon } from "./reader-sheets.js";
  */
 
 /** @param {string} latex @param {boolean} [displayMode] */
-function typesetMath(latex, displayMode = false) {
+export function mathMarkup(latex, displayMode = false) {
   try {
     return katex.renderToString(latex, { displayMode, output: "mathml", trust: false });
   } catch (error) {
@@ -46,10 +46,15 @@ function highlightMath(formula, symbols) {
   });
 }
 
+/** @param {string} colour @param {string} [fallback] */
+export function legendColour(colour, fallback = "currentColor") {
+  return /^(?:[a-z]+|#[0-9a-f]{3,8})$/i.test(colour) ? colour : fallback;
+}
+
 /** @param {EquationSlide} slide */
 export function renderEquation(slide) {
   const legend = slide.legend.map(({ symbol, meaning, accentColour }) => ({
-    symbol, meaning, math: typesetMath(symbol), highlighted: usesTopicColour(accentColour),
+    symbol, meaning, math: mathMarkup(symbol), highlighted: usesTopicColour(accentColour),
   }));
   /** @type {Map<string, boolean>} */
   const terms = new Map();
@@ -57,7 +62,7 @@ export function renderEquation(slide) {
     const term = math?.match(mathExpression)?.[2];
     if (term) terms.set(term, highlighted);
   }
-  const formula = typesetMath(slide.latex, true);
+  const formula = mathMarkup(slide.latex, true);
   return html`
     <h2>${slide.heading}</h2>
     <div class="slide-equation" data-slide-scroll role="region" aria-label="Equation" tabindex="0">

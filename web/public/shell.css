@@ -200,6 +200,11 @@
   --sheet-row-height: 56px;
   --sheet-cell-size: 38px;
   --chip-height: 34px;
+  --board-size: 36px;
+  --board-panel-size: 31px;
+  --board-list-size: 40px;
+  --board-ratio: 4 / 5;
+  --board-ring-alpha: 28%;
   --switch-width: 46px;
   --switch-height: 28px;
   --switch-knob: 22px;
@@ -405,7 +410,7 @@ body {
   --focus-outline: 2px solid var(--ink);
 }
 
-.reader-full-screen :where(.flow-controls button, [data-slide-controls] button, [data-paper-likes] button, [data-paper-share] button) {
+.reader-full-screen :where(.flow-controls button, [data-slide-controls] button, [data-paper-likes] button, [data-paper-share] button, [data-paper-save] button) {
   border-color: transparent;
   background: var(--stage-control-fill);
   color: var(--ink-dark);
@@ -780,5 +785,40 @@ body > aside {
     grid-column: 4;
     padding: var(--right-rail-top) var(--space-xl) var(--space-xl) var(--right-rail-inset);
     color: var(--muted);
+  }
+}
+
+.library-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-hair);
+  padding-block: var(--space-10);
+  border-block-end: var(--hairline);
+}
+
+.library-tabs [role="tab"] {
+  justify-content: center;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-chip);
+  color: var(--muted);
+  font-size: var(--size-tab);
+  line-height: var(--leading-tab);
+  text-align: center;
+  text-decoration: none;
+}
+
+.library-tabs [aria-selected="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-semibold);
+}
+
+@media (width < 820px) {
+  .library-tabs {
+    padding-block: var(--space-sm);
+  }
+
+  .library-tabs [role="tab"] {
+    flex: 1;
   }
 }

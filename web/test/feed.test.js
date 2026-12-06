@@ -190,7 +190,7 @@ test("the anonymous feed is cacheable across readers and cookie-bearing visits a
     const response = await fetch(`${baseUrl}/api/feed`, { headers });
     assert.equal(response.status, 200);
     assert.match(response.headers.get("cache-control") ?? "", headers
-      ? /\bprivate, no-store\b/ : /\bpublic\b.*\bs-maxage=[1-9]\d*\b/);
+      ? /\bprivate, no-store\b/ : /^public, max-age=0, must-revalidate$/);
     assert.deepEqual(response.headers.getSetCookie(), []);
     assert.match(response.headers.get("vary") ?? "", /\bcookie\b/i);
     const content = await response.text();

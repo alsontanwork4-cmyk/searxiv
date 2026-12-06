@@ -77,6 +77,34 @@ async function openSlide(page, number, path = paperPath) {
   return slide;
 }
 
+test("every slide presents the same wordmark, progress and paper reference as the cover", async () => {
+  await withBrowserPage(async (page) => {
+    await page.goto(baseUrl);
+    const deck = page.getByRole("region", { name: evidenceTitle, exact: true });
+    const names = [null, "Before and after", "Figure", "How it works", "The equation", "Results", "The catch", "Takeaways"];
+    for (const [index, name] of names.entries()) {
+      if (index > 0) await deck.getByRole("button", { name: "Next slide" }).click();
+      const number = index + 1;
+      const slide = deck.getByRole("group", { name: `${number} of 8`, exact: true });
+      await expect(slide).toBeVisible();
+      await expect(slide.getByText("searxiv", { exact: true })).toHaveCSS("font-family", /^Besley,/, { timeout: 4000 });
+      await expect(slide.getByText(`${number}/8`, { exact: true })).toHaveCSS("font-family", /^"JetBrains Mono",/);
+      await expect(slide.getByText(`arXiv ${evidencePaperId}`, { exact: true })).toBeVisible();
+      if (name) await expect(slide.getByText(name, { exact: true })).toBeVisible();
+      const segments = await slide.evaluate((sheet) => {
+        const top = sheet.getBoundingClientRect().top;
+        return [...sheet.querySelectorAll("span")].flatMap((segment) => {
+          const bounds = segment.getBoundingClientRect();
+          return bounds.top - top === 11 && bounds.height === 3
+            ? [getComputedStyle(segment).backgroundColor] : [];
+        });
+      });
+      assert.deepEqual(segments, Array.from({ length: 8 }, (_, part) => part < number
+        ? "rgb(20, 22, 26)" : "color(srgb 0.0784314 0.0862745 0.101961 / 0.2)"));
+    }
+  }, { colorScheme: "light", reducedMotion: "reduce" });
+});
+
 test("the figure slide places the visible evidence and its attribution on a quiet sheet", async () => {
   for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
     await withBrowserPage(async (page) => {
