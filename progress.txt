@@ -66,3 +66,105 @@ arXiv, and the outro shows the paper resources and copies the BibTeX entry.
   port with temporary D1 state. It seeds an extra stored deck to exercise the unknown
   slide fallback through the browser. `make setup`, `make lint`, `make typecheck` and
   `make test` passed.
+## 37 Ingest
+
+- `web/ingest.js` serves `POST /api/ingest/decks` and `POST /api/ingest/runs` under
+  the Worker secret `PIPELINE_INGEST_TOKEN`. `pipeline/ingest.py` provides the Python
+  client. `README.md` records request formats, receipt semantics and local secret setup.
+- Valid decks enter `in_review` with evidence passages and cost in integer USD microdollars.
+  Contract errors return JSON Pointer reasons before any write. D1 stores decks by
+  `(arxiv_id, paper_version)`. Retries receive the stored receipt without updating the deck,
+  its review state, evidence or cost. Run reports store the latest outcome for each run ID.
+- `web/migrations/0037_ingest.sql` preserves decks already visible in the walking skeleton.
+  `web/seed-local.js` seeds a published deck for local development. New submissions use the
+  ingest endpoint. Review actions can use `submitted_at` for queue order.
+- `web/app.js` reads the latest published version for each paper through `published_decks`.
+  Use that view for Explore, search and preview images when those issues add their routes.
+  Preview handlers should check current publication before reading a stored image.
+- `web/test/app.test.js` covers ingest and reader visibility through HTTP against a temporary
+  D1 database and through Chromium. The tests exercise the Python client with a recorded
+  deck and check that private papers produce no deck at the Explore, search or preview
+  addresses, which currently return 404. A separate local upgrade check confirmed a paper
+  stored under migration 0003 still renders after migration 0037.
+## 14 App shell and themes
+
+`web/app.js` renders one shared shell for the Feed, paper pages, Explore, Flow, Library,
+Settings, legal pages and the HTML 404. The primary navigation uses one set of links across
+screen sizes and includes a skip link to the main landmark. Explore, Flow and Library have
+placeholder pages. Settings links to Privacy and Terms placeholders for the owner's review.
+
+- `web/public/shell.css` shows bottom tabs below 768 px, an icon rail from 768 px,
+  a right rail from 1024 px and labels in the left rail from 1280 px. Wrangler serves
+  the stylesheet as a static asset through `web/wrangler.jsonc`. `eslint.config.js`
+  and the npm lock now include CSS linting.
+- Settings offers Light, Dark and Match system. A persistent device cookie carries the
+  selection. Hono renders it in the HTML and the stylesheet in the document head applies
+  it before paint. Match system is the default and follows device changes through CSS.
+  The HTML is private and uncached because its theme varies by device.
+- `web/test/app.test.js` drives the local Worker and D1 through HTTP and Chromium. The
+  theme test checks the background and first-paint timing with page scripts disabled.
+  Browser tests also cover responsive layout, routes, visible keyboard focus and legal copy.
+  `make setup`, `make lint`, `make typecheck` and `make test` passed.
+## 25 Guest identity
+
+Added guest identity and Settings for stories 45 and 66. The first request creates a guest in
+D1 and issues a one-year, host-only, Secure, HttpOnly cookie. Later requests reuse the guest.
+The profile returns a guest ID and display name. The cookie carries a separate random token.
+
+- `web/migrations/0025_guest_identity.sql` creates the guests table. Local seeding applies the
+  migration automatically. Apply it to the hosted D1 database before running the updated Worker.
+- `web/identity.js` provides Hono's `guest` context and validates profile updates.
+  `GET /api/me` returns `{id, displayName, preferences}`. `PATCH /api/me` updates the supplied
+  display name, default tab, or default order. Settings in `web/app.js` edits the same profile
+  with a server-rendered form. Defaults are For you and Newest.
+- `web/test/app.test.js` verifies guest isolation and profile updates over HTTP and checks
+  cookie privacy, Settings, and persistence in Chromium. Run `make lint`, `make typecheck`,
+  and `make test`.
+
+## 14 App shell and themes merge with 25 Guest identity
+
+The responsive shell, first-paint themes and legal pages work with guest identity.
+Settings keeps separate save buttons for the device theme and the guest profile.
+Both submit to `/settings` with the same-origin check from issue 25. The theme stays
+in its device cookie, and the display name and preferences stay on the guest in D1.
+
+- `web/app.js` registers the routes. `web/reader-shell.js` renders the shell and theme
+  controls, `web/settings.js` handles Settings and the legal pages, and
+  `web/identity.js` handles the guest cookie and `/api/me`.
+- `web/test/app.test.js`, `web/test/reader-shell.test.js`, and `web/test/identity.test.js`
+  retain all 13 tests from the two branches. They share `web/test/local-app.js`, which
+  starts each suite on a free port with temporary D1 state. A new Chromium test checks
+  that either Settings form can be saved without overwriting the other's settings.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 14 is already in `done/`.
+
+## 37 Ingest merge with 25 Guest identity and 14 App shell and themes
+
+The Worker registers ingest before guest identity so pipeline requests use their own
+credential and do not create guests. Feed and paper pages use the shared reader shell
+and query `published_decks` for the latest published version of each paper.
+
+- `web/app.js` registers each area. The Feed and paper handlers live in
+  `web/catalogue.js`. Placeholder pages and the HTML 404 live in `web/reader-shell.js`,
+  and the existing response headers live in `web/protection.js`.
+- `web/test/ingest.test.js` retains the ingest, run reporting, and publication checks,
+  including the Chromium test that opens a private paper. All suites use
+  `web/test/local-app.js`. The ingest suite supplies review fixtures and a local
+  pipeline credential through that helper.
+- Explore is a placeholder. Use `published_decks` for Explore, search, and preview
+  images as their implementations land. Verify with `make lint`, `make typecheck`, and
+  `make test`. Issue 37 is already in `done/`.
+
+## 11 Slide renderer, part 1 merge with the reader shell, guest identity and ingest
+
+`web/catalogue.js` reads full decks from `published_decks` and renders them through
+`web/deck.js` on the Feed and paper pages. The reader shell loads the carousel stylesheet
+and script in the head of pages that render a deck. `web/app.js` keeps main's route order,
+with ingest registered before guest identity and Settings registered alongside the catalogue.
+
+- `web/test/carousel.test.js` retains all 12 carousel tests and uses `web/test/local-app.js`.
+  Its unknown-slide fixture is published through the migrated local schema so it reaches
+  the renderer through the same route as other published decks. The four shared smoke tests
+  remain in `web/test/app.test.js`. ESLint checks both sets of browser globals and styles.
+- `web/test/reader-shell.test.js` waits for Chromium's first-paint entry before checking the
+  theme because the entry can arrive after the screenshot during concurrent test runs.
+- Run `make lint`, `make typecheck`, and `make test`. Issue 11 is already in `done/`.

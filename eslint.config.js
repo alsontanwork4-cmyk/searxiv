@@ -1,10 +1,10 @@
-import css from "@eslint/css";
 import eslint from "@eslint/js";
+import css from "@eslint/css";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig([
   { ignores: ["**/.wrangler/"] },
-  { ...eslint.configs.recommended, files: ["**/*.js"] },
+  { files: ["**/*.js"], extends: [eslint.configs.recommended] },
   {
     files: ["web/public/**/*.css"],
     language: "css/css",
@@ -28,6 +28,7 @@ export default defineConfig([
         fetch: "readonly",
         getComputedStyle: "readonly",
         navigator: "readonly",
+        performance: "readonly",
         process: "readonly",
         setTimeout: "readonly",
       },

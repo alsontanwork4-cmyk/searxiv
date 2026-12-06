@@ -1,0 +1,94 @@
+import { Hono } from "hono";
+import { csrf } from "hono/csrf";
+import { html } from "hono/html";
+import { displayNameMaxLength, parseGuestUpdate, sortOptions, tabOptions, updateGuest } from "./identity.js";
+import { page, saveTheme, themeForm } from "./reader-shell.js";
+
+/** @typedef {import("./identity.js").GuestEnv} GuestEnv */
+
+/** @type {Hono<GuestEnv>} */
+export const settingsRoutes = new Hono();
+
+/**
+ * @param {Record<string, string>} options
+ * @param {string} selected
+ */
+function selectOptions(options, selected) {
+  return Object.entries(options).map(([value, label]) => html`
+    <option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>
+  `);
+}
+
+/**
+ * @param {import("hono").Context<GuestEnv>} c
+ * @param {{ saved?: boolean, error?: string }} [feedback]
+ */
+function guestSettingsForm(c, { saved = false, error } = {}) {
+  const guest = c.get("guest");
+  return html`
+    ${saved ? html`<p role="status">Settings saved.</p>` : ""}
+    ${error ? html`<p role="alert">${error}</p>` : ""}
+    <form action="/settings" method="post">
+      <p>
+        <label for="display-name">Display name</label>
+        <input id="display-name" name="displayName" value="${guest.displayName}"
+          required maxlength="${displayNameMaxLength}">
+      </p>
+      <p>
+        <label for="default-tab">Default tab</label>
+        <select id="default-tab" name="defaultTab">${selectOptions(tabOptions, guest.defaultTab)}</select>
+      </p>
+      <p>
+        <label for="default-sort">Default order</label>
+        <select id="default-sort" name="defaultSort">${selectOptions(sortOptions, guest.defaultSort)}</select>
+      </p>
+      <button type="submit">Save settings</button>
+    </form>
+  `;
+}
+
+/**
+ * @param {import("hono").Context<GuestEnv>} c
+ * @param {{ saved?: boolean, error?: string }} [feedback]
+ * @param {200 | 400 | 404} [status]
+ */
+function settingsPage(c, feedback, status = 200) {
+  return page(c, "Settings", html`
+    <h1>Settings</h1>
+    ${themeForm(c)}
+    ${guestSettingsForm(c, feedback)}
+    <footer class="settings-footer">
+      <nav aria-label="Legal">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </footer>
+  `, { status });
+}
+
+settingsRoutes.get("/settings", (c) => settingsPage(c, { saved: c.req.query("saved") === "1" }));
+
+settingsRoutes.post("/settings", csrf(), async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  const body = await c.req.parseBody().catch(() => null);
+  if (body && Object.hasOwn(body, "theme")) return saveTheme(c, body.theme);
+  const { update, error } = parseGuestUpdate({
+    displayName: body?.displayName ?? "",
+    preferences: { defaultTab: body?.defaultTab ?? "", defaultSort: body?.defaultSort ?? "" },
+  });
+  if (!update) return settingsPage(c, { error }, 400);
+
+  const updated = await updateGuest(c.env.DB, c.get("guest").id, update);
+  if (!updated) return settingsPage(c, { error: "Guest profile not found." }, 404);
+  return c.redirect("/settings?saved=1", 303);
+});
+
+settingsRoutes.get("/privacy", (c) => page(c, "Privacy", html`
+  <h1>Privacy</h1>
+  <p>Placeholder for the owner's review.</p>
+`));
+
+settingsRoutes.get("/terms", (c) => page(c, "Terms", html`
+  <h1>Terms</h1>
+  <p>Placeholder for the owner's review.</p>
+`));

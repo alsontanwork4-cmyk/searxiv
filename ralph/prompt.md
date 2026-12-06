@@ -81,6 +81,13 @@ them through npx or uv if you want them).
 - Lint, typecheck and test tools must ignore `.claude/`, `.scratch/` and `ralph/logs/`.
 - Name any database migration with this issue's number so parallel issues cannot collide.
 - Keep changes inside the issue's scope. Do not reformat or tidy unrelated files.
+- Several issues land on the same young codebase at once. Put each area's code in its own file
+  (one per module in the spec's module table) and each issue's tests in their own test file, and
+  keep shared files such as the app's entry point to a line or two per area, so parallel issues
+  rarely edit the same lines.
+- If the orchestrator's note says a merge of `main` is in progress, the working tree holds conflict
+  markers. Resolve them by editing the files so that both sides' behaviour and tests survive, run
+  the checks, and write `.ralph-commit-message` as usual. Do not run git commands that write.
 - No real credentials exist yet and none may be committed. Tests never use the network. Do not call
   paid services. Any real arXiv request waits at least three seconds after the previous one and
   uses a generic client name.

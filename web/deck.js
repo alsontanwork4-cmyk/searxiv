@@ -1,5 +1,10 @@
 import { html } from "hono/html";
 
+export const carouselAssets = html`
+  <link rel="stylesheet" href="/carousel.css">
+  <script type="module" src="/carousel.js"></script>
+`;
+
 /**
  * @typedef {{type: "cover", number: number, kicker: string, headline: string,
  * heroStat?: {value: string | number, label: string}, originalTitle: string,
