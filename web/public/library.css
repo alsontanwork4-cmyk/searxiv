@@ -46,6 +46,12 @@ body:has(> main > .library) {
   inline-size: 100%;
   padding: var(--space-sm) var(--space-xs);
   border-radius: inherit;
+  white-space: nowrap;
+}
+
+/* Four tabs (a signed-in reader) do not fit as equal shares of a phone: each takes its label's width. */
+.library-tabs:has([role="tab"]:nth-child(4)) [role="tab"] {
+  flex: 1 1 auto;
 }
 
 .library-tabs [aria-selected="true"] {
