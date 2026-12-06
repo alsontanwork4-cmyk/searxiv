@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import { renderCover } from "./cover.js";
+import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { renderEquation, renderFigure, renderResultsTable } from "./rich-slides.js";
 
 export const carouselAssets = html`
@@ -117,6 +118,7 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref 
   const { slides } = deck;
   const total = slides.length;
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
+  const shareId = `share-${paper.arxivId}`;
   return html`
     <section data-carousel="${paper.arxivId}" data-paper-version="${deck.paperVersion}"
       data-paper="/p/${encodeURIComponent(paper.arxivId)}"
@@ -140,8 +142,18 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref 
         <span role="alert"></span>
       </div>
       <div data-paper-share>
-        <button type="button" hidden>Share</button>
-        <span role="status"></span>
+        <button type="button" class="sheet-icon-button" data-show-sheet="${shareId}" aria-haspopup="dialog"
+          aria-label="Share" hidden>${sheetIcon("share")}</button>
+        ${readerSheet(shareId, "Share", html`
+          <p class="sheet-note" data-share-slide>Slide ${current} of ${total}. Links open on this slide.</p>
+          <button type="button" class="sheet-row" data-copy-slide-link>
+            ${sheetRow("link", "Copy link to this slide")}
+          </button>
+          <button type="button" class="sheet-row" data-native-share disabled>
+            ${sheetRow("share", "Share to an app")}
+          </button>
+          <p class="sheet-note" role="status"></p>
+        `)}
       </div>
       <p><a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a></p>
       <p role="status" data-offline-deck></p>

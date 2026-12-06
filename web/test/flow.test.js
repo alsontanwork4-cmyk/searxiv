@@ -134,7 +134,9 @@ test("ArrowDown and the next paper link continue in the filtered feed order acro
     await page.getByRole("link", { name: "Back to the feed" }).click();
     await expect(page).toHaveURL(feed);
     await expect(page.getByRole("tab", { selected: true })).toHaveText("Topics");
-    await expect(page.getByRole("checkbox", { name: "Papers with code only" })).toBeChecked();
+    await page.getByRole("button", { name: "Sort and filter" }).click();
+    await expect(page.getByRole("checkbox", { name: "Only papers with code" })).toBeChecked();
+    await page.keyboard.press("Escape");
   }, { userAgent: visitorUserAgent });
 });
 
@@ -236,7 +238,9 @@ test("Flow hides read papers and keeps moving after the guest reads and reloads 
     await next.click();
     await expect(page.getByRole("region", { name: "Paper 9", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Back to the feed" }).click();
-    await expect(page.getByRole("checkbox", { name: "Hide read papers" })).toBeChecked();
+    await page.getByRole("button", { name: "Sort and filter" }).click();
+    await expect(page.getByRole("checkbox", { name: "Hide papers I've read" })).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("article", { name: "Paper 7", exact: true })).toHaveCount(0);
   }, { userAgent: visitorUserAgent });
 });

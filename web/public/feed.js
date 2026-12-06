@@ -102,3 +102,12 @@ if (footer?.dataset.feedCursor && cards && status && retry) setFeedPageLoader(ob
 
 const tablist = document.querySelector(".feed-tabs");
 if (tablist) initializeTabs(tablist);
+
+const filter = document.getElementById("feed-filter");
+const filterForm = filter?.querySelector("form.feed-filter-form");
+if (filter instanceof globalThis.HTMLDialogElement && filterForm instanceof globalThis.HTMLFormElement) {
+  filter.addEventListener("close", () => filterForm.reset());
+  globalThis.addEventListener("pageshow", (event) => {
+    if (event.persisted && filter.open) filter.close();
+  });
+}

@@ -255,11 +255,15 @@ test("Hide read keeps cover views, excludes read papers on every page and stays 
     const guest = { cookie: `${cookie.name}=${cookie.value}` };
     assert.equal((await recordReading(guest, 3, readPaper)).status, 204);
     assert.equal((await recordReading(guest, 1, seenPaper)).status, 204);
-    const hideRead = page.getByRole("checkbox", { name: "Hide read papers" });
+    const open = page.getByRole("button", { name: "Sort and filter" });
+    await open.click();
+    const hideRead = page.getByRole("checkbox", { name: "Hide papers I've read" });
     await hideRead.check();
-    await page.getByRole("button", { name: "Apply" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("hideRead") === "true");
+    await open.click();
     await expect(hideRead).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("article", { name: `Paper ${seenPaper}` })).toBeVisible();
     await expect(page.getByRole("article", { name: `Paper ${readPaper}` })).toHaveCount(0);
     await page.getByRole("status").getByText("Scroll for more papers.", { exact: true }).scrollIntoViewIfNeeded();
@@ -280,7 +284,9 @@ test("Hide read keeps cover views, excludes read papers on every page and stays 
     await page.getByRole("tab", { name: "Trending" }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("hideRead") === "true"
       && url.searchParams.get("tab") === "trending");
+    await open.click();
     await expect(hideRead).toBeChecked();
+    await page.keyboard.press("Escape");
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -330,8 +336,9 @@ test("For you promotes a topic the guest has read while other guests keep the de
     assert.equal((await feedPaperIds(await fetch(feed)))[0], newest);
     assert.equal((await feedPaperIds(await fetch(feed, { headers: guest })))[0], related);
 
-    await page.getByRole("combobox", { name: "Sort by" }).selectOption("newest");
-    await page.getByRole("button", { name: "Apply" }).click();
+    await page.getByRole("button", { name: "Sort and filter" }).click();
+    await page.getByRole("radio", { name: "Newest first" }).check();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(firstCard).toHaveAccessibleName(`Paper ${newest}`);
   });
 });
