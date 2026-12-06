@@ -18,7 +18,7 @@ function observeExplore(footer, grid, status, nextLink) {
     observer.unobserve(footer);
     status.textContent = "Loading more covers…";
     const url = new globalThis.URL(nextLink.href);
-    url.pathname = "/api/explore";
+    url.pathname = url.searchParams.has("q") ? "/api/search" : "/api/explore";
 
     try {
       const response = await globalThis.fetch(url);

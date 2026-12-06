@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
 import { URL } from "node:url";
-import { baseUrl, useLocalApp, visitorUserAgent, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, useLocalApp, visitorUserAgent, withBrowserPage } from "./local-app.js";
 
 const restartLocalApp = useLocalApp({ seed: seedDecks });
 
@@ -41,7 +41,7 @@ function runFixtureSql(directory, sql) {
 test("Chromium can install searxiv with its name and home screen icons", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    await page.locator('link[rel="manifest"]').waitFor({ state: "attached" });
+    await expect(page.locator('link[rel="manifest"]')).toBeAttached();
     const browser = await page.context().newCDPSession(page);
     const { url, errors } = await browser.send("Page.getAppManifest");
     assert.equal(url, `${baseUrl}/manifest.webmanifest`);
@@ -72,31 +72,35 @@ test("Chromium can install searxiv with its name and home screen icons", async (
 test("a reader can reopen a recent deck from the offline home page and zoom its figure", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/p/2612.00001`);
-    await page.getByRole("status").getByText("Available offline").waitFor();
+    await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
 
     await page.context().setOffline(true);
     const home = await page.goto(baseUrl);
     assert.ok(home?.fromServiceWorker());
-    await page.getByRole("heading", { name: "Recent decks" }).waitFor();
+    await expect(page.getByRole("heading", { name: "Recent decks" })).toBeVisible();
     await page.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
-    await page.waitForURL(`${baseUrl}/p/2612.00001`);
-    await page.getByRole("heading", { name: "Cache less and still reuse work" }).waitFor();
+    await expect(page).toHaveURL(`${baseUrl}/p/2612.00001`);
+    await expect(page.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
     const next = page.getByRole("button", { name: "Next slide" });
     await next.click();
     await next.click();
 
     const figure = page.getByRole("figure");
-    await figure.getByText("The cache is checked before the model runs.").waitFor();
-    await figure.getByRole("img", { name: "Figure 1" })
+    await expect(figure.getByText("The cache is checked before the model runs.")).toBeVisible();
+    const image = figure.getByRole("img", { name: "Figure 1" });
+    await expect(image).toBeVisible();
+    await image
       .evaluate((image) => (/** @type {HTMLImageElement} */ (image)).decode());
     await figure.getByRole("button", { name: "Zoom figure" }).click();
     const zoom = page.getByRole("dialog", { name: "Figure 1 enlarged" });
-    await zoom.getByRole("img", { name: "Figure 1" })
+    const enlarged = zoom.getByRole("img", { name: "Figure 1" });
+    await expect(enlarged).toBeVisible();
+    await enlarged
       .evaluate((image) => (/** @type {HTMLImageElement} */ (image)).decode());
 
     const reloaded = await page.reload();
     assert.ok(reloaded?.fromServiceWorker());
-    await page.getByText("Slide 1 of 8").waitFor();
+    await expect(page.getByText("Slide 1 of 8")).toBeVisible();
   });
 });
 
@@ -104,18 +108,18 @@ test("a slide link reopens at the requested slide of a recent deck offline", asy
   await withBrowserPage(async (page) => {
     const paper = `${baseUrl}/p/2612.00001`;
     await page.goto(`${paper}/6`);
-    await page.getByRole("status").getByText("Available offline").waitFor();
+    await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
 
     await page.context().setOffline(true);
     await page.reload();
-    await page.getByRole("heading", { name: "Latency on repeated requests" }).waitFor();
-    await page.getByText("Slide 6 of 8", { exact: true }).waitFor();
+    await expect(page.getByRole("heading", { name: "Latency on repeated requests" })).toBeVisible();
+    await expect(page.getByText("Slide 6 of 8", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Previous slide" }).click();
-    await page.getByRole("heading", { name: "Score each result" }).waitFor();
+    await expect(page.getByRole("heading", { name: "Score each result" })).toBeVisible();
 
     const unavailable = await page.goto(`${paper}/9`);
     assert.equal(unavailable?.status(), 503);
-    await page.getByText("This page needs a connection. Reconnect and try again.").waitFor();
+    await expect(page.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
   });
 });
 
@@ -123,26 +127,28 @@ test("offline Settings and paper links explain when an action needs a connection
   await withBrowserPage(async (page) => {
     const paper = `${baseUrl}/p/2612.00001`;
     await page.goto(paper);
-    await page.getByRole("status").getByText("Available offline").waitFor();
+    await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
 
     await page.getByRole("link", { name: "Settings" }).click();
-    await page.getByRole("textbox", { name: "Display name" }).fill("Offline edit");
+    const displayName = page.getByRole("textbox", { name: "Display name" });
+    await displayName.fill("Offline edit");
     await page.context().setOffline(true);
     await page.getByRole("button", { name: "Save settings" }).click();
-    await page.getByRole("status").getByText("You're offline. Reconnect to continue.").waitFor();
-    assert.equal(await page.getByRole("textbox", { name: "Display name" }).inputValue(), "Offline edit");
+    await expect(page.getByRole("status").getByText("You're offline. Reconnect to continue.")).toBeVisible();
+    await expect(displayName).toHaveValue("Offline edit");
 
     await page.goto(paper);
     await page.getByRole("link", { name: "arXiv:2612.00001" }).press("Enter");
-    await page.getByRole("status").getByText("You're offline. Reconnect to continue.").waitFor();
-    assert.equal(page.url(), paper);
+    await expect(page.getByRole("status").getByText("You're offline. Reconnect to continue.")).toBeVisible();
+    await expect(page).toHaveURL(paper);
     await page.getByRole("link", { name: "Settings" }).click();
-    await page.getByText("This page needs a connection. Reconnect and try again.").waitFor();
-    await page.getByRole("textbox", { name: "Display name" }).waitFor({ state: "detached" });
+    await expect(page.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
+    await expect(displayName).toHaveCount(0);
 
     await page.context().setOffline(false);
     await page.reload();
-    assert.notEqual(await page.getByRole("textbox", { name: "Display name" }).inputValue(), "Offline edit");
+    await expect(displayName).toBeVisible();
+    await expect(displayName).not.toHaveValue("Offline edit");
   });
 });
 
@@ -150,21 +156,21 @@ test("liking from an open paper page explains the connection loss and can be ret
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/p/2612.00001`);
     const like = page.getByRole("button", { name: "Like", pressed: false, disabled: false });
-    await like.waitFor();
+    await expect(like).toBeVisible();
     await page.context().setOffline(true);
     await like.click();
-    await page.getByRole("alert").getByText("You're offline. Reconnect to continue.").waitFor();
-    await like.waitFor();
-    await page.getByText("0 likes", { exact: true }).waitFor();
+    await expect(page.getByRole("alert").getByText("You're offline. Reconnect to continue.")).toBeVisible();
+    await expect(like).toBeVisible();
+    await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
 
     await page.context().setOffline(false);
     await like.click();
     const unlike = page.getByRole("button", { name: "Like", pressed: true, disabled: false });
-    await unlike.waitFor();
-    await page.getByText("1 like", { exact: true }).waitFor();
+    await expect(unlike).toBeVisible();
+    await expect(page.getByText("1 like", { exact: true })).toBeVisible();
     await unlike.click();
-    await like.waitFor();
-    await page.getByText("0 likes", { exact: true }).waitFor();
+    await expect(like).toBeVisible();
+    await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
   }, { userAgent: visitorUserAgent });
 });
 
@@ -173,14 +179,14 @@ test("a deck read in the Feed is available offline and loading more papers expla
     await page.goto(baseUrl);
     const viewed = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
     await viewed.getByRole("group", { name: "1 of 8" }).scrollIntoViewIfNeeded();
-    await viewed.getByRole("status").getByText("Available offline").waitFor();
+    await expect(viewed.getByRole("status").getByText("Available offline")).toBeVisible();
     await page.context().setOffline(true);
     await page.keyboard.press("End");
-    await page.getByRole("status").getByText("You're offline. Reconnect to try again.").waitFor();
+    await expect(page.getByRole("status").getByText("You're offline. Reconnect to try again.")).toBeVisible();
 
     await page.goto(baseUrl);
-    await page.getByRole("link", { name: "Selective Caching for Repeated Requests" }).waitFor();
-    await page.getByRole("link", { name: "Paper 2612.00002" }).waitFor({ state: "detached" });
+    await expect(page.getByRole("link", { name: "Selective Caching for Repeated Requests" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Paper 2612.00002" })).toHaveCount(0);
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -189,7 +195,7 @@ test("only the ten most recently viewed decks remain available offline", async (
     /** @param {string} id */
     const view = async (id) => {
       await page.goto(`${baseUrl}/p/2612.${id}`);
-      await page.getByRole("status").getByText("Available offline").waitFor();
+      await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
     };
     for (let n = 1; n <= 10; n++) await view(String(n).padStart(5, "0"));
     await view("00001");
@@ -198,14 +204,14 @@ test("only the ten most recently viewed decks remain available offline", async (
     await page.context().setOffline(true);
     await page.goto(baseUrl);
     const recent = page.getByRole("list").getByRole("link");
-    await recent.nth(9).waitFor();
-    assert.equal(await recent.count(), 10);
-    assert.deepEqual((await recent.allTextContents()).slice(0, 2), [
+    await expect(recent.nth(9)).toBeVisible();
+    await expect(recent).toHaveCount(10);
+    await expect.poll(async () => (await recent.allTextContents()).slice(0, 2)).toEqual([
       "Paper 2612.00011", "Selective Caching for Repeated Requests",
     ]);
-    await page.getByRole("link", { name: "Paper 2612.00002" }).waitFor({ state: "detached" });
+    await expect(page.getByRole("link", { name: "Paper 2612.00002" })).toHaveCount(0);
     await page.goto(`${baseUrl}/p/2612.00002`);
-    await page.getByText("This page needs a connection. Reconnect and try again.").waitFor();
+    await expect(page.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
   });
 });
 
@@ -243,7 +249,7 @@ test("a previously loaded guest profile stays unavailable offline", async () => 
     const displayName = page.getByRole("textbox", { name: "Display name" });
     await displayName.fill("Private profile fixture");
     await page.getByRole("button", { name: "Save settings" }).click();
-    await page.getByRole("status").getByText("Settings saved.").waitFor();
+    await expect(page.getByRole("status").getByText("Settings saved.")).toBeVisible();
     assert.equal(await page.evaluate(async () => (await (await fetch("/api/me")).json()).displayName),
       "Private profile fixture");
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
@@ -251,8 +257,8 @@ test("a previously loaded guest profile stays unavailable offline", async () => 
     await page.context().setOffline(true);
     const fallback = await page.reload();
     assert.equal(fallback?.status(), 503);
-    await page.getByRole("heading", { name: "You're offline" }).waitFor();
-    await displayName.waitFor({ state: "detached" });
+    await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
+    await expect(displayName).toHaveCount(0);
     assert.doesNotMatch(await page.content(), /Private profile fixture/);
     assert.equal(await page.evaluate(() => fetch("/api/me").then(() => true, () => false)), false);
   });
@@ -265,43 +271,43 @@ test("an offline deck keeps the public like count while the guest's like and Lib
     const unlike = page.getByRole("button", { name: "Like", pressed: true, disabled: false });
     await page.goto(paper);
     await like.click();
-    await unlike.waitFor();
+    await expect(unlike).toBeVisible();
 
     await page.getByRole("link", { name: "Library" }).click();
     await page.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
-    await page.waitForURL(paper);
-    await unlike.waitFor();
-    await page.getByRole("status").getByText("Available offline").waitFor();
+    await expect(page).toHaveURL(paper);
+    await expect(unlike).toBeVisible();
+    await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
 
     await page.context().setOffline(true);
     await page.reload();
-    await page.getByRole("alert").getByText("You're offline. Reconnect to continue.").waitFor();
-    await page.getByText("1 like", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Like", disabled: true }).waitFor();
-    await page.locator('button[aria-pressed]').waitFor({ state: "detached" });
+    await expect(page.getByRole("alert").getByText("You're offline. Reconnect to continue.")).toBeVisible();
+    await expect(page.getByText("1 like", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Like", disabled: true })).toBeVisible();
+    await expect(page.locator('button[aria-pressed]')).toHaveCount(0);
     assert.equal(await page.evaluate(() => fetch("/api/reactions/likes?paper=2612.00001")
       .then(() => true, () => false)), false);
 
     await page.getByRole("link", { name: "Library" }).click();
-    await page.getByText("This page needs a connection. Reconnect and try again.").waitFor();
-    await page.getByRole("heading", { name: "Liked papers" }).waitFor({ state: "detached" });
+    await expect(page.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Liked papers" })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
-    await page.getByRole("alert").getByText("You're offline. Reconnect to continue.").waitFor();
+    await expect(page.getByRole("alert").getByText("You're offline. Reconnect to continue.")).toBeVisible();
     await page.context().setOffline(false);
     await unlike.click();
-    await like.waitFor();
-    await page.getByText("0 likes", { exact: true }).waitFor();
+    await expect(like).toBeVisible();
+    await expect(page.getByText("0 likes", { exact: true })).toBeVisible();
   }, { userAgent: visitorUserAgent });
 });
 
-test("the next release refreshes recent decks and drops a deck that is no longer public", { timeout: 60_000 }, async () => {
+test("the next release refreshes recent decks and drops a deck that is no longer public", async () => {
   await withBrowserPage(async (page) => {
     const paper = `${baseUrl}/p/2612.00001`;
     const withdrawn = `${baseUrl}/p/2612.00002`;
     for (const url of [paper, withdrawn]) {
       await page.goto(url);
-      await page.getByRole("status").getByText("Available offline").waitFor();
+      await expect(page.getByRole("status").getByText("Available offline")).toBeVisible();
     }
     const before = await (await fetch(`${baseUrl}/service-worker.js`)).text();
 
@@ -316,38 +322,33 @@ test("the next release refreshes recent decks and drops a deck that is no longer
 
     const context = page.context();
     const updated = await context.newPage();
-    updated.setDefaultTimeout(3_000);
     const browser = await context.newCDPSession(updated);
-    const activated = new Promise((resolve) => {
-      let waitingVersion = "";
-      const timeout = setTimeout(() => resolve(false), 20_000);
-      browser.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
-        for (const version of versions) {
-          if (version.scriptURL !== `${baseUrl}/service-worker.js`) continue;
-          if (version.status === "installed") waitingVersion = version.versionId;
-          if (version.status === "activated" && waitingVersion === version.versionId) {
-            clearTimeout(timeout);
-            resolve(true);
-          }
+    let waitingVersion = "";
+    let activated = false;
+    browser.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+      for (const version of versions) {
+        if (version.scriptURL !== `${baseUrl}/service-worker.js`) continue;
+        if (version.status === "installed") waitingVersion = version.versionId;
+        if (version.status === "activated" && waitingVersion === version.versionId) {
+          activated = true;
         }
-      });
+      }
     });
     await browser.send("ServiceWorker.enable");
     await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       await registration.update();
     });
-    await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
-      undefined, { timeout: 15_000 });
+    await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
 
     await page.close();
-    assert.equal(await activated, true, "the new worker should activate when the previous tab closes");
+    await expect.poll(() => activated, "the new worker should activate when the previous tab closes").toBe(true);
     await context.setOffline(true);
     await updated.goto(baseUrl);
     await updated.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
-    await updated.getByRole("heading", { name: "Revised cache takeaway" }).waitFor();
+    await expect(updated.getByRole("heading", { name: "Revised cache takeaway" })).toBeVisible();
     await updated.goto(withdrawn);
-    await updated.getByText("This page needs a connection. Reconnect and try again.").waitFor();
-    await updated.getByRole("link", { name: "Paper 2612.00002" }).waitFor({ state: "detached" });
+    await expect(updated.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
+    await expect(updated.getByRole("link", { name: "Paper 2612.00002" })).toHaveCount(0);
   });
 });

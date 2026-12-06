@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import sampleDeck from "../../contract/samples/valid-all-slide-types.json" with { type: "json" };
 import illustrationDeck from "../../contract/samples/valid-illustration.json" with { type: "json" };
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
 
 const paperPath = "/p/2612.00001";
 const richSlidePaperId = "2611.00012";
@@ -66,14 +66,14 @@ test("an equation slide serves a typeset fraction, intuition and symbol legend",
 
   await withBrowserPage(async (page) => {
     const slide = await openSlide(page, 5);
-    assert.ok(await slide.getByRole("heading", { name: "Score each result" }).isVisible());
-    assert.ok(await slide.locator("math mfrac").isVisible());
-    assert.ok(await slide.getByText("Frequently reused, smaller results are easier to keep.").isVisible());
+    await expect(slide.getByRole("heading", { name: "Score each result" })).toBeVisible();
+    await expect(slide.locator("math mfrac")).toBeVisible();
+    await expect(slide.getByText("Frequently reused, smaller results are easier to keep.")).toBeVisible();
     for (const [symbol, meaning] of [
       ["s", "Retention score"], ["f", "Reuse frequency"], ["c", "Storage cost"],
     ]) {
-      assert.ok(await slide.getByRole("term").filter({ hasText: symbol }).isVisible());
-      assert.ok(await slide.getByRole("definition").getByText(meaning).isVisible());
+      await expect(slide.getByRole("term").filter({ hasText: symbol })).toBeVisible();
+      await expect(slide.getByRole("definition").getByText(meaning)).toBeVisible();
     }
   });
 });
@@ -82,19 +82,19 @@ test("a results table shows the better direction, the proposed method, deltas an
   await withBrowserPage(async (page) => {
     const slide = await openSlide(page, 6);
     const table = slide.getByRole("table", { name: "Latency on repeated requests" });
-    assert.ok(await table.isVisible());
-    assert.ok(await table.getByRole("columnheader", { name: /Median latency \(ms\).*Lower is better/ }).isVisible());
-    assert.ok(await table.getByRole("columnheader", { name: "Delta" }).isVisible());
+    await expect(table).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: /Median latency \(ms\).*Lower is better/ })).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Delta" })).toBeVisible();
 
     const baseline = table.getByRole("row", { name: /Keep all/ });
-    assert.ok(await baseline.getByRole("cell", { name: "40", exact: true }).isVisible());
-    assert.equal(await baseline.getByText("Proposed", { exact: true }).count(), 0);
+    await expect(baseline.getByRole("cell", { name: "40", exact: true })).toBeVisible();
+    await expect(baseline.getByText("Proposed", { exact: true })).toHaveCount(0);
 
     const proposed = table.getByRole("row", { name: /Selective cache/ });
-    assert.ok(await proposed.getByRole("rowheader", { name: "Selective cache Proposed" }).isVisible());
-    assert.ok(await proposed.getByRole("cell", { name: "30", exact: true }).isVisible());
-    assert.ok(await proposed.getByRole("cell", { name: "−25%", exact: true }).isVisible());
-    assert.ok(await slide.getByText("Measured on a synthetic replay of repeated requests.").isVisible());
+    await expect(proposed.getByRole("rowheader", { name: "Selective cache Proposed" })).toBeVisible();
+    await expect(proposed.getByRole("cell", { name: "30", exact: true })).toBeVisible();
+    await expect(proposed.getByRole("cell", { name: "−25%", exact: true })).toBeVisible();
+    await expect(slide.getByText("Measured on a synthetic replay of repeated requests.")).toBeVisible();
   });
 });
 
@@ -103,22 +103,22 @@ test("figure slides display their image, caption and paper or illustration credi
     const paperSlide = await openSlide(page, 3);
     const figure = paperSlide.getByRole("figure");
     const paperImage = figure.getByRole("img", { name: "Figure 1" });
-    assert.ok(await paperImage.isVisible());
+    await expect(paperImage).toBeVisible();
     await paperImage.evaluate((image) => (/** @type {HTMLImageElement} */ (image)).decode());
     for (const text of [
       "The cache is checked before the model runs.", "From the paper", "CC BY 4.0",
       "Example Research Group, Selective Caching for Repeated Requests",
     ]) {
-      assert.ok(await figure.getByText(text, { exact: true }).isVisible(), text);
+      await expect(figure.getByText(text, { exact: true }), text).toBeVisible();
     }
 
     const illustrationSlide = await openSlide(page, 3, `/p/${richSlidePaperId}`);
     const illustration = illustrationSlide.getByRole("figure");
     const illustrationImage = illustration.getByRole("img", { name: "Request flow" });
-    assert.ok(await illustrationImage.isVisible());
+    await expect(illustrationImage).toBeVisible();
     await illustrationImage.evaluate((image) => (/** @type {HTMLImageElement} */ (image)).decode());
-    assert.ok(await illustration.getByText("Illustration, not from the paper", { exact: true }).isVisible());
-    assert.equal(await illustration.getByText("Licence").count(), 0);
+    await expect(illustration.getByText("Illustration, not from the paper", { exact: true })).toBeVisible();
+    await expect(illustration.getByText("Licence")).toHaveCount(0);
   });
 });
 
@@ -129,28 +129,33 @@ test("a guest can enlarge and close the figure with the mouse, keyboard or touch
       : undefined;
     await withBrowserPage(async (page) => {
       const slide = await openSlide(page, 3);
-      const thumbnail = await slide.getByRole("img", { name: "Figure 1" }).boundingBox();
+      const image = slide.getByRole("img", { name: "Figure 1" });
+      await expect(image).toBeVisible();
+      const thumbnail = await image.boundingBox();
+      assert.ok(thumbnail, input);
       const zoom = slide.getByRole("button", { name: "Zoom figure" });
-      assert.ok(await zoom.isVisible(), input);
+      await expect(zoom, input).toBeVisible();
       if (input === "mouse") await zoom.click();
       if (input === "keyboard") await zoom.press("Enter");
       if (input === "touch") await zoom.tap();
 
       const dialog = page.getByRole("dialog", { name: "Figure 1 enlarged" });
-      const enlarged = await dialog.getByRole("img", { name: "Figure 1" }).boundingBox();
-      assert.ok(thumbnail && enlarged && enlarged.width > thumbnail.width * 1.3, input);
+      await expectBrowserState(async () => {
+        const enlarged = await dialog.getByRole("img", { name: "Figure 1" }).boundingBox();
+        assert.ok(enlarged && enlarged.width > thumbnail.width * 1.3, input);
+      });
       const close = dialog.getByRole("button", { name: "Close figure" });
       if (input === "mouse") await close.click();
       if (input === "keyboard") {
         await page.keyboard.press("ArrowRight");
-        assert.ok(await dialog.isVisible());
+        await expect(dialog).toBeVisible();
         await page.keyboard.press("Escape");
       }
       if (input === "touch") await close.tap();
 
       await dialog.waitFor({ state: "hidden" });
       await zoom.and(page.locator(":focus")).waitFor();
-      assert.ok(await slide.isVisible(), input);
+      await expect(slide, input).toBeVisible();
     }, phone);
   }
 });
@@ -161,18 +166,18 @@ test("at phone width, wide equations and tables scroll inside their slide frame"
     const equationSlide = await openSlide(page, 5, path);
     await checkPhoneFrame(equationSlide);
     const equation = equationSlide.getByRole("region", { name: "Equation" });
-    assert.ok(await equation.locator("math").isVisible());
+    await expect(equation.locator("math")).toBeVisible();
     await equation.press("ArrowRight");
-    await page.waitForFunction((region) => region.scrollLeft > 0, await equation.elementHandle());
-    assert.ok(await equationSlide.isVisible());
+    await expect.poll(() => equation.evaluate((region) => region.scrollLeft)).toBeGreaterThan(0);
+    await expect(equationSlide).toBeVisible();
 
     const resultsSlide = await openSlide(page, 6, path);
     await checkPhoneFrame(resultsSlide);
     const table = resultsSlide.getByRole("table");
     for (const name of [/Success rate \(%\).*Higher is better/, /Trials.*No preferred direction/]) {
-      assert.ok(await table.getByRole("columnheader", { name }).isVisible());
+      await expect(table.getByRole("columnheader", { name })).toBeVisible();
     }
-    assert.ok(await table.getByRole("cell", { name: "0", exact: true }).isVisible());
+    await expect(table.getByRole("cell", { name: "0", exact: true })).toBeVisible();
 
     const results = resultsSlide.getByRole("region", { name: "Results table" });
     await results.scrollIntoViewIfNeeded();
@@ -186,18 +191,20 @@ test("at phone width, wide equations and tables scroll inside their slide frame"
       await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: right - offset, y }] });
     }
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.waitForFunction((region) => region.scrollLeft > 0, await results.elementHandle());
-    assert.ok(await resultsSlide.isVisible());
+    await expect.poll(() => results.evaluate((region) => region.scrollLeft)).toBeGreaterThan(0);
+    await expect(resultsSlide).toBeVisible();
   }, { hasTouch: true, isMobile: true, viewport: { width: 320, height: 640 } });
 });
 
 /** @param {import('playwright').Locator} slide */
 async function checkPhoneFrame(slide) {
-  const frame = await slide.boundingBox();
-  assert.ok(frame && frame.width <= 320);
-  assert.ok(Math.abs(frame.width / frame.height - 0.8) < 0.01);
-  assert.ok(await slide.evaluate((panel) => panel.scrollWidth === panel.clientWidth),
-    "wide content should not need to scroll the entire slide sideways");
-  assert.ok(await slide.page().evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth),
-    "the page should fit the phone viewport");
+  await expectBrowserState(async () => {
+    const frame = await slide.boundingBox();
+    assert.ok(frame && frame.width <= 320);
+    assert.ok(Math.abs(frame.width / frame.height - 0.8) < 0.01);
+    assert.ok(await slide.evaluate((panel) => panel.scrollWidth === panel.clientWidth),
+      "wide content should not need to scroll the entire slide sideways");
+    assert.ok(await slide.page().evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth),
+      "the page should fit the phone viewport");
+  });
 }

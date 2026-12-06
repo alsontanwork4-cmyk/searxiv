@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
 import { URL, URLSearchParams } from "node:url";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp({ seed: seedPapers });
 
@@ -63,26 +63,28 @@ test("the feed tabs can be selected by keyboard and expose the selected panel", 
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     const tablist = page.getByRole("tablist", { name: "Feed" });
-    assert.deepEqual(await tablist.getByRole("tab").allTextContents(), ["For you", "Trending", "Fresh", "Topics"]);
+    await expect.poll(() => tablist.getByRole("tab").allTextContents()).toEqual(["For you", "Trending", "Fresh", "Topics"]);
     const selected = tablist.getByRole("tab", { selected: true });
-    assert.equal(await selected.textContent(), "For you");
-    assert.equal(await selected.getAttribute("tabindex"), "0");
-    assert.equal(await page.getByRole("tabpanel", { name: "For you" }).getAttribute("id"),
-      await selected.getAttribute("aria-controls"));
+    await expect.poll(() => selected.textContent()).toBe("For you");
+    await expect(selected).toHaveAttribute("tabindex", "0");
+    await expect(selected).toHaveAttribute("aria-controls", /\S+/);
+    const panelId = await selected.getAttribute("aria-controls");
+    assert.ok(panelId);
+    await expect(page.getByRole("tabpanel", { name: "For you" })).toHaveAttribute("id", panelId);
 
     await selected.press("End");
     const topics = tablist.getByRole("tab", { name: "Topics" });
-    await topics.and(page.locator(":focus")).waitFor();
+    await expect(topics).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await selected.and(page.locator(":focus")).waitFor();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Space");
     await page.getByRole("tabpanel", { name: "Fresh" }).waitFor();
-    assert.equal(new URL(page.url()).searchParams.get("tab"), "fresh");
-    assert.equal(await selected.textContent(), "Fresh");
+    await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "fresh");
+    await expect.poll(() => selected.textContent()).toBe("Fresh");
     await selected.and(page.locator(":focus")).waitFor();
-    assert.equal(await page.getByRole("tabpanel").count(), 1);
+    await expect(page.getByRole("tabpanel")).toHaveCount(1);
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -110,13 +112,9 @@ test("For you blends paper dates with all likes and Trending counts recent likes
   assert.equal(refused.status, 400);
 });
 
-/** @param {import("playwright").Page} page @param {readonly string[]} expected @param {string} [message] */
-async function expectPapers(page, expected, message) {
-  const articles = page.getByRole("article");
-  if (expected.length) await articles.nth(expected.length - 1).waitFor();
-  else await articles.first().waitFor({ state: "detached" });
-  assert.deepEqual(await articles.evaluateAll((items) => items.map((item) => item.getAttribute("aria-label"))),
-    expected, message);
+/** @param {import("playwright").Page} page */
+function visiblePapers(page) {
+  return page.getByRole("article").evaluateAll((articles) => articles.map((article) => article.getAttribute("aria-label")));
 }
 
 test("the reader can override the tab order by paper date, recent likes or deck read time", async () => {
@@ -132,13 +130,13 @@ test("the reader can override the tab order by paper date, recent likes or deck 
       await page.getByRole("combobox", { name: "Sort by" }).selectOption({ label });
       await Promise.all([page.waitForURL((url) => url.searchParams.get("sort") === order),
         page.getByRole("button", { name: "Apply" }).click()]);
-      assert.equal(new URL(page.url()).searchParams.get("tab"), "topics");
-      await expectPapers(page, firstPage, label);
+      await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "topics");
+      await expect.poll(() => visiblePapers(page), label).toEqual(firstPage);
     }
 
     await page.keyboard.press("End");
     await page.getByRole("article", { name: "Paper 2" }).waitFor();
-    await expectPapers(page, ["Paper 7", "Paper 4", "Paper 8", "Paper 3", "Paper 5", "Paper 6", "Paper 2"]);
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 7", "Paper 4", "Paper 8", "Paper 3", "Paper 5", "Paper 6", "Paper 2"]);
   });
 });
 
@@ -155,8 +153,8 @@ test("the time window includes the current UTC date and excludes papers outside 
       await window.selectOption({ label });
       await Promise.all([page.waitForURL((url) => url.searchParams.get("window") === value),
         page.getByRole("button", { name: "Apply" }).click()]);
-      assert.equal(await window.inputValue(), value);
-      await expectPapers(page, papers);
+      await expect(window).toHaveValue(value);
+      await expect.poll(() => visiblePapers(page)).toEqual(papers);
     }
   });
 });
@@ -171,13 +169,13 @@ test("code only shows published papers with a code link and explains an empty re
     const apply = page.getByRole("button", { name: "Apply" });
     await codeOnly.check();
     await Promise.all([page.waitForURL((url) => url.searchParams.get("codeOnly") === "true"), apply.click()]);
-    await expectPapers(page, ["Paper 3", "Paper 4"]);
-    assert.equal(await page.getByRole("article").getByRole("link", { name: "Code", exact: true }).count(), 2);
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 4"]);
+    await expect(page.getByRole("article").getByRole("link", { name: "Code", exact: true })).toHaveCount(2);
 
     await page.getByRole("combobox", { name: "Time window" }).selectOption({ label: "Today" });
     await Promise.all([page.waitForURL((url) => url.searchParams.get("window") === "today"), apply.click()]);
     await page.getByText("No papers match these filters.", { exact: true }).waitFor();
-    await expectPapers(page, []);
+    await expect.poll(() => visiblePapers(page)).toEqual([]);
   }, { viewport: { width: 375, height: 667 } });
 });
 
@@ -185,17 +183,17 @@ test("the Topics tab groups published papers by topic and Fresh leads with the n
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
     await page.getByRole("tab", { name: "Topics" }).click();
-    await page.waitForURL((url) => url.searchParams.get("tab") === "topics");
-    await page.getByText("Papers grouped by topic.").waitFor();
-    await expectPapers(page, ["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4"]);
-    await page.getByRole("status").getByText("Scroll for more papers.").scrollIntoViewIfNeeded();
+    await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "topics");
+    await expect(page.getByText("Papers grouped by topic.")).toBeVisible();
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4"]);
+    await page.getByRole("status").getByText("Scroll for more papers.", { exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole("article", { name: "Paper 7" }).waitFor();
-    await expectPapers(page, ["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4", "Paper 7"]);
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 3", "Paper 5", "Paper 6", "Paper 8", "Paper 2", "Paper 4", "Paper 7"]);
 
     await page.getByRole("tab", { name: "Fresh" }).click();
-    await page.waitForURL((url) => url.searchParams.get("tab") === "fresh");
-    await page.getByRole("tabpanel", { name: "Fresh" }).waitFor();
-    await expectPapers(page, ["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]);
+    await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "fresh");
+    await expect(page.getByRole("tabpanel", { name: "Fresh" })).toBeVisible();
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 2", "Paper 3", "Paper 4", "Paper 5", "Paper 6", "Paper 7"]);
   });
 });
 
@@ -210,44 +208,45 @@ test("a shared feed address restores every choice on reload, in a fresh browser 
     await sort.selectOption("longest");
     await timeWindow.selectOption("30d");
     await codeOnly.check();
-    await Promise.all([page.waitForURL((url) => url.searchParams.get("codeOnly") === "true"),
-      page.getByRole("button", { name: "Apply" }).click()]);
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page).toHaveURL((url) => url.searchParams.get("sort") === "longest"
+      && url.searchParams.get("window") === "30d" && url.searchParams.get("codeOnly") === "true");
     const filtered = page.url();
 
-    await Promise.all([page.waitForURL((url) => url.searchParams.get("tab") === "trending"),
-      page.getByRole("tab", { name: "Trending" }).click()]);
-    sharedUrl = page.url();
-    assert.deepEqual(Object.fromEntries(new URL(sharedUrl).searchParams), {
+    await page.getByRole("tab", { name: "Trending" }).click();
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
       tab: "trending", sort: "longest", window: "30d", codeOnly: "true",
     });
+    sharedUrl = page.url();
     await page.reload();
-    assert.equal(await page.getByRole("tab", { selected: true }).textContent(), "Trending");
-    assert.equal(await sort.inputValue(), "longest");
-    assert.equal(await timeWindow.inputValue(), "30d");
-    assert.ok(await codeOnly.isChecked());
-    await expectPapers(page, ["Paper 4", "Paper 3", "Paper 6"]);
+    const selected = page.getByRole("tab", { selected: true });
+    await expect.poll(() => selected.textContent()).toBe("Trending");
+    await expect(sort).toHaveValue("longest");
+    await expect(timeWindow).toHaveValue("30d");
+    await expect(codeOnly).toBeChecked();
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 4", "Paper 3", "Paper 6"]);
 
     await page.goBack();
-    assert.equal(page.url(), filtered);
-    assert.equal(await page.getByRole("tab", { selected: true }).textContent(), "For you");
-    assert.equal(await sort.inputValue(), "longest");
-    assert.equal(await timeWindow.inputValue(), "30d");
-    assert.ok(await codeOnly.isChecked());
+    await expect(page).toHaveURL(filtered);
+    await expect.poll(() => selected.textContent()).toBe("For you");
+    await expect(sort).toHaveValue("longest");
+    await expect(timeWindow).toHaveValue("30d");
+    await expect(codeOnly).toBeChecked();
 
     await page.goBack();
-    assert.equal(new URL(page.url()).search, "");
-    assert.equal(await sort.inputValue(), "default");
-    assert.equal(await timeWindow.inputValue(), "all");
-    assert.equal(await codeOnly.isChecked(), false);
-    await expectPapers(page, ["Paper 5", "Paper 2", "Paper 3", "Paper 4", "Paper 6", "Paper 7"]);
+    await expect(page).toHaveURL((url) => url.search === "");
+    await expect(sort).toHaveValue("default");
+    await expect(timeWindow).toHaveValue("all");
+    await expect(codeOnly).not.toBeChecked();
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 5", "Paper 2", "Paper 3", "Paper 4", "Paper 6", "Paper 7"]);
   });
 
   await withBrowserPage(async (page) => {
     await page.goto(sharedUrl);
-    assert.equal(await page.getByRole("tab", { selected: true }).textContent(), "Trending");
-    assert.equal(await page.getByRole("combobox", { name: "Sort by" }).inputValue(), "longest");
-    assert.equal(await page.getByRole("combobox", { name: "Time window" }).inputValue(), "30d");
-    assert.ok(await page.getByRole("checkbox", { name: "Papers with code only" }).isChecked());
-    await expectPapers(page, ["Paper 4", "Paper 3", "Paper 6"]);
+    await expect.poll(() => page.getByRole("tab", { selected: true }).textContent()).toBe("Trending");
+    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("longest");
+    await expect(page.getByRole("combobox", { name: "Time window" })).toHaveValue("30d");
+    await expect(page.getByRole("checkbox", { name: "Papers with code only" })).toBeChecked();
+    await expect.poll(() => visiblePapers(page)).toEqual(["Paper 4", "Paper 3", "Paper 6"]);
   }, { javaScriptEnabled: false });
 });

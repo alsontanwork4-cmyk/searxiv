@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
-import { baseUrl, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp({ seed: seedPapers });
 
@@ -42,12 +42,12 @@ test("a paper address renders the title, summary and authors on the server", asy
   await withBrowserPage(async (page) => {
     const response = await page.goto(baseUrl + paperPath);
     assert.equal(response?.status(), 200);
+    await expect(page).toHaveTitle(`${title} · searxiv`);
     const heading = page.getByRole("heading", { name: title, level: 1 });
-    await heading.waitFor();
-    assert.equal(await page.title(), `${title} · searxiv`);
-    assert.equal(await heading.count(), 1);
-    await page.getByText(summary, { exact: true }).waitFor();
-    await page.getByText(authors, { exact: true }).first().waitFor();
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveCount(1);
+    await expect(page.getByText(summary, { exact: true })).toBeVisible();
+    await expect(page.getByText(authors, { exact: true }).first()).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
 
@@ -56,16 +56,18 @@ test("the shared paper stands above links to other published papers", async () =
     await page.goto(baseUrl + paperPath);
     const shared = page.getByRole("article", { name: title });
     const more = page.getByRole("region", { name: "More papers" });
-    await shared.getByText("Shared paper", { exact: true }).waitFor();
-    await more.waitFor();
-    const sharedBounds = await shared.boundingBox();
-    const moreBounds = await more.boundingBox();
-    assert.ok(sharedBounds && moreBounds && moreBounds.y >= sharedBounds.y + sharedBounds.height);
-    assert.deepEqual(await more.getByRole("link").allTextContents(), ["A second published paper"]);
+    await expect(shared.getByText("Shared paper", { exact: true })).toBeVisible();
+    await expect(more).toBeVisible();
+    await expectBrowserState(async () => {
+      const sharedBounds = await shared.boundingBox();
+      const moreBounds = await more.boundingBox();
+      assert.ok(sharedBounds && moreBounds && moreBounds.y >= sharedBounds.y + sharedBounds.height);
+    });
+    await expect.poll(() => more.getByRole("link").allTextContents()).toEqual(["A second published paper"]);
 
     await more.getByRole("link", { name: "A second published paper" }).click();
-    await page.waitForURL(`${baseUrl}/p/hep-th%2F9901001`);
-    await page.getByRole("heading", { name: "A second published paper", level: 1 }).waitFor();
+    await expect(page).toHaveURL(`${baseUrl}/p/hep-th%2F9901001`);
+    await expect(page.getByRole("heading", { name: "A second published paper", level: 1 })).toBeVisible();
   }, { javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
 });
 
@@ -75,16 +77,16 @@ test("a slide address opens on that slide and the carousel continues from it", a
     await withBrowserPage(async (page) => {
       const response = await page.goto(address);
       assert.equal(response?.status(), 200);
-      await page.waitForURL(address);
-      await page.getByRole("heading", { name: "Latency on repeated requests" }).waitFor();
-      await page.getByText("Slide 6 of 8", { exact: true }).waitFor();
-      assert.equal(await page.getByRole("progressbar", { name: "Deck progress" }).getAttribute("value"), "6");
+      await expect(page).toHaveURL(address);
+      await expect(page.getByRole("heading", { name: "Latency on repeated requests" })).toBeVisible();
+      await expect(page.getByText("Slide 6 of 8", { exact: true })).toBeVisible();
+      await expect(page.getByRole("progressbar", { name: "Deck progress" })).toHaveAttribute("value", "6");
 
       if (javaScriptEnabled) {
         await page.getByRole("button", { name: "Previous slide" }).click();
-        await page.getByRole("heading", { name: "Score each result" }).waitFor();
+        await expect(page.getByRole("heading", { name: "Score each result" })).toBeVisible();
         await page.getByRole("button", { name: "Next slide" }).click();
-        await page.getByRole("heading", { name: "Latency on repeated requests" }).waitFor();
+        await expect(page.getByRole("heading", { name: "Latency on repeated requests" })).toBeVisible();
       }
     }, { javaScriptEnabled, viewport: { width: 375, height: 667 } });
   }
@@ -115,9 +117,9 @@ test("a reader or crawler can open a plain text rendition of all slides", async 
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl + paperPath + "/6");
     const alternate = page.locator('head link[rel="alternate"][type="text/plain"]');
-    assert.equal(await alternate.getAttribute("href", { timeout: 1_000 }), paperPath + "/text");
+    await expect(alternate).toHaveAttribute("href", paperPath + "/text");
     await page.getByRole("link", { name: "Read deck as plain text" }).click();
-    await page.waitForURL(baseUrl + paperPath + "/text");
+    await expect(page).toHaveURL(baseUrl + paperPath + "/text");
     const textResponse = await fetch(page.url());
     assert.equal(textResponse.status, 200);
     assert.match(textResponse.headers.get("content-type") ?? "", /^text\/plain\b/);
