@@ -29,10 +29,14 @@ function isObject(value) {
 
 /** @param {unknown} value */
 function isEvidence(value) {
-  return Array.isArray(value) && value.every((entry) =>
-    isObject(entry) && typeof entry.path === "string" && entry.path.startsWith("/") &&
-    typeof entry.passage === "string" && entry.passage.trim().length > 0
-  );
+  return Array.isArray(value) && value.every((entry) => {
+    if (!isObject(entry) || typeof entry.path !== "string" || !entry.path.startsWith("/")) return false;
+    const hasPassage = typeof entry.passage === "string" && entry.passage.trim().length > 0;
+    if (entry.status === undefined) return hasPassage;
+    if (typeof entry.value !== "string" || !entry.value.trim()) return false;
+    return (entry.status === "supported" && hasPassage) ||
+      (entry.status === "suspicious" && entry.passage === null);
+  });
 }
 
 /** @param {unknown} value @returns {value is { primaryTopic: string, abstract: string }} */

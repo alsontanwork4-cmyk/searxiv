@@ -1,7 +1,8 @@
 """A serial, rate-limited HTTP client shared by arXiv listing and source readers."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Generator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from email.utils import parsedate_to_datetime
@@ -25,12 +26,38 @@ _LISTING_HEADING = re.compile(
     r"\((?:continued, )?showing (?:first |next |last )?\d+ of (\d+) entries\s*\)"
 )
 _LISTING_TOTAL = re.compile(r"Total of (\d+) entries")
-_request_lock = Lock()
-_next_request_at = 0.0
 
 
 class ArxivError(ValueError):
     """An arXiv request could not be completed."""
+
+
+class ArxivRequestPacer:
+    """Serialize arXiv requests and space them from the end of the last response."""
+
+    def __init__(
+        self,
+        *,
+        now: Callable[[], float] = monotonic,
+        pause: Callable[[float], None] = sleep,
+    ) -> None:
+        self.lock = Lock()
+        self._now = now
+        self._pause = pause
+        self._next_request_at = now()
+
+    @contextmanager
+    def request_interval(self) -> Generator[None]:
+        delay = self._next_request_at - self._now()
+        if delay > 0:
+            self._pause(delay)
+        try:
+            yield
+        finally:
+            self._next_request_at = self._now() + _INTERVAL_SECONDS
+
+
+_LIVE_PACER = ArxivRequestPacer()
 
 
 @dataclass(frozen=True)
@@ -109,9 +136,15 @@ def _paper_from_metadata(data: ElementTree.Element) -> Paper:
 
 
 class ArxivClient:
-    def __init__(self, *, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        transport: httpx.BaseTransport | None = None,
+        pacer: ArxivRequestPacer | None = None,
+    ) -> None:
+        self._pacer = pacer if pacer is not None else _LIVE_PACER
         self._http = httpx.Client(
-            headers={"User-Agent": "searxiv-pipeline/1.0"},
+            headers={"User-Agent": "paper-deck-pipeline/1.0"},
             limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
             timeout=60,
             transport=transport,
@@ -130,21 +163,16 @@ class ArxivClient:
 
     def get(self, url: str, *, params: Mapping[str, str] | None = None) -> bytes:
         """Read a listing or source, applying the interval to redirects as well."""
-        global _next_request_at
         request = self._http.build_request("GET", url, params=params)
-        with _request_lock:
+        with self._pacer.lock:
             for _ in range(6):
                 if request.url.scheme != "https" or request.url.host not in _API_HOSTS:
                     raise ArxivError("Expected an HTTPS arXiv URL.")
-                delay = _next_request_at - monotonic()
-                if delay > 0:
-                    sleep(delay)
                 try:
-                    response = self._http.send(request, follow_redirects=False)
+                    with self._pacer.request_interval():
+                        response = self._http.send(request, follow_redirects=False)
                 except httpx.HTTPError:
                     raise ArxivError("Could not reach arXiv.") from None
-                finally:
-                    _next_request_at = monotonic() + _INTERVAL_SECONDS
 
                 if response.next_request is not None:
                     request = response.next_request

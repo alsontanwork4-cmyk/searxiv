@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
 import { protectGuestWrite } from "./protection.js";
+import { countUsageWrite } from "./usage-figures.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
 /** @typedef {GuestEnv["Bindings"]["DB"]} Database */
@@ -91,8 +92,9 @@ commentsRoutes.post("/api/papers/:arxivId/comments", protectGuestWrite("comment-
 
   const arxivId = c.req.param("arxivId");
   const guest = c.get("guest");
+  const db = c.env.DB;
   const id = globalThis.crypto.randomUUID();
-  const created = await c.env.DB.prepare(`
+  const createComment = db.prepare(`
     INSERT INTO comments (id, arxiv_id, guest_id, body, slide_index, parent_id)
     SELECT ?, deck.arxiv_id, ?, ?, ?, ? FROM published_decks AS deck
     WHERE deck.arxiv_id = ? AND COALESCE(?, 1) <= json_array_length(deck.content, '$.slides')
@@ -101,10 +103,10 @@ commentsRoutes.post("/api/papers/:arxivId/comments", protectGuestWrite("comment-
         WHERE parent.id = ? AND parent.arxiv_id = deck.arxiv_id AND parent.parent_id IS NULL
           AND parent.deleted_at IS NULL
       ))
-    RETURNING id
-  `).bind(id, guest.id, body, slideIndex, parentId, arxivId, slideIndex, parentId, parentId).first();
-  if (!created) {
-    const slideCount = await c.env.DB.prepare(`
+  `).bind(id, guest.id, body, slideIndex, parentId, arxivId, slideIndex, parentId, parentId);
+  const [created] = await db.batch([createComment, countUsageWrite(db, "comments")]);
+  if (created.meta.changes === 0) {
+    const slideCount = await db.prepare(`
       SELECT json_array_length(content, '$.slides') AS slideCount
       FROM published_decks WHERE arxiv_id = ?
     `).bind(arxivId).first("slideCount");

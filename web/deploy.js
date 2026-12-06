@@ -10,7 +10,12 @@ import { sampleDeckSql } from "./seed.js";
 
 const localConfig = "web/wrangler.jsonc";
 const wrangler = process.env.WRANGLER ?? "./node_modules/.bin/wrangler";
-const requiredSecrets = ["PIPELINE_INGEST_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
+const requiredSecrets = [
+  "PIPELINE_INGEST_TOKEN",
+  "OWNER_ACCESS_SECRET",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+];
 
 /** @typedef {{
  *   name?: string,

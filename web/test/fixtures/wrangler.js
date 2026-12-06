@@ -31,7 +31,7 @@ switch (command) {
     }
     const names = process.env.SEARXIV_TEST_WORKER === "ingest-only"
       ? ["PIPELINE_INGEST_TOKEN"]
-      : ["PIPELINE_INGEST_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
+      : ["PIPELINE_INGEST_TOKEN", "OWNER_ACCESS_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
     process.stdout.write(JSON.stringify(process.env.SEARXIV_TEST_WORKER === "empty"
       ? []
       : names.map((name) => ({ name, type: "secret_text" }))));

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-/** @param {{ PIPELINE_INGEST_TOKEN?: string, SEARXIV_TEST_WORKER?: string }} [overrides] */
+/** @param {{ PIPELINE_INGEST_TOKEN?: string, OWNER_ACCESS_SECRET?: string, SEARXIV_TEST_WORKER?: string }} [overrides] */
 function cloudflare(overrides) {
   const directory = mkdtempSync(join(tmpdir(), "searxiv-deploy-test-"));
   const accountId = randomBytes(16).toString("hex");
@@ -100,6 +100,17 @@ test("make deploy lists the setup command for each missing Google secret", (t) =
     assert.ok(result.stderr.includes(`Missing Worker secret ${name}`));
     assert.ok(result.stderr.includes(`wrangler secret put ${name} --config web/wrangler.jsonc`));
   }
+  assert.deepEqual(cf.calls().map(({ command }) => command), ["secret list --format json"]);
+});
+
+test("make deploy requires the owner access secret in the Worker secret store", (t) => {
+  const cf = cloudflare({ OWNER_ACCESS_SECRET: "local-value-is-not-a-worker-secret", SEARXIV_TEST_WORKER: "ingest-only" });
+  t.after(cf.close);
+
+  const result = cf.deploy();
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Missing Worker secret OWNER_ACCESS_SECRET/);
+  assert.match(result.stderr, /wrangler secret put OWNER_ACCESS_SECRET --config web\/wrangler\.jsonc/);
   assert.deepEqual(cf.calls().map(({ command }) => command), ["secret list --format json"]);
 });
 

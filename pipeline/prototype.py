@@ -9,10 +9,11 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
-from pipeline.arxiv import ArxivClient
+from pipeline.arxiv import ArxivClient, ArxivRequestPacer
 from pipeline.deck_page import render_page
 from pipeline.deck_writer import AISettings, DeckWritingError, WrittenDeck, write_deck
 from pipeline.source_reader import read_paper
+from pipeline.verifier import check_numbers
 
 _DEFAULT_PRICES = Path(__file__).with_name("model_prices.toml")
 
@@ -58,18 +59,23 @@ def run(
     *,
     prices_path: Path = _DEFAULT_PRICES,
     arxiv_transport: httpx.BaseTransport | None = None,
+    arxiv_pacer: ArxivRequestPacer | None = None,
     ai_transport: httpx.BaseTransport | None = None,
 ) -> None:
     settings = AISettings.from_environment()
     price = _model_price(prices_path, settings.model)
-    with ArxivClient(transport=arxiv_transport) as arxiv:
+    with ArxivClient(transport=arxiv_transport, pacer=arxiv_pacer) as arxiv:
         paper = read_paper(arxiv, arxiv_id)
     written = write_deck(paper, settings, transport=ai_transport)
+    evidence = check_numbers(written.deck, paper.text)
     cost, cost_note = _cost(written, price)
     page = render_page(paper, written.deck)
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "deck.json").write_text(
         json.dumps(written.deck, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    (output_dir / "evidence.json").write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     report = {
         "arxivId": paper.arxiv_id,
@@ -78,6 +84,10 @@ def run(
         "outputTokens": written.output_tokens,
         "costUsd": cost,
         "costNote": cost_note,
+        "numberCheck": {
+            "checked": len(evidence),
+            "unsupported": sum(entry["status"] == "suspicious" for entry in evidence),
+        },
     }
     (output_dir / "run.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
@@ -96,7 +106,7 @@ def main() -> None:
         run(args.arxiv_id, args.output_dir, prices_path=args.prices)
     except (OSError, ValueError, DeckWritingError) as error:
         parser.exit(1, f"{error}\n")
-    print(f"Deck, review page and usage written to {args.output_dir}")
+    print(f"Deck, review page, evidence and run report written to {args.output_dir}")
 
 
 if __name__ == "__main__":
