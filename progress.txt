@@ -1093,3 +1093,28 @@ when it is available through the Worker assets binding.
   covered 38 Python tests and 191 Node tests.
 - Issue 59 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
+
+## 52 Text slides in the look (decision 9, parent 13)
+
+- Contrast, steps, limitations and outro use the cover's 4:5 frame, wordmark,
+  progress segments, counter and foot through `web/slide-frame.js`,
+  `web/deck.js`, `web/cover.js` and `web/public/carousel.css`.
+- `web/public/text-slides.css` applies the shared shell tokens. The contrast
+  uses an ink wash, step numerals and caveat markers use ink, and the
+  limitations slide pins its ruled closing sentence above the foot.
+- The outro uses 44 px link and button targets. Share deck opens the existing
+  slide Share sheet. The BibTeX block scrolls sideways on phones and the
+  copy control preserves the full entry. Recent offline decks precache the
+  text slide stylesheet.
+- `web/test/text-slides-design.test.js` exercises the local Worker, D1 and
+  Chromium. A denser deck covers the 360, 390 and 520 px sheet widths in
+  both themes. The text body inherits the carousel's touch setting so it
+  can scroll vertically and still support horizontal slide swipes.
+- Compared all 16 captures in `.ralph-shots/` against the four slide drawings
+  and the themed Feed references. The screenshots use the seeded caching
+  deck. Per `DESIGN.md`, inactive segments are 20% ink and the limitations
+  markers are ink. The outro keeps the requested BibTeX block and uses
+  44 px targets.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The final run passed 47 Python tests and 196 Node tests, including the
+  existing phone swipe test. Issue 52 is in `done/`.
