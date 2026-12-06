@@ -63,3 +63,13 @@ Configure the Worker secret `PIPELINE_INGEST_TOKEN`. For local development, set 
 Reader routes use the `published_decks` view, which selects the latest published version of each paper and exposes its deck content. Use the view for future Explore, search, and preview requests. Check it before serving a stored preview image.
 
 Include `paperMetadata` with a non-empty `primaryTopic` and `abstract` when submitting a deck with source metadata. The Python client takes this as `paper_metadata`. The feed shows the metadata of the published paper version.
+
+## Review queue
+
+Set the `REVIEWER_EMAIL_ALLOWLIST` Worker secret to the Google-verified email addresses that may review decks, separated by commas or whitespace. Use `web/.dev.vars` for local development. An unset or empty allow-list closes the queue to everyone.
+
+```sh
+./node_modules/.bin/wrangler secret put REVIEWER_EMAIL_ALLOWLIST --config web/wrangler.jsonc
+```
+
+Sign in from Settings, then open `/review`. Accounts that signed in before the app requested verified email need to sign out and sign in again. Open a deck to check it against the abstract and number evidence. **Approve and publish** publishes that version and records the reviewer's account ID and the time in the private audit record.

@@ -295,7 +295,7 @@ test("an offline deck keeps the public like count while the guest's like and Lib
 
     await page.getByRole("link", { name: "Library" }).click();
     await expect(page.getByText("This page needs a connection. Reconnect and try again.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Liked papers" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Liked papers" })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Selective Caching for Repeated Requests" }).click();
     await expect(page.getByRole("alert").getByText("You're offline. Reconnect to continue.")).toBeVisible();

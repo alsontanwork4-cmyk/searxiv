@@ -1,6 +1,4 @@
 const help = /** @type {HTMLDialogElement | null} */ (document.getElementById("keyboard-shortcuts"));
-const savePrompt = /** @type {HTMLDialogElement | null} */ (document.getElementById("save-paper"));
-const savePaperName = savePrompt?.querySelector("[data-save-paper-name]");
 const cards = document.querySelector("[data-feed-cards]");
 const flow = document.querySelector(".flow-screen");
 const paperDirections = new Map([["ArrowDown", 1], ["j", 1], ["ArrowUp", -1], ["k", -1]]);
@@ -11,6 +9,7 @@ const slideControls = new Map([
 const zoomControl = "[data-slide]:not([hidden]) button[data-zoom-figure]";
 const deckControls = new Map([
   ["f", "[data-paper-likes] button"],
+  ["s", "[data-paper-save] button"],
   ["o", "a[data-open-pdf]"],
   ["z", zoomControl],
   [" ", zoomControl],
@@ -110,15 +109,6 @@ document.addEventListener("keydown", (event) => {
     help.showModal();
     return;
   }
-  if (event.key === "s" && savePrompt && savePaperName) {
-    const name = currentDeck(focus)?.getAttribute("aria-label");
-    if (!name) return;
-    event.preventDefault();
-    savePaperName.textContent = name;
-    savePrompt.showModal();
-    return;
-  }
-
   if (event.key === " " && focus?.closest("button, a[href], summary, [role=button], [role=link], [role=tab]")) return;
   const deckControl = deckControls.get(event.key);
   const control = deckControl && currentDeck(focus)?.querySelector(deckControl);

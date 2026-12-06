@@ -219,6 +219,7 @@ test("the Like shortcut updates the selected Feed paper and can toggle it back i
     assert.equal(saved.status(), 200);
     assert.deepEqual(await saved.json(), { items: [{ arxivId: "2612.00006", title: "Paper 6" }] });
 
+    await deck.getByLabel("More options", { exact: true }).click();
     await deck.getByRole("link", { name: "Open in Flow" }).click();
     await expect(liked).toBeEnabled();
     await page.keyboard.press("f");
@@ -287,6 +288,7 @@ test("the PDF shortcut opens the current paper from its cover in Feed and Flow",
       await page.goto(`${baseUrl}${path}`);
       const deck = page.getByRole("region", { name: "Paper 6", exact: true });
       await expect(deck.getByRole("button", { name: "Next slide" })).toBeVisible();
+      await expect(deck.getByRole("button", { name: "Save paper", exact: true })).toBeEnabled();
       const cover = deck.getByRole("group", { name: "1 of 8" });
       await expect(cover).toBeVisible();
       await cover.press("o");

@@ -9,7 +9,7 @@ import { expect, withBrowserPage } from "./local-app.js";
 
 /** @type {Awaited<ReturnType<typeof startGoogleApp>>} */
 let app;
-before(async () => { app = await startGoogleApp({ seed: seedLongFigure }); });
+before(async () => { app = await startGoogleApp({}, seedLongFigure); });
 after(async () => { await app?.close(); });
 
 const paper = "/p/2612.00001";
