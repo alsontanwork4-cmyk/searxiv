@@ -3,7 +3,9 @@ const cachePrefix = "searxiv-offline-";
 const cacheName = cachePrefix + worker.searxivRelease;
 const shell = [
   "/shell.css", "/carousel.css", "/rich-slides.css", "/carousel.js", "/figure-zoom.js", "/offline.js",
-  "/likes.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js",
+  "/likes.js", "/write-feedback.js", "/reading-progress.js", "/share.js", "/shortcuts.js", "/offline-theme.js",
+  "/fonts/besley.woff2", "/fonts/besley-italic.woff2", "/fonts/archivo.woff2", "/fonts/jetbrains-mono.woff2",
+  "/icons/searxiv.svg",
 ];
 const paperPath = /^\/p\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?%2f\d{7})$/i;
 const recentDeckLimit = 10;
@@ -119,10 +121,11 @@ async function offlineHome(cache, home) {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Offline · searxiv</title>
+        <script src="/offline-theme.js"></script>
         <link rel="stylesheet" href="/shell.css">
       </head>
       <body class="offline-page">
-        <header><a href="/">searxiv</a></header>
+        <header><a class="shell-brand" href="/"><img src="/icons/searxiv.svg" alt="">searxiv</a></header>
         <main id="main-content">
           <h1>You're offline</h1>
           ${home ? "" : "<p>This page needs a connection. Reconnect and try again.</p>"}
@@ -135,7 +138,7 @@ async function offlineHome(cache, home) {
     headers: {
       "Content-Type": "text/html; charset=UTF-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'",
     },
   });
 }

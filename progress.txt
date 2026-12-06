@@ -787,3 +787,26 @@ when it is available through the Worker assets binding.
   deck and published https://searxiv.searxiv.workers.dev. A second run changed
   nothing. `make smoke` passed against the live address. A newly registered
   workers.dev name takes a few minutes before its certificate is issued.
+
+## 50 The look in the reader shell (decision 9, parent 13)
+
+- `web/public/shell.css` defines the shared light and dark colors, nine topic palettes, type,
+  spacing and radii. The topic field and its on color stay constant across themes. Read tile inks
+  swap in dark mode and each palette resolves to its specified dark spot.
+- `web/reader-shell.js` renders the mark and wordmark, the phone top and bottom bars, and the
+  desktop rail with Shortcuts and the theme switch. Theme switches keep the current route and query.
+  Settings still supports Match system. The selected theme is set in the first HTML response.
+- The shell and the home-screen PNGs use the same mark from `web/public/icons/searxiv.svg`.
+  `web/public/fonts/` holds the upstream Besley, Archivo and JetBrains Mono fonts as WOFF2 with
+  their licences and source revisions. The offline worker precaches the fonts, mark and theme
+  script. Public deck snapshots stay shared, and the browser applies its display preference before
+  paint. The offline client also picks up theme choices stored before this issue.
+- The rail and tab bar use yellow for the current destination. Primary actions use the theme's
+  solid ink. Flow uses the dark ground in both themes, and the slide follows the selected theme.
+  The phone tab labels use the 12 px minimum in `DESIGN.md` in place of the drawings' 11 px labels.
+- `web/test/shell-design.test.js` exercises the running Worker over HTTP and Chromium with local
+  D1. The existing shell and Flow tests follow the new navigation and stage styling. The four
+  screenshots in `.ralph-shots/` were opened against Main, PhoneDark, DeskFeed and DeskDark at
+  390×844 and 1440×900. They show the current Feed content for the later design tickets.
+- `make setup`, `make lint`, `make typecheck`, and `make test` passed. The full suite covered
+  10 contract, 9 pipeline and 163 Node tests.
