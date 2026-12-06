@@ -10,6 +10,7 @@ import { protectionHeaders } from "./protection.js";
 import { reactionRoutes } from "./reactions.js";
 import { notFoundPage, readerRoutes } from "./reader-shell.js";
 import { settingsRoutes } from "./settings.js";
+import { sharingRoutes } from "./sharing.js";
 import { telemetryRoutes } from "./telemetry.js";
 
 /**
@@ -27,6 +28,7 @@ app.route("/api/feed", publicFeedRoutes);
 app.route("/", offlineRoutes);
 app.use(identifyGuest);
 app.route("/api/me", profileRoutes);
+app.route("/api/papers", sharingRoutes);
 app.route("/api/reactions/likes", reactionRoutes);
 app.route("/api/telemetry/reading", telemetryRoutes);
 app.route("/", settingsRoutes);

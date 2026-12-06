@@ -2,6 +2,7 @@ import { initializeFigureZoom } from "./figure-zoom.js";
 import { initializeLikes } from "./likes.js";
 import { observeOfflineDecks } from "./offline.js";
 import { trackReading } from "./reading-progress.js";
+import { initializeShare } from "./share.js";
 
 /** @type {WeakMap<Element, (offset: number) => void>} */
 const moveDeck = new WeakMap();
@@ -50,6 +51,7 @@ function initializeDeck(deck) {
   const path = globalThis.location.pathname;
   if (paper && path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
   recordSlide = trackReading(deck, slides, position);
+  initializeShare(deck, progress);
 
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
