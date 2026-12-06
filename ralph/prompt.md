@@ -49,6 +49,10 @@ Work in vertical slices: one failing test, the smallest code that passes it, the
   database behind the interface's back. Replace only true outside services (arXiv, the AI model,
   Google), and only at the edge.
 - Expected values come from the spec or a worked example, never recomputed the way the code does it.
+- Browser tests wait for what they expect. After a navigation or an action, use an assertion that
+  waits for the condition (an element becoming visible, text appearing, a URL changing). Never read
+  the page's state instantly, and never sleep for a fixed time. Several test runs share this machine
+  and it is often slow, so a test that assumes speed will fail at the merge gate.
 - Refactor only when tests are green.
 
 # FEEDBACK LOOPS

@@ -15,8 +15,8 @@ test("primary navigation reaches each reader page", async () => {
     ]) {
       const link = navigation.getByRole("link", { name, exact: true });
       await link.click();
-      assert.equal(page.url(), `${baseUrl}${path}`);
       await main.getByRole("heading", { name, level: 1 }).waitFor();
+      assert.equal(page.url(), `${baseUrl}${path}`);
       assert.equal(await link.getAttribute("aria-current"), "page");
     }
   });
