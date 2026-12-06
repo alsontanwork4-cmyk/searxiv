@@ -1,8 +1,11 @@
 """Submit decks and report run outcomes to the web app."""
 
 import json
+from collections.abc import Sequence
 from typing import Literal, TypedDict
 from urllib.request import Request, urlopen
+
+from pipeline.verifier import NumberEvidence
 
 
 class Evidence(TypedDict):
@@ -26,13 +29,17 @@ class IngestClient:
     def submit_deck(
         self,
         deck: object,
-        evidence: list[Evidence],
+        evidence: Sequence[Evidence | NumberEvidence],
         *,
         cost_usd_micros: int,
         paper_metadata: PaperMetadata | None = None,
     ) -> dict[str, object]:
         """Return the receipt for this paper version."""
-        payload = {"deck": deck, "evidence": evidence, "costUsdMicros": cost_usd_micros}
+        payload = {
+            "deck": deck,
+            "evidence": list(evidence),
+            "costUsdMicros": cost_usd_micros,
+        }
         if paper_metadata is not None:
             payload["paperMetadata"] = paper_metadata
         return self._post("decks", payload)

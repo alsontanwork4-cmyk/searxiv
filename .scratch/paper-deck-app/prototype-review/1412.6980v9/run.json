@@ -4,5 +4,9 @@
   "inputTokens": 14002,
   "outputTokens": 1237,
   "costUsd": null,
-  "costNote": "Unknown: no price is configured for the writing model."
+  "costNote": "Unknown: no price is configured for the writing model.",
+  "numberCheck": {
+    "checked": 13,
+    "unsupported": 3
+  }
 }
