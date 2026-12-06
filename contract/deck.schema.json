@@ -55,7 +55,7 @@
       ]
     },
     "cover": {
-      "required": ["kicker", "headline", "originalTitle", "authors", "date"],
+      "required": ["kicker", "headline", "originalTitle", "authors", "date", "figure"],
       "additionalProperties": false,
       "properties": {
         "type": {},
@@ -75,7 +75,19 @@
         "authors": {"$ref": "#/$defs/text"},
         "date": {"type": "string", "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$(?![\\s\\S])"},
         "affiliation": {"$ref": "#/$defs/text"},
-        "venue": {"$ref": "#/$defs/text"}
+        "venue": {"$ref": "#/$defs/text"},
+        "figure": {"$ref": "#/$defs/coverFigure"}
+      }
+    },
+    "coverFigure": {
+      "type": "object",
+      "required": ["image", "aspectRatio", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "image": {"$ref": "#/$defs/text"},
+        "aspectRatio": {"$ref": "#/$defs/figureAspectRatio"},
+        "source": {"$ref": "#/$defs/figureSource"},
+        "alt": {"$ref": "#/$defs/text"}
       }
     },
     "contrast": {
@@ -109,10 +121,11 @@
         "figureReference": {"$ref": "#/$defs/text"},
         "caption": {"$ref": "#/$defs/text"},
         "image": {"$ref": "#/$defs/text"},
-        "aspectRatio": {"type": "number", "exclusiveMinimum": 0},
+        "aspectRatio": {"$ref": "#/$defs/figureAspectRatio"},
         "source": {"$ref": "#/$defs/figureSource"}
       }
     },
+    "figureAspectRatio": {"type": "number", "exclusiveMinimum": 0},
     "figureSource": {
       "type": "object",
       "required": ["type"],

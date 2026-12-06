@@ -1,0 +1,24 @@
+{
+  "arxivId": "2612.06141",
+  "paperVersion": 1,
+  "seconds": {
+    "fetchPaper": 9.74,
+    "writeDeck": 33.963,
+    "attachFigure": 0.001,
+    "checkContract": 0.002,
+    "checkNumbers": 0.007,
+    "writeReviewFiles": 0.001
+  },
+  "status": "ready",
+  "inputTokens": 9671,
+  "outputTokens": 1397,
+  "costUsd": null,
+  "costNote": "Unknown: no price is configured for the writing model.",
+  "title": "USC AIHub: Design and Empirical Characterization of Shared Generative AI Infrastructure for Higher Education",
+  "figureSource": "Illustration",
+  "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+  "numberCheck": {
+    "checked": 40,
+    "unsupported": 7
+  }
+}

@@ -1,0 +1,104 @@
+[
+  {
+    "path": "/slides/0/heroStat/value",
+    "value": "51.7%",
+    "status": "supported",
+    "passage": "completeness with 51.7% fewer file reads per claim than the best baseline, while case stud-"
+  },
+  {
+    "path": "/slides/3/before/text",
+    "value": "one",
+    "status": "suspicious",
+    "passage": null
+  },
+  {
+    "path": "/slides/4/columns/0/label",
+    "value": "6",
+    "status": "supported",
+    "passage": "rated on a 0–4 scale, while Overall is rated on a 0–6 scale. Thebestand second-best scores are highlighted."
+  },
+  {
+    "path": "/slides/4/rows/0/values/0",
+    "value": "3.04",
+    "status": "supported",
+    "passage": "Codex 3.00 2.06 2.50 2.22 3.04"
+  },
+  {
+    "path": "/slides/4/rows/0/values/1",
+    "value": "40%",
+    "status": "supported",
+    "passage": "40%"
+  },
+  {
+    "path": "/slides/4/rows/0/values/2",
+    "value": "5.28",
+    "status": "supported",
+    "passage": "Codex 40.00 60.00 68.57 0.23 5.28"
+  },
+  {
+    "path": "/slides/4/rows/1/values/0",
+    "value": "3.36",
+    "status": "supported",
+    "passage": "Copanion 3.18 2.46 2.78 2.58 3.36"
+  },
+  {
+    "path": "/slides/4/rows/1/values/1",
+    "value": "50%",
+    "status": "supported",
+    "passage": "50%Accuracy"
+  },
+  {
+    "path": "/slides/4/rows/1/values/2",
+    "value": "2.55",
+    "status": "supported",
+    "passage": "Copanion 85.33 88.00 87.43 0.16 2.55"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "five",
+    "status": "supported",
+    "passage": "We select five tasks from Scientist-Bench (Tang et al., 2025). Each provides a broad objective"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "3.14",
+    "status": "supported",
+    "passage": "AI-Scientist-v2 3.04 2.42 2.58 2.34 3.14"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "50",
+    "status": "supported",
+    "passage": "Figure 5: Performance improvement on GPQA post-training over 70 hours.We report accuracy on 50"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "70",
+    "status": "supported",
+    "passage": "Figure 5: Performance improvement on GPQA post-training over 70 hours.We report accuracy on 50"
+  },
+  {
+    "path": "/slides/4/footnote",
+    "value": "75",
+    "status": "supported",
+    "passage": "automated machine learning, we use all 75 tasks in MLE-bench (Chan et al., 2025) and report Any"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "five",
+    "status": "supported",
+    "passage": "write a paper. Due to computational cost, we select five tasks spanning graph representation"
+  },
+  {
+    "path": "/slides/5/caveats/1/detail",
+    "value": "50",
+    "status": "supported",
+    "passage": "research. Copanion achieves 50% accuracy on the 50 GPQA Main evaluation questions, a 25%"
+  },
+  {
+    "path": "/slides/5/caveats/2/detail",
+    "value": "Two",
+    "status": "supported",
+    "passage": "Table 2. The goal is not to introduce a second leaderboard, but to show exactly how the Penn94 and526"
+  }
+]

@@ -5,7 +5,7 @@
   "summary": "A selective cache reduces repeated work in a small offline benchmark.",
   "readTimeSeconds": 120,
   "slides": [
-    {"type": "cover", "number": 1, "kicker": "Efficient inference", "headline": "Cache less and still reuse work", "originalTitle": "Selective Caching for Repeated Requests", "authors": "The Example Research Group", "date": "2026-12-01"},
+    {"type": "cover", "number": 1, "kicker": "Efficient inference", "headline": "Cache less and still reuse work", "originalTitle": "Selective Caching for Repeated Requests", "authors": "The Example Research Group", "date": "2026-12-01", "figure": {"image": "/figures/2612.00001/cover.svg", "aspectRatio": 1.6842105263157894, "source": {"type": "illustration"}, "alt": "A request checks the cache before it returns a result"}},
     {"type": "figure", "number": 2, "heading": "Where requests go", "figureReference": "Request flow", "caption": "The cache is checked before the model runs.", "image": "/figures/2612.00001/illustration.svg", "aspectRatio": 1.5, "source": {"type": "illustration"}},
     {"type": "limitations", "number": 3, "heading": "Where it might fail", "caveats": [{"title": "Changing workloads", "detail": "Past frequency can stop predicting reuse."}]},
     {"type": "outro", "number": 4, "takeaways": ["Selective retention helps when requests repeat."], "links": {"pdf": "https://arxiv.org/pdf/2612.00001v2", "arxiv": "https://arxiv.org/abs/2612.00001v2"}, "bibtex": "@misc{selective-cache, title={Selective Caching for Repeated Requests}, year={2026}}"}

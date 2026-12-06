@@ -2,7 +2,9 @@
 
 import json
 import os
+from base64 import b64encode
 from dataclasses import dataclass
+from html import escape
 from typing import Any
 
 import httpx
@@ -18,7 +20,8 @@ extraction makes a number or equation ambiguous, omit it. Use readable plain tex
 Return a JSON object with summary (one sentence), readTimeSeconds (positive integer), and
 slides (an ordered list). Each slide has type and the fields below. Start with cover, include
 limitations, and end with outro. Aim for five to seven slides. Choose only these types:
-- cover: kicker, headline, optional heroStat {value, label}.
+- cover: kicker, headline, optional heroStat {value, label}, illustration (three short labels
+  of up to 28 characters, in method order, to draw as a flow diagram grounded in the paper).
 - contrast: heading, before {label, text}, after {label, text}, optional takeaway.
 - steps: heading, steps (three or four objects with title and body).
 - equation: heading, latex, intuition, legend (objects with symbol, meaning, accentColour).
@@ -43,6 +46,16 @@ _SLIDE_TYPES = {
 
 class DeckWritingError(RuntimeError):
     """The AI endpoint did not produce a usable deck."""
+
+    def __init__(
+        self,
+        message: str,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
 
 
 @dataclass(frozen=True, repr=False)
@@ -87,6 +100,44 @@ def _bibtex(paper: Paper) -> str:
     )
 
 
+def _cover_illustration(labels: object) -> dict[str, Any]:
+    if (
+        not isinstance(labels, list)
+        or len(labels) != 3
+        or any(
+            not isinstance(label, str) or not 1 <= len(label.strip()) <= 28
+            for label in labels
+        )
+    ):
+        raise DeckWritingError(
+            "The cover illustration needs three short method labels."
+        )
+    labels = [label.strip() for label in labels]
+    boxes = "".join(
+        f'<rect x="24" y="{y}" width="272" height="34" rx="3"/>'
+        f'<text x="160" y="{y + 22}">{escape(label)}</text>'
+        for y, label in zip((16, 78, 140), labels, strict=True)
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190"
+      width="320" height="190">
+      <style>
+        svg {{color: #14161a}}
+        rect {{fill: none; stroke: currentColor}}
+        text {{fill: currentColor; font: 15px Arial, sans-serif; text-anchor: middle}}
+        @media (prefers-color-scheme: dark) {{svg {{color: #f2f3f5}}}}
+      </style>
+      {boxes}
+      <path d="M160 50v21m-4-4 4 4 4-4 M160 112v21m-4-4 4 4 4-4"
+        fill="none" stroke="currentColor"/>
+    </svg>"""
+    return {
+        "image": "data:image/svg+xml;base64," + b64encode(svg.encode()).decode("ascii"),
+        "aspectRatio": 320 / 190,
+        "alt": " → ".join(labels),
+        "source": {"type": "illustration"},
+    }
+
+
 def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
     draft.update(schemaVersion=1, arxivId=paper.arxiv_id, paperVersion=paper.version)
     slides = draft.get("slides")
@@ -107,6 +158,7 @@ def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
                 originalTitle=paper.title,
                 authors=", ".join(paper.authors),
                 date=paper.published,
+                figure=_cover_illustration(slide.pop("illustration", None)),
             )
         elif kind == "outro":
             slide.update(
@@ -121,9 +173,30 @@ def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
     return draft
 
 
+def _read_draft(reply: dict[str, Any]) -> dict[str, Any]:
+    try:
+        draft = json.loads(reply["choices"][0]["message"]["content"])
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise DeckWritingError("The AI endpoint did not return a JSON deck.") from None
+    if not isinstance(draft, dict):
+        raise DeckWritingError("The AI endpoint did not return a JSON deck.")
+    return draft
+
+
 def write_deck(
-    paper: Paper, settings: AISettings, *, transport: httpx.BaseTransport | None = None
+    paper: Paper,
+    settings: AISettings,
+    *,
+    transport: httpx.BaseTransport | None = None,
+    include_method_steps: bool = False,
 ) -> WrittenDeck:
+    instructions = _INSTRUCTIONS
+    if include_method_steps:
+        instructions += (
+            "\nInclude a steps slide that follows the paper's description of the method, "
+            "experiment or workflow. Keep titles short. The pipeline uses the text to "
+            "draw an original illustration. Use the source text and do not trace a figure."
+        )
     source = paper.text[:_MAX_SOURCE_CHARACTERS]
     if len(source) < len(paper.text):
         source += "\n[The extracted paper text is truncated here.]"
@@ -135,7 +208,7 @@ def write_deck(
                 json={
                     "model": settings.model,
                     "messages": [
-                        {"role": "system", "content": _INSTRUCTIONS},
+                        {"role": "system", "content": instructions},
                         {
                             "role": "user",
                             "content": f"{paper.title}\n\nAbstract\n{paper.abstract}\n\n"
@@ -150,14 +223,15 @@ def write_deck(
         raise DeckWritingError(f"The AI endpoint returned HTTP {response.status_code}.")
     try:
         reply = response.json()
-        draft = json.loads(reply["choices"][0]["message"]["content"])
-    except (ValueError, KeyError, IndexError, TypeError):
+    except ValueError:
         raise DeckWritingError("The AI endpoint did not return a JSON deck.") from None
-    if not isinstance(draft, dict):
+    if not isinstance(reply, dict):
         raise DeckWritingError("The AI endpoint did not return a JSON deck.")
     usage = reply.get("usage")
-    return WrittenDeck(
-        _complete_deck(paper, draft),
-        _token_count(usage, "prompt_tokens"),
-        _token_count(usage, "completion_tokens"),
-    )
+    input_tokens = _token_count(usage, "prompt_tokens")
+    output_tokens = _token_count(usage, "completion_tokens")
+    try:
+        deck = _complete_deck(paper, _read_draft(reply))
+    except DeckWritingError as error:
+        raise DeckWritingError(str(error), input_tokens, output_tokens) from None
+    return WrittenDeck(deck, input_tokens, output_tokens)

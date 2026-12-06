@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copanion: Towards a Trustworthy Autonomous Research Agent | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>Autonomous research</p>
+<h1 id="slide-1">Copanion runs experiments and leaves an evidence trail</h1>
+<p>Copanion combines experiment-guided search, structured evidence records, and human steering; in the paper’s tests, it earned higher automated review scores and made supporting artifacts easier to find.</p>
+<p>51.7% fewer file reads per audited claim than Codex</p>
+<p><cite>Copanion: Towards a Trustworthy Autonomous Research Agent</cite><br>
+Xiaohe Bo, Ruifeng Hu, Jianxun Lian, Haotian Li, Ji Zhu, Hao Liao, Xu Chen · <time datetime="2026-12-03">2026-12-03</time></p>
+<p><a href="https://arxiv.org/abs/2612.04936v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.04936v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>Autonomous research is attracting growing interest, with promising progress toward accelerating scientific discovery and AI research and development. However, current systems can stagnate in local exploration and produce hallucinated or insufficiently validated findings. Their expanding research trajectories also make it difficult for researchers to assess progress, scrutinize evidence, and intervene effectively. To address these challenges, we propose three core principles for Trustworthy Auto-Research: Self-Improvement, Auditability, and Human Agency. Guided by these principles, we introduce Copanion, an AI research agent that combines autonomous exploration with effective, intermittent human participation. Copanion integrates experience-driven method evolution, structured evidence contracts, and interactive Generative-UI Reports, alongside proactive and reactive human steering and budget-aware execution. Across open-ended scientific research, ML engineering, and LLM post-training tasks, Copanion improves paper-review scores by 7.0% over the strongest baseline, develops recommender models surpassing human-designed SOTA and Codex-developed methods, and achieves 25% higher reasoning accuracy than Codex on post-training. Evidence audits show greater artifact completeness with 51.7% fewer file reads per claim than the best baseline, while case studies demonstrate how human steering corrects goal drift and renews stalled exploration. Copanion provides a practical foundation for trustworthy autonomous research, uniting sustained scientific progress with auditable evidence and human agency.</p></details>
+</header>
+<section><h2 id="slide-2">Method diagram</h2><figure><img src="illustration.svg" alt="Method diagram based on the paper text"><figcaption>Illustration, not from the paper. The steps are explained below.</figcaption></figure></section><section><h2 id="slide-3">How Copanion improves a method</h2><ol><li><strong>Shortlist candidates</strong><p>Keep a tree of evaluated methods. Use Pareto ranking to favor strong trade-offs across metrics, while retaining candidates in less crowded parts of the objective space.</p></li><li><strong>Choose a branch</strong><p>Recommend a parent by balancing past successes against how little a branch has been explored. Retrieve lessons from that branch and search for relevant findings elsewhere in the tree.</p></li><li><strong>Test and learn</strong><p>Adapt an earlier method or start a new branch. Evaluate the result, reward new trade-offs on the Pareto frontier, and save lessons for the next iteration.</p></li><li><strong>Register the evidence</strong><p>Link reported metrics to artifacts such as saved predictions, scoring code, and checkpoints. Before the workflow advances, validators check required fields and whether linked files are accessible.</p></li></ol></section><section><h2 id="slide-4">What steering changed</h2><h3>Without feedback</h3><p>In one case, the agent drifted from designing adaptive codebooks for vector compression to reranking search results with fixed codebooks.</p><h3>With feedback</h3><p>A natural-language correction sent the agent back to adaptive codebook design. Interactive reports give researchers a place to inspect evidence, ask follow-up questions, and redirect the run.</p><p>The agent can also ask for input at milestones, so researchers need not monitor every experiment.</p></section><section><h2 id="slide-5">What the benchmarks measured</h2><div class="table" role="region" aria-labelledby="slide-5" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">Paper review overall (out of 6) (higher is better)</th><th scope="col">GPQA accuracy (higher is better)</th><th scope="col">File reads per claim (lower is better)</th></tr></thead><tbody><tr><th scope="row">Codex</th><td>3.04</td><td>40%</td><td>5.28</td></tr><tr><th scope="row">Copanion (proposed)</th><td>3.36</td><td>50%</td><td>2.55</td></tr></tbody></table></div><p>ScholarPeer scored papers from five Scientist-Bench tasks; the strongest review baseline was AI-Scientist-v2 at 3.14. GPQA accuracy was measured on 50 questions after 70 hours of post-training research. Separate Codex audit sessions counted file reads for 75 sampled claims per system. The benchmark runs had no human steering.</p></section><section><h2 id="slide-6">What the tests don’t establish</h2><ul><li><strong>Files are not reruns</strong><p>Validators check structure and accessibility. The audit went further by checking artifact coverage and correspondence to claims, but did not establish successful end-to-end reproduction.</p></li><li><strong>Scores have a narrow scope</strong><p>The paper-review gain comes from an automated reviewer on five selected ML research tasks. The 50 GPQA questions also supplied feedback during optimization, so the reported accuracy is not a fresh test of generalization.</p></li><li><strong>Steering evidence is illustrative</strong><p>Two cases show how feedback redirected the agent, not how often steering helps or how much researcher time it saves. Time budgets were soft, and some runs overran.</p></li></ul></section><section><h2 id="slide-7">Takeaways</h2><ul><li>Copanion searches across competing objectives and reuses lessons from earlier experiments, including failed ones.</li><li>Structured evidence records reduced the work of locating support for a claim; judging whether that support is sufficient remains a separate step.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.04936,
+  title = {Copanion: Towards a Trustworthy Autonomous Research Agent},
+  author = {Xiaohe Bo and Ruifeng Hu and Jianxun Lian and Haotian Li and Ji Zhu and Hao Liao and Xu Chen},
+  year = {2026},
+  eprint = {2612.04936v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.04936v1}
+}</pre></details></section>
+</main>
+</body>
+</html>

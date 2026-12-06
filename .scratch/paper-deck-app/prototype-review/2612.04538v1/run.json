@@ -1,0 +1,24 @@
+{
+  "arxivId": "2612.04538",
+  "paperVersion": 1,
+  "seconds": {
+    "fetchPaper": 9.828,
+    "writeDeck": 31.956,
+    "attachFigure": 0.001,
+    "checkContract": 0.001,
+    "checkNumbers": 0.007,
+    "writeReviewFiles": 0.001
+  },
+  "status": "ready",
+  "inputTokens": 20268,
+  "outputTokens": 1134,
+  "costUsd": null,
+  "costNote": "Unknown: no price is configured for the writing model.",
+  "title": "BankGateBench: A Regulation-Grounded Benchmark for Human Escalation in Banking Agents",
+  "figureSource": "Illustration",
+  "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+  "numberCheck": {
+    "checked": 35,
+    "unsupported": 9
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "summary": "SW-EBP learns new image classes without replay by combining class-specific covariance estimates with a prototype filter, modestly improving mean final accuracy over AnaCP and showing little task-order drift when features are fixed.",
+  "readTimeSeconds": 125,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "Exemplar-free class-incremental learning",
+      "headline": "Learn new classes without replaying old images",
+      "heroStat": {
+        "value": "83.99%",
+        "label": "Mean final top-1 accuracy across five standard datasets and two ViT backbones"
+      },
+      "number": 1,
+      "originalTitle": "Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning",
+      "authors": "Jia-Rui Chen",
+      "date": "2026-12-03"
+    },
+    {
+      "type": "figure",
+      "heading": "How SW-EBP updates its classifier",
+      "caption": "The architecture accumulates statistics from each task and combines two predictive components.",
+      "figureReference": "Figure 1",
+      "image": "figure.svg",
+      "aspectRatio": 2.143574442410292,
+      "source": {
+        "type": "paper",
+        "licence": "http://creativecommons.org/licenses/by/4.0/",
+        "attribution": "Jia-Rui Chen, Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning, Figure 1. https://arxiv.org/abs/2612.05668v1"
+      },
+      "number": 2
+    },
+    {
+      "type": "contrast",
+      "heading": "Let classes have different shapes",
+      "before": {
+        "label": "Shared covariance or noisy estimates",
+        "text": "A shared covariance misses how individual classes vary. Estimating a full covariance for each class is unreliable when there are far fewer examples than feature dimensions."
+      },
+      "after": {
+        "label": "A shared baseline with class-specific corrections",
+        "text": "SW-EBP keeps only the strongest class-specific covariance directions and accounts for uncertainty in each class mean. A separate prototype filter shares information across related classes without synthetic replay."
+      },
+      "number": 3
+    },
+    {
+      "type": "steps",
+      "heading": "From a new task to a prediction",
+      "steps": [
+        {
+          "title": "Store statistics",
+          "body": "Embed each image with a fixed Vision Transformer and apply fixed nonlinear random projections. Keep class counts, means, pooled scatter and low-rank covariance factors, not images."
+        },
+        {
+          "title": "Keep credible spikes",
+          "body": "Shrink the pooled covariance to get a stable baseline. In whitened features, keep class covariance directions above a random-matrix noise threshold and shrink their strengths."
+        },
+        {
+          "title": "Score under uncertainty",
+          "body": "Average over the unknown class mean in a Gaussian model. This broadens the predictive distribution more for classes with fewer examples; the score uses an effective dimension for its normalization penalty."
+        },
+        {
+          "title": "Fuse and classify",
+          "body": "Build a Wiener filter from similarities between class prototypes. Calibrate its score against a shared-covariance discriminant, add it to the predictive score in each head, and pick the class with the highest total."
+        }
+      ],
+      "number": 4
+    },
+    {
+      "type": "results_table",
+      "heading": "Small gains over the strongest baseline",
+      "columns": [
+        {
+          "label": "Standard 10: final top-1 (%)",
+          "direction": "up"
+        },
+        {
+          "label": "All 12: final top-1 (%)",
+          "direction": "up"
+        },
+        {
+          "label": "All 12: mean across sessions (%)",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "LR-RGDA",
+          "values": [
+            "82.80",
+            "77.91",
+            "83.52"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "AnaCP",
+          "values": [
+            "83.54",
+            "78.90",
+            "84.28"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "SW-EBP-Compact",
+          "values": [
+            "83.74",
+            "78.93",
+            "84.17"
+          ],
+          "proposed": true
+        },
+        {
+          "method": "SW-EBP",
+          "values": [
+            "83.99",
+            "79.22",
+            "84.40"
+          ],
+          "proposed": true
+        }
+      ],
+      "footnote": "Three seeds per dataset–backbone pairing, with identical APER-adapted features and 10 tasks. Top-1 is measured over all classes seen so far, without task IDs. The standard suite excludes ImageNet-A. SW-EBP beat default LR-RGDA on all 12 pairings, but its lead over AnaCP was not statistically significant in benchmark-level tests across all 12.",
+      "number": 5
+    },
+    {
+      "type": "limitations",
+      "heading": "What the evidence supports",
+      "caveats": [
+        {
+          "title": "Order invariance is conditional",
+          "detail": "At the same set of seen classes, the classifier is order-invariant in exact arithmetic for fixed features and intact, disjoint class blocks. Changing which task is used to adapt the backbone can change the features. A one-seed check on four pairings and three permutations found at most 0.017 percentage points of drift."
+        },
+        {
+          "title": "The predictive score is approximate",
+          "detail": "Mean marginalization is exact for the stated Gaussian model with covariance treated as fixed, but replacing the ambient dimension with an effective dimension is an approximation. SW-EBP trails AnaCP on some MoCo-v3 settings, including Cars and ImageNet-A."
+        },
+        {
+          "title": "The speedup is for the classifier",
+          "detail": "The compact variant ran 1.66× faster than AnaCP with 55% of its persistent state in a single-seed GPU test that excluded feature extraction and first-session adaptation."
+        }
+      ],
+      "number": 6
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "Replay-free does not mean memory-free: the classifier retains pooled scatter and low-rank summaries for each class.",
+        "The clearest accuracy win was over default low-rank QDA; the edge over AnaCP was smaller and depended on the benchmark suite.",
+        "For a fixed encoder and disjoint class arrivals, the classifier can be updated from statistics that do not depend on task order in exact arithmetic."
+      ],
+      "number": 7,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.05668v1",
+        "arxiv": "https://arxiv.org/abs/2612.05668v1"
+      },
+      "bibtex": "@misc{arxiv:2612.05668,\n  title = {Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning},\n  author = {Jia-Rui Chen},\n  year = {2026},\n  eprint = {2612.05668v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.05668v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.05668",
+  "paperVersion": 1
+}

@@ -40,7 +40,7 @@ function shareEndpoint(arxivId) {
   return `${baseUrl}/api/papers/${encodeURIComponent(arxivId)}/share`;
 }
 
-test("one Share click copies the current slide from a Feed card and the link previews that slide", async () => {
+test("the Share sheet copies the current slide from a Feed card and the link previews that slide", async () => {
   await withBrowserPage(async (page) => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseUrl });
     await page.goto(`${baseUrl}/?tab=fresh`);
@@ -49,8 +49,12 @@ test("one Share click copies the current slide from a Feed card and the link pre
     await expect(card.getByText("Slide 2 of 8", { exact: true })).toBeVisible();
 
     const share = card.getByRole("button", { name: "Share", exact: true });
-    await expect(share).toBeVisible();
-    const [recorded] = await Promise.all([page.waitForResponse(shareEndpoint(samplePaper)), share.click()]);
+    await share.click();
+    const sheet = page.getByRole("dialog", { name: "Share" });
+    await expect(sheet.getByText("Slide 2 of 8. Links open on this slide.")).toBeVisible();
+    await expect(sheet.getByRole("heading")).toHaveCSS("font-size", "21px");
+    const copy = sheet.getByRole("button", { name: "Copy link to this slide" });
+    const [recorded] = await Promise.all([page.waitForResponse(shareEndpoint(samplePaper)), copy.click()]);
     await expect(card.getByRole("status").getByText("Slide link copied.")).toBeVisible();
     assert.equal(recorded.request().method(), "POST");
     assert.equal(recorded.status(), 200);
@@ -104,7 +108,8 @@ test("the device share sheet receives the current slide and only completed share
     const address = `${baseUrl}${paperPath}/6`;
     await page.goto(address);
     await expect(page.getByText("Slide 6 of 8", { exact: true })).toBeVisible();
-    const share = page.getByRole("button", { name: "Share", exact: true });
+    await page.getByRole("button", { name: "Share", exact: true }).tap();
+    const share = page.getByRole("dialog", { name: "Share" }).getByRole("button", { name: "Share to an app" });
     const [recorded] = await Promise.all([page.waitForResponse(endpoint), share.tap()]);
     await expect(page.getByRole("status").getByText("Slide shared.")).toBeVisible();
     assert.equal(recorded.status(), 200);

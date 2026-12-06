@@ -5,7 +5,7 @@
   "summary": "A selective cache reduces repeated work in a small offline benchmark.",
   "readTimeSeconds": 120,
   "slides": [
-    {"type": "cover", "number": 1, "kicker": "Efficient inference", "headline": "Cache less and still reuse work", "heroStat": {"value": "25%", "label": "lower median latency"}, "originalTitle": "Selective Caching for Repeated Requests", "authors": "The Example Research Group", "date": "2026-12-01", "affiliation": "Example Lab", "venue": "Preprint"},
+    {"type": "cover", "number": 1, "kicker": "Efficient inference", "headline": "Cache less and still reuse work", "heroStat": {"value": "25%", "label": "lower median latency"}, "originalTitle": "Selective Caching for Repeated Requests", "authors": "The Example Research Group", "date": "2026-12-01", "affiliation": "Example Lab", "venue": "Preprint", "figure": {"image": "/figures/2612.00001/cover.svg", "aspectRatio": 1.6842105263157894, "source": {"type": "illustration"}, "alt": "A request checks the cache before it returns a result"}},
     {"type": "outro", "number": 2, "takeaways": ["Selective retention helps when requests repeat."], "links": {"pdf": "https://arxiv.org/pdf/2612.00001v2", "arxiv": "https://arxiv.org/abs/2612.00001v2", "code": "https://example.org/cache/code", "project": "https://example.org/cache", "model": "https://example.org/cache/model"}, "bibtex": "@misc{selective-cache, title={Selective Caching for Repeated Requests}, year={2026}}"}
   ]
 }

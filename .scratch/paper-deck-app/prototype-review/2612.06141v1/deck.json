@@ -1,0 +1,161 @@
+{
+  "summary": "USC AIHub is a four-H100 campus inference pilot whose benchmarks show when retrieval helps, when a coding agent adds overhead without improving results, and how higher backend throughput comes at the cost of slower first tokens.",
+  "readTimeSeconds": 125,
+  "slides": [
+    {
+      "type": "cover",
+      "kicker": "Campus AI infrastructure",
+      "headline": "What a university measured by hosting its own AI",
+      "heroStat": {
+        "value": "4 H100s",
+        "label": "Installed in one server; the load test covered one model backend"
+      },
+      "number": 1,
+      "originalTitle": "USC AIHub: Design and Empirical Characterization of Shared Generative AI Infrastructure for Higher Education",
+      "authors": "Nathan Elger, Jun Zhou, Ben Torkian, Adam Frederiksen, Myk Milligan, Bob Doran, David Reddy, Beth Woods, Harry Jenkins, Chris Drake, Austin Blackwell, Paul Sagona",
+      "date": "2026-12-03"
+    },
+    {
+      "type": "figure",
+      "heading": "Method diagram",
+      "caption": "Illustration, not from the paper. The steps are explained below.",
+      "figureReference": "Method diagram based on the paper text",
+      "image": "illustration.svg",
+      "aspectRatio": 0.6923076923076923,
+      "source": {
+        "type": "illustration"
+      },
+      "number": 2
+    },
+    {
+      "type": "steps",
+      "heading": "How AIHub was tested",
+      "steps": [
+        {
+          "title": "Route requests",
+          "body": "Open WebUI provides browser chat, and LiteLLM handles API keys and model routing. Ollama and vLLM serve the models. Document retrieval runs through Open WebUI Knowledge presets."
+        },
+        {
+          "title": "Match the questions",
+          "body": "Five models answered the same 300 MMLU questions. Nemotron led at 92.7% task success; GPT-OSS-20B reached 91.3% at a median 0.62 seconds. Missing or malformed answers counted as failures."
+        },
+        {
+          "title": "Vary the evidence",
+          "body": "For text questions, the team compared the same Qwen model with and without retrieval. For vision, two models saw original and modified images, then faced no-image conditions that either forced an answer or allowed abstention."
+        },
+        {
+          "title": "Isolate the backend",
+          "body": "A local client sent fixed-length synthetic requests directly to vLLM at seven concurrency caps, measuring output tokens per second and time to first token without the gateway or browser."
+        }
+      ],
+      "number": 3
+    },
+    {
+      "type": "results_table",
+      "heading": "Retrieval helped where documents mattered",
+      "columns": [
+        {
+          "label": "No retrieval: success",
+          "direction": "up"
+        },
+        {
+          "label": "With retrieval: success",
+          "direction": "up"
+        }
+      ],
+      "rows": [
+        {
+          "method": "SciQ: matching passage in corpus (99)",
+          "values": [
+            "93.9%",
+            "99.0%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "SciQ: matching passage outside corpus (201)",
+          "values": [
+            "97.0%",
+            "97.0%"
+          ],
+          "proposed": false
+        },
+        {
+          "method": "Recent university documents (96)",
+          "values": [
+            "14.6%",
+            "53.1%"
+          ],
+          "proposed": false
+        }
+      ],
+      "footnote": "University-document answers were provisionally AI-graded, with correct abstentions counted as successes. Retrieval still solved only 1 of 12 cross-document questions. On outside-corpus SciQ, median latency rose from 2.55 to 5.64 seconds without a success gain.",
+      "number": 4
+    },
+    {
+      "type": "contrast",
+      "heading": "More tools, fewer passing solutions",
+      "before": {
+        "label": "One model call",
+        "text": "Direct GPT-OSS-20B generation passed 151 of 164 HumanEval tasks, with a median generation time of 1.35 seconds."
+      },
+      "after": {
+        "label": "Codex with the same model",
+        "text": "With file access and test execution, Codex passed 68 tasks in the first run at a median of 23 seconds, and 78 in a second run."
+      },
+      "takeaway": "These were small standalone functions, not repository-scale tasks. Codex’s reported input tokens include cached context, so token counts do not translate directly into GPU work.",
+      "number": 5
+    },
+    {
+      "type": "contrast",
+      "heading": "More throughput, a longer wait",
+      "before": {
+        "label": "Concurrency cap: 1",
+        "text": "The local vLLM backend produced 324 output tokens per second, with a median first-token delay of 14 ms."
+      },
+      "after": {
+        "label": "Concurrency cap: 64",
+        "text": "Throughput reached 5,456 output tokens per second, a 16.8× gain, while median first-token delay climbed to 441 ms."
+      },
+      "takeaway": "These were caps on in-flight requests, not counts of logged-in users. The test did not measure the wait campus users would see.",
+      "number": 6
+    },
+    {
+      "type": "limitations",
+      "heading": "What the pilot cannot establish",
+      "caveats": [
+        {
+          "title": "Deployment is not a controlled model comparison",
+          "detail": "Models, serving engines, GPU assignments and settings differed, so the MMLU results do not isolate the effect of any one component."
+        },
+        {
+          "title": "Evidence quality is uneven",
+          "detail": "SciQ deliberately supplied matching passages for some questions, and retrieving a passage does not prove the model used it. The institutional grades lack independent human validation."
+        },
+        {
+          "title": "Production behavior is untested",
+          "detail": "The load test ran once per setting with fixed-length prompts and bypassed the gateway. It cannot establish campus capacity, and the study did not measure learning outcomes or independently audit security."
+        }
+      ],
+      "bestUsedWhen": "Choosing what to benchmark next for a campus pilot, not setting production capacity or compliance expectations.",
+      "number": 7
+    },
+    {
+      "type": "outro",
+      "takeaways": [
+        "Measure how often a model returns a valid answer as well as how often those answers are correct.",
+        "Test whether answers change when evidence changes: both vision models got all 360 simple synthetic items right and abstained on every no-image item when allowed.",
+        "Before sizing a campus service, repeat mixed-workload tests through the full stack and track first-token delays as well as throughput."
+      ],
+      "number": 8,
+      "links": {
+        "pdf": "https://arxiv.org/pdf/2612.06141v1",
+        "arxiv": "https://arxiv.org/abs/2612.06141v1"
+      },
+      "bibtex": "@misc{arxiv:2612.06141,\n  title = {USC AIHub: Design and Empirical Characterization of Shared Generative AI Infrastructure for Higher Education},\n  author = {Nathan Elger and Jun Zhou and Ben Torkian and Adam Frederiksen and Myk Milligan and Bob Doran and David Reddy and Beth Woods and Harry Jenkins and Chris Drake and Austin Blackwell and Paul Sagona},\n  year = {2026},\n  eprint = {2612.06141v1},\n  archivePrefix = {arXiv},\n  url = {https://arxiv.org/abs/2612.06141v1}\n}"
+    }
+  ],
+  "schemaVersion": 1,
+  "arxivId": "2612.06141",
+  "paperVersion": 1
+}

@@ -1,0 +1,24 @@
+{
+  "arxivId": "2612.05074",
+  "paperVersion": 1,
+  "seconds": {
+    "fetchPaper": 6.805,
+    "writeDeck": 25.901,
+    "attachFigure": 0.001,
+    "checkContract": 0.003,
+    "checkNumbers": 0.017,
+    "writeReviewFiles": 0.003
+  },
+  "status": "ready",
+  "inputTokens": 19579,
+  "outputTokens": 1128,
+  "costUsd": null,
+  "costNote": "Unknown: no price is configured for the writing model.",
+  "title": "TraceWitness: Evidence-Grounded Evaluation of Chain-of-Thought Reconstructions",
+  "figureSource": "Illustration",
+  "figureNote": "The recorded paper licence is outside the prototype allowlist or unknown.",
+  "numberCheck": {
+    "checked": 30,
+    "unsupported": 1
+  }
+}

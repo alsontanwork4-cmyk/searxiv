@@ -137,7 +137,8 @@ test("the deck preview sits beside its paper and puts suspicious numbers before 
     await expect(page).toHaveURL(`${app.origin}/review/${arxivId}/2`);
     const preview = page.getByRole("region", { name: "Deck preview" });
     const source = page.getByRole("region", { name: "Paper source" });
-    await expect(preview.getByRole("heading", { name: "Cache less and still reuse work" })).toBeVisible();
+    const cover = preview.getByRole("group", { name: "1 of 8", exact: true });
+    await expect(cover.getByRole("heading", { name: title, exact: true })).toBeVisible();
     await expect(source.getByText(abstract)).toBeVisible();
     await expect(source.getByRole("link", { name: "Read on arXiv" })).toHaveAttribute("href", `https://arxiv.org/abs/${arxivId}v2`);
     await expectBrowserState(async () => {

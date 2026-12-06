@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning | searxiv</title>
+<style>
+  body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #222; background: #fff;
+         max-width: 44rem; padding: 1rem; margin: auto; overflow-wrap: anywhere; }
+  h1, h2, h3 { line-height: 1.2; }
+  section { border-top: 1px solid #ddd; padding-block: .75rem; }
+  figure { margin-inline: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  li { margin-block: .5rem; }
+  pre { white-space: pre-wrap; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; text-align: left; }
+  th, td { padding: .375rem .625rem; border: 1px solid #ddd; }
+  a { color: #174ea6; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p>Exemplar-free class-incremental learning</p>
+<h1 id="slide-1">Learn new classes without replaying old images</h1>
+<p>SW-EBP learns new image classes without replay by combining class-specific covariance estimates with a prototype filter, modestly improving mean final accuracy over AnaCP and showing little task-order drift when features are fixed.</p>
+<p>83.99% Mean final top-1 accuracy across five standard datasets and two ViT backbones</p>
+<p><cite>Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning</cite><br>
+Jia-Rui Chen · <time datetime="2026-12-03">2026-12-03</time></p>
+<p><a href="https://arxiv.org/abs/2612.05668v1">arXiv paper</a> ·
+<a href="https://arxiv.org/pdf/2612.05668v1">PDF on arXiv</a> · <a href="paper.pdf">Offline PDF</a></p>
+<details><summary>Paper abstract</summary><p>Exemplar-free class-incremental learning (CIL) requires learning disjoint classes sequentially without storing past samples. Analytic continual classifiers avoid catastrophic forgetting via closed-form estimation on fixed or first-session-adapted Vision Transformer features. However, existing analytic CIL methods face two core limitations: homoscedastic ridge and prototype-replay classifiers ignore class-specific covariance geometry and inject pseudo-replay variance that breaks task-order invariance, while linear-space heteroscedastic classifiers forfeit nonlinear kernel separability, require manual shrinkage tuning, and suffer from finite-sample rare-class norm bias. We propose Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection (SW-EBP), a single-stage, replay-free analytic CIL classifier. In an Oracle Approximating Shrinkage (OAS) random-feature space, SW-EBP pairs Random-Matrix-Theory BBP-DGJ ($L_{\mathrm{ent}}$) spiked-covariance QDA with effective-dimension Bayesian predictive marginalization to model heteroscedastic geometry while removing rare-class plug-in bias, and fuses this generative log-density with a deterministic $C \times C$ Empirical-Bayes prototype Wiener filter calibrated into identical nat units via exact canonical Fisher SNR trace matching. Accumulating strictly additive sufficient statistics with canonical class ordering guarantees algebraic task-order invariance under fixed features with no per-dataset shrinkage tuning. Across 12 benchmarks (3 seeds, 36 runs) and multiple first-session adaptation regimes, SW-EBP outperforms state-of-the-art analytic CIL methods (83.99% mean Last Accuracy across 5 standard datasets; 12/12 wins over concurrent low-rank QDA), cuts task-order drift by 7x-28x ($\le 0.017\%$), and yields a half-state variant surpassing full baselines at 1.66x speed.</p></details>
+</header>
+<section><h2 id="slide-2">How SW-EBP updates its classifier</h2><figure><img src="figure.svg" alt="Figure 1"><figcaption>The architecture accumulates statistics from each task and combines two predictive components.<p>From the paper · Jia-Rui Chen, Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning, Figure 1. https://arxiv.org/abs/2612.05668v1 · <a href="http://creativecommons.org/licenses/by/4.0/">Licence</a></p></figcaption></figure></section><section><h2 id="slide-3">Let classes have different shapes</h2><h3>Shared covariance or noisy estimates</h3><p>A shared covariance misses how individual classes vary. Estimating a full covariance for each class is unreliable when there are far fewer examples than feature dimensions.</p><h3>A shared baseline with class-specific corrections</h3><p>SW-EBP keeps only the strongest class-specific covariance directions and accounts for uncertainty in each class mean. A separate prototype filter shares information across related classes without synthetic replay.</p></section><section><h2 id="slide-4">From a new task to a prediction</h2><ol><li><strong>Store statistics</strong><p>Embed each image with a fixed Vision Transformer and apply fixed nonlinear random projections. Keep class counts, means, pooled scatter and low-rank covariance factors, not images.</p></li><li><strong>Keep credible spikes</strong><p>Shrink the pooled covariance to get a stable baseline. In whitened features, keep class covariance directions above a random-matrix noise threshold and shrink their strengths.</p></li><li><strong>Score under uncertainty</strong><p>Average over the unknown class mean in a Gaussian model. This broadens the predictive distribution more for classes with fewer examples; the score uses an effective dimension for its normalization penalty.</p></li><li><strong>Fuse and classify</strong><p>Build a Wiener filter from similarities between class prototypes. Calibrate its score against a shared-covariance discriminant, add it to the predictive score in each head, and pick the class with the highest total.</p></li></ol></section><section><h2 id="slide-5">Small gains over the strongest baseline</h2><div class="table" role="region" aria-labelledby="slide-5" tabindex="0"><table><thead><tr><th scope="col">Method</th><th scope="col">Standard 10: final top-1 (%) (higher is better)</th><th scope="col">All 12: final top-1 (%) (higher is better)</th><th scope="col">All 12: mean across sessions (%) (higher is better)</th></tr></thead><tbody><tr><th scope="row">LR-RGDA</th><td>82.80</td><td>77.91</td><td>83.52</td></tr><tr><th scope="row">AnaCP</th><td>83.54</td><td>78.90</td><td>84.28</td></tr><tr><th scope="row">SW-EBP-Compact (proposed)</th><td>83.74</td><td>78.93</td><td>84.17</td></tr><tr><th scope="row">SW-EBP (proposed)</th><td>83.99</td><td>79.22</td><td>84.40</td></tr></tbody></table></div><p>Three seeds per dataset–backbone pairing, with identical APER-adapted features and 10 tasks. Top-1 is measured over all classes seen so far, without task IDs. The standard suite excludes ImageNet-A. SW-EBP beat default LR-RGDA on all 12 pairings, but its lead over AnaCP was not statistically significant in benchmark-level tests across all 12.</p></section><section><h2 id="slide-6">What the evidence supports</h2><ul><li><strong>Order invariance is conditional</strong><p>At the same set of seen classes, the classifier is order-invariant in exact arithmetic for fixed features and intact, disjoint class blocks. Changing which task is used to adapt the backbone can change the features. A one-seed check on four pairings and three permutations found at most 0.017 percentage points of drift.</p></li><li><strong>The predictive score is approximate</strong><p>Mean marginalization is exact for the stated Gaussian model with covariance treated as fixed, but replacing the ambient dimension with an effective dimension is an approximation. SW-EBP trails AnaCP on some MoCo-v3 settings, including Cars and ImageNet-A.</p></li><li><strong>The speedup is for the classifier</strong><p>The compact variant ran 1.66× faster than AnaCP with 55% of its persistent state in a single-seed GPU test that excluded feature extraction and first-session adaptation.</p></li></ul></section><section><h2 id="slide-7">Takeaways</h2><ul><li>Replay-free does not mean memory-free: the classifier retains pooled scatter and low-rank summaries for each class.</li><li>The clearest accuracy win was over default low-rank QDA; the edge over AnaCP was smaller and depended on the benchmark suite.</li><li>For a fixed encoder and disjoint class arrivals, the classifier can be updated from statistics that do not depend on task order in exact arithmetic.</li></ul><details><summary>BibTeX citation</summary><pre>@misc{arxiv:2612.05668,
+  title = {Spiked-Wishart Predictive QDA with Empirical-Bayes Prototype Projection for Exemplar-Free Class-Incremental Learning},
+  author = {Jia-Rui Chen},
+  year = {2026},
+  eprint = {2612.05668v1},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.05668v1}
+}</pre></details></section>
+</main>
+</body>
+</html>
