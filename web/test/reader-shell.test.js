@@ -22,7 +22,7 @@ test("primary navigation reaches each reader page", async () => {
     await navigation.getByRole("link", { name: "Flow", exact: true }).click();
     await expect(main.getByRole("heading", { name: "Flow", level: 1 })).toBeVisible();
     await expect(page).toHaveURL(`${baseUrl}/flow`);
-    await expect(navigation).toHaveCount(0);
+    await expect(navigation.getByRole("link", { name: "Flow", exact: true })).toHaveAttribute("aria-current", "page");
   });
 });
 

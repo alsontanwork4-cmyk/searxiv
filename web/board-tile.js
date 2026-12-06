@@ -10,7 +10,7 @@ export const boardLabel = (number, read) => `Board ${boardNumber(number)}, ${rea
 /**
  * @param {number} number
  * @param {string | null} topic
- * @param {{ read?: boolean, label?: boolean, size?: "post" | "strip" | "panel" | "list" }} [options]
+ * @param {{ read?: boolean, label?: boolean, size?: "post" | "strip" | "panel" | "list" | "flow" }} [options]
  */
 export function renderBoardTile(number, topic, { read = false, label = false, size = "strip" } = {}) {
   const accessibility = label ? html`role="img" aria-label="${boardLabel(number, read)}"` : html`aria-hidden="true"`;

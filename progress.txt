@@ -1594,3 +1594,30 @@ when it is available through the Worker assets binding.
   the zoom button keeps a 44 px hit area and phone type uses the reading
   floors.
 - Issue 53 is already in `done/`. The orchestrator stages and commits.
+
+## 58 Flow in the look (decision 9)
+
+- `web/flow.js` and `web/public/flow.css` lay out the close, current board,
+  byline, sound and More options above the shared slide. The phone has a
+  caption, action row, swipe hint and dark tab bar. Desktop keeps the rail,
+  with a 488 px sheet and deck navigation and paper actions beside it.
+- The Flow stage uses dark ground in both themes. Per `DESIGN.md`, the slide
+  takes the panel of the reader's theme. The stage controls use the 14%
+  white fill, board labels use the 12 px floor and the current tile has
+  its outline. Slide controls still give a visible alternative to gestures.
+- `web/feed.js` and `web/feed-session.js` supply the destination board number
+  for the existing deck order. The hint uses the destination's assigned
+  number in sessions and ranked feeds, including when the sort runs
+  against board order. The phone More sheet offers Previous paper,
+  collections and flags. Previous paper and arXiv links work without scripts.
+- `web/deck.js`, `web/public/likes.js` and `web/public/flow-music.js` reuse
+  existing controls, including the announced like count and ambient music.
+  Flow uses the shared rail and tab bar from `web/reader-shell.js`, the board
+  tile from `web/board-tile.js` and tokens from `web/public/shell.css`.
+- `web/test/flow-design.test.js` uses a local Worker and D1 over HTTP and
+  Chromium. Existing Flow, music, keyboard, shell, collections and flag
+  tests cover swipes, theme, reduced motion and actions through the updated
+  interface.
+- Compared the four local Chromium captures in `.ralph-shots/` against
+  PhoneFlow and DeskFlow. The captures use the caching deck's steps slide.
+  Issue 58 is in `done/`. The orchestrator stages and commits.

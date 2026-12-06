@@ -18,9 +18,11 @@ if (button instanceof globalThis.HTMLButtonElement && audio instanceof globalThi
   }
 
   const updateButton = () => {
-    if (!audio.paused) button.textContent = "Pause ambient music";
-    else if (preferredOn) button.textContent = "Resume ambient music";
-    else button.textContent = "Play ambient music";
+    const label = !audio.paused ? "Pause ambient music"
+      : preferredOn ? "Resume ambient music" : "Play ambient music";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.toggleAttribute("data-playing", !audio.paused);
   };
 
   button.addEventListener("click", (event) => {

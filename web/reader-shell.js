@@ -74,7 +74,7 @@ export function page(c, title, content, {
   c.header("Cache-Control", publicContent ? "public, max-age=0, must-revalidate" : "private, no-store");
   const theme = publicContent ? "system" : readerTheme(c);
   if (!publicContent && c.get("guest")?.account) syncOfflineTheme(c, theme);
-  const themeSwitch = fullScreen ? "" : themeToggle(new globalThis.URL(c.req.url));
+  const themeSwitch = themeToggle(new globalThis.URL(c.req.url));
   return c.html(html`<!doctype html>
     <html lang="en" data-theme="${theme}">
       <head>
@@ -95,7 +95,6 @@ export function page(c, title, content, {
       </head>
       <body class="${fullScreen ? "reader-full-screen" : ""}">
         <a class="skip-link" href="#main-content">Skip to main content</a>
-        ${fullScreen ? "" : html`
           <header class="reader-chrome">
             <a class="shell-brand" href="/"><img src="/icons/searxiv.svg" alt="">searxiv</a>
             <div class="shell-phone-actions">
@@ -117,7 +116,6 @@ export function page(c, title, content, {
               ${themeSwitch}
             </div>
           </header>
-        `}
         <main id="main-content" tabindex="-1">
           ${offlineBand}
           ${content}

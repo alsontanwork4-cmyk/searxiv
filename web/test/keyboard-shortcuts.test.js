@@ -58,7 +58,7 @@ test("Flow shortcuts go back and forward in the filtered paper order from a dire
   const address = `${baseUrl}/flow?tab=fresh&sort=newest&codeOnly=true&id=2612.00006`;
   const response = await fetch(address);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /id=2612\.00007[^>]*>Previous paper<\/a>/);
+  assert.match(await response.text(), /id=2612\.00007" data-previous-paper aria-label="Previous paper"/);
 
   await withBrowserPage(async (page) => {
     const deck = (/** @type {string} */ name) => page.getByRole("region", { name, exact: true });

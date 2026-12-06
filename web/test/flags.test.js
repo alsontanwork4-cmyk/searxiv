@@ -236,7 +236,8 @@ test("the reader can flag the current slide from the Feed, a paper link, and Flo
     await expect(sheet.getByRole("alert")).toHaveText("You already flagged this slide.");
 
     await page.goto(`${app.origin}/flow?id=${id}&slide=3`);
-    await page.getByRole("button", { name: "Flag an inaccuracy" }).click();
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByRole("dialog", { name: "More options" }).getByRole("button", { name: "Flag an inaccuracy" }).click();
     await expect(sheet.getByText("Slide 3 of 8", { exact: true })).toBeVisible();
     await sheet.getByRole("textbox", { name: "Reason", exact: true }).fill("The diagram omits a connection.");
     await sheet.getByRole("button", { name: "Send flag" }).click();
