@@ -1,3 +1,5 @@
+import { downloadSlides } from "./downloads.js";
+
 /** @param {Element} deck @param {HTMLProgressElement} progress */
 export function initializeShare(deck, progress) {
   const arxivId = deck.getAttribute("data-carousel");
@@ -49,5 +51,16 @@ export function initializeShare(deck, progress) {
 
   copy.addEventListener("click", () => { void shareSlide(false); });
   share.addEventListener("click", () => { void shareSlide(true); });
+  const button = controls?.querySelector("button[data-show-sheet]");
+  const sheet = controls?.querySelector("dialog");
+  if (button instanceof globalThis.HTMLButtonElement && sheet) {
+    const path = `/api/papers/${encodeURIComponent(arxivId)}/download`;
+    sheet.querySelector("[data-download-slide]")?.addEventListener("click", () => {
+      void downloadSlides(button, sheet, `${path}/${progress.value}`, status);
+    });
+    sheet.querySelector("[data-download-deck]")?.addEventListener("click", () => {
+      void downloadSlides(button, sheet, path, status);
+    });
+  }
   share.disabled = typeof navigator.share !== "function";
 }

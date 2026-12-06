@@ -1188,6 +1188,30 @@ when it is available through the Worker assets binding.
 - Issue 59 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 35 Slide and deck download (stories 59 and 60)
+
+- The Share sheet in `web/deck.js` downloads the current slide as a
+  1080 × 1350 PNG or the published deck as a ZIP of numbered PNGs. The
+  client uses the carousel's current position. Guests who try either action
+  see the existing Google sign-in control. `web/downloads.js` checks the
+  account on every request and sends private attachments.
+- `web/sharing.js` and `web/slide-image.js` use the link-preview Durable
+  Object, rasterizer and R2 bucket for both image sizes. Portrait images have
+  their own storage keys and are reused by individual and whole-deck
+  downloads. If a published revision changes during ZIP assembly, the
+  request can be retried against the updated deck.
+- `web/portrait-slide.js` uses a fixed light layout with the authors, arXiv
+  id and searxiv printed inside every image. Published figure artwork and its
+  attribution or illustration label travel with the image. The layout scales
+  to fit longer body text. `web/equation-image.js` uses the reader's KaTeX
+  MathML and MathJax SVG for the equation and its symbols.
+- `web/test/downloads.test.js` drives the running Worker through HTTP and
+  headless Chromium. It checks sign-in prompts, PNG size, the current slide,
+  ZIP order, published artwork, stacked fractions, table rows and credit
+  placement. Use `node --test web/test/downloads.test.js web/test/link-preview-images.test.js`
+  for the focused checks. Issue 35 is in `done/`.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The full suite covered 47 Python tests and 203 Node tests.
 ## 32 Save and library merge with account deletion (stories 55, 57, 61, 63)
 
 - `web/deck.js` keeps the credited cover and Share sheet alongside the
@@ -1375,3 +1399,18 @@ when it is available through the Worker assets binding.
 - `make lint` and `make typecheck` passed. Both `make test` runs passed
   with 47 Python tests and 230 Node tests each. Issue 40 is already in
   `done/`. The orchestrator stages the resolved files and commits.
+## 35 Slide and deck download merge with main (stories 59 and 60)
+
+- `web/deck.js` keeps the designed slide frames and post footer and adds
+  both download actions as shared Share sheet rows. `web/public/share.js`
+  binds the actions to that sheet after wiring the Share triggers.
+- `web/public/offline-worker.js` caches the text slide stylesheet, Save
+  script and download script. `web/reader-sheets.js` keeps the bookmark
+  and download icons.
+- `web/test/fixtures/google.js` accepts both Worker bindings and an optional
+  seed callback. `web/test/downloads.test.js` uses the callback for the deck
+  with a long figure caption. The guest browser test reproduced the missing
+  download row and passed once both rows were restored.
+- `make lint`, `make typecheck` and both `make test` runs passed. Each
+  full run covered 47 Python tests and 229 Node tests.
+- Issue 35 is already in `done/`. The orchestrator stages and commits.
