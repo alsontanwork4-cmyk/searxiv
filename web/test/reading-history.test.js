@@ -232,7 +232,8 @@ test("the Library links to the guest's recently read papers and automated browsi
     await page.getByRole("button", { name: "Next slide" }).press("Enter");
     await expect(page.getByText("Slide 2 of 8", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Library" }).click();
-    const recent = page.getByRole("region", { name: "Recently read" });
+    await page.getByRole("tab", { name: "Recently read" }).click();
+    const recent = page.getByRole("tabpanel", { name: "Recently read" });
     await expect(recent.getByText("You haven't read any papers yet.")).toBeVisible();
     assert.equal(sentEvents, 0);
 

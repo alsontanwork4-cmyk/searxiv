@@ -2,6 +2,7 @@ import { initializeFigureZoom } from "./figure-zoom.js";
 import { initializeLikes } from "./likes.js";
 import { observeOfflineDecks } from "./offline.js";
 import { trackReading } from "./reading-progress.js";
+import { initializeSaves } from "./saves.js";
 import { initializeShare } from "./share.js";
 
 /** @param {Element | null} target */
@@ -108,6 +109,7 @@ export function initializeCarousels(root) {
   initializeFigureZoom(root);
   observeOfflineDecks(root);
   void initializeLikes(root);
+  void initializeSaves(root);
 }
 
 initializeCarousels(document);

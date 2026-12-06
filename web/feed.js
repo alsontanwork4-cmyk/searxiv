@@ -447,7 +447,7 @@ feedRoutes.get("/", async (c) => {
   // Keep the Origin header on same-origin form submissions for guest write protection.
   return page(c, "Feed", html`
     <h1>Feed</h1>
-    <div class="feed-tabs" role="tablist" aria-label="Feed">
+    <div class="feed-tabs" role="tablist" aria-label="Feed" data-navigation-tabs>
       ${tabs.map(([tab, label]) => html`
         <a id="feed-tab-${tab}" role="tab" href="/?${feedQuery({ ...selection, tab })}#feed-tab-${tab}"
           aria-controls="feed-panel-${tab}" aria-selected="${tab === selection.tab ? "true" : "false"}"

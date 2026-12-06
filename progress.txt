@@ -978,3 +978,27 @@ when it is available through the Worker assets binding.
   `web/test/fixtures/wrangler.js` reports all four secrets on the success path.
 - Issue 31 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
+
+## 32 Save and library (stories 55, 57, 61)
+
+- Feed, Flow and paper pages share a Save button and the S shortcut. A
+  guest's Save opens Google sign-in and returns to the paper with the save
+  completed. Signed-in readers can save or unsave directly.
+- Migration `0032_reading_list.sql` stores saves against the account and
+  adds the pending paper to the existing Google sign-in attempt. The
+  session and pending save commit together in `web/account.js`. Deleting
+  the account cascades to its saved papers.
+- `web/reading-list.js` owns save operations and `web/library.js` serves
+  private save state and the Library. Accounts open on Reading List and
+  guests open on Liked papers. Recently read stays available for guests.
+  Feed and Library share keyboard navigation in `web/public/tabs.js`.
+  Browser tests wait for the tab script after navigation before pressing keys.
+- `web/deck.js`, `web/shortcuts.js` and the browser carousel wire the
+  control to `web/public/saves.js`. Save shares the action row with Share
+  so the phone Flow swipe can still advance to the next paper. Offline
+  snapshots stay public.
+- `web/test/save-and-library.test.js` uses real HTTP, local D1 and Chromium
+  with a Google fixture at the edge. It checks the resumed save, one-tap
+  toggling, private state and all three tabs across two sign-ins. The 49
+  related Node tests passed. Run `make lint`, `make typecheck`, and
+  `make test`. Issue 32 is in `done/`.

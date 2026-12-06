@@ -1,5 +1,6 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { randomToken, sha256 } from "./google-oauth.js";
+import { saveAfterSignIn } from "./reading-list.js";
 import { deviceTheme } from "./theme.js";
 
 /** @typedef {import("./identity.js").GuestEnv} GuestEnv */
@@ -83,8 +84,9 @@ function mergeGuestActivity(db, subject, rotatedGuestToken) {
  * @param {string} guestId
  * @param {string} guestToken
  * @param {string} subject
+ * @param {string | null} [savePaper]
  */
-export async function openAccount(c, guestId, guestToken, subject) {
+export async function openAccount(c, guestId, guestToken, subject, savePaper = null) {
   const db = c.env.DB;
   const token = randomToken();
   const rotatedGuestToken = randomToken();
@@ -104,6 +106,7 @@ export async function openAccount(c, guestId, guestToken, subject) {
       SELECT ?, guest_id, unixepoch() + ? FROM google_accounts WHERE google_subject = ?
       AND EXISTS (SELECT 1 FROM guests WHERE cookie_token = ?)
     `).bind(await sha256(token), sessionLifetime, subject, rotatedGuestToken),
+    ...(savePaper ? [saveAfterSignIn(db, savePaper, subject, rotatedGuestToken)] : []),
     ...mergeGuestActivity(db, subject, rotatedGuestToken),
   ]);
   if (!rotation.meta.changes) return false;

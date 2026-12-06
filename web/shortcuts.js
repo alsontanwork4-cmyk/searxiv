@@ -18,13 +18,13 @@ export const shortcutDialogs = (c, publicContent) => html`
     </dl>
     <form method="dialog"><button autofocus>Close</button></form>
   </dialog>
-  <dialog id="save-paper" aria-labelledby="save-paper-title" aria-describedby="save-paper-message">
-    <h2 id="save-paper-title">Save paper</h2>
-    <p data-save-paper-name></p>
-    ${c.get("guest")?.account
-      ? html`<p id="save-paper-message">Saving papers is coming soon.</p>`
-      : html`<p id="save-paper-message">Sign in with Google to save this paper.</p>
-             ${publicContent ? "" : googleSignInControl(c, "button-primary")}`}
-    <form method="dialog"><button autofocus>Close</button></form>
-  </dialog>
+  ${publicContent || c.get("guest")?.account ? "" : html`
+    <dialog id="save-paper" aria-labelledby="save-paper-title" aria-describedby="save-paper-message">
+      <h2 id="save-paper-title">Save paper</h2>
+      <p data-save-paper-name></p>
+      <p id="save-paper-message">Sign in with Google to save this paper.</p>
+      ${googleSignInControl(c, "button-primary", true)}
+      <form method="dialog"><button autofocus>Close</button></form>
+    </dialog>
+  `}
 `;
