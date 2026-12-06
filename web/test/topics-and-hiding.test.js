@@ -95,8 +95,13 @@ test("muting a topic keeps its papers out of every page of For you", async () =>
     await page.goto(`${baseUrl}/?tab=fresh`);
     const muted = page.getByRole("article", { name: "Paper 2612.00002" });
     await expect(muted).toBeVisible();
-    await expect(muted.getByRole("link", { name: "Open in Flow" })).toHaveCount(0);
+    await muted.getByRole("button", { name: "More options" }).click();
+    const more = muted.getByRole("dialog");
+    await expect(more).toBeVisible();
+    await expect(more.getByRole("link", { name: "Open in Flow" })).toHaveCount(0);
     assert.equal((await page.request.get(`${baseUrl}/flow?tab=fresh&id=2612.00002`)).status(), 404);
+    await page.keyboard.press("Escape");
+    await expect(more).toBeHidden();
     await page.getByRole("link", { name: "Flow", exact: true }).click();
     await expect(page.getByRole("region", { name: "Paper 2612.00004" })).toBeVisible();
     await page.getByRole("link", { name: "Back to the feed" }).click();
@@ -108,10 +113,11 @@ test("muting a topic keeps its papers out of every page of For you", async () =>
   }, { userAgent: visitorUserAgent, viewport: { width: 375, height: 667 } });
 });
 
-test("See fewer like this hides a paper, lowers similar papers in For you, and can be undone after reload", async () => {
+test("Not interested hides a paper, lowers similar papers in For you, and can be undone after reload", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(`${baseUrl}/?tab=fresh`);
     const paper = page.getByRole("article", { name: "Paper 2612.00002" });
+    await paper.getByLabel("More options", { exact: true }).filter({ visible: true }).press("Enter");
     await paper.getByRole("button", { name: "Not interested" }).press("Enter");
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();

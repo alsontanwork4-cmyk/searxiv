@@ -22,7 +22,7 @@ const primaryLinks = [
 ];
 
 /** @param {ReturnType<typeof html>} shape */
-function shellIcon(shape) {
+export function shellIcon(shape) {
   return html`<svg class="shell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
 }

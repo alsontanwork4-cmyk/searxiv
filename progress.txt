@@ -1075,6 +1075,31 @@ when it is available through the Worker assets binding.
 - Issue 31 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 54 Feed post in the look (decision 9, parent 13)
+
+- `web/feed-card.js` renders the affiliation, linked Code tag, topic byline,
+  More options, the icon actions and the two-line caption. The caption opens
+  to show the full summary and abstract. Save opens the existing guest
+  sign-in dialog with the paper's title.
+- `web/feed.js` puts the filter disclosure beside the tabs and keeps the
+  addressable sort and filter form. `web/public/feed.css` uses shared tokens
+  for both themes, a full-width phone deck, and the shell's 520 px desktop
+  reading column. The Code tag follows the 12 px floor in `DESIGN.md` and
+  controls use 44 px targets.
+- `web/deck.js` and the carousel, likes and shortcut scripts keep the same
+  slide and reaction state on initial and paged cards. Arrow controls stay
+  visible on touch and appear on hover or focus with a pointer. More options
+  keeps the paper links, hide action and current-slide Flow link available.
+- `web/test/feed-design.test.js` exercises the running Worker and local D1
+  in Chromium. Existing browser tests open the filter and More options to
+  exercise the same sort, hide, link, paging and Flow behavior. The focused
+  design and regression tests passed.
+- Compared the four captures in `.ralph-shots/` with Main, PhoneDark,
+  DeskFeed and DeskDark. They use the seeded cache deck at 390×844 and
+  1440×900. Issue 55 covers the session strip, panel and board numbers.
+  Issue 59 covers the sheets.
+- `make setup`, `make lint`, `make typecheck` and `make test` passed.
+  The full test run covered 38 Python tests and 189 Node tests.
 ## 38 Review queue and approval (stories 77–80, 84, 89, 100)
 
 - `web/review.js` serves the private queue, deck preview, evidence and
@@ -1140,6 +1165,33 @@ when it is available through the Worker assets binding.
 - Issue 59 is already in `done/`. The orchestrator stages the resolved files
   and commits the merge.
 
+## 54 Feed post in the look merge with main
+
+- `web/feed-card.js`, `web/card-options.js` and `web/deck.js` keep the post
+  header, action row and caption and use the shared More and Share sheets.
+  The More sheet keeps the paper and arXiv links, the current-slide Flow link,
+  BibTeX, hide and mute. A disclosure keeps those links and forms reachable
+  without JavaScript. Both Feed comment links lead to the paper's Comments
+  sheet.
+- `web/feed.js` and `web/feed-filters.js` keep the filter at the end of the
+  tabs and submit the addressable choices from the shared sheet. The active
+  filter dot has an accessible description. The anonymous feed uses a new
+  cache key for the merged card HTML.
+- `web/public/feed.css` scopes icon styles to the action row so the Share
+  sheet uses the shared row dimensions. The phone offline band starts below
+  the top bar. `eslint.config.js` checks feed, cover and overlay CSS using
+  the shared tokens.
+- The browser tests exercise the merged sheet triggers, the filter's keyboard
+  focus, Share's current slide and the existing no-JavaScript and paging paths.
+  Compared the four captures in `.ralph-shots/` with Main, PhoneDark, DeskFeed
+  and DeskDark at 390×844 and 1440×900. They use the seeded cache deck and the
+  12 px Code tag from `DESIGN.md`. The session strip, panel and board numbers
+  are covered by issue 55.
+- Issue 54 is already in `done/`. The orchestrator stages the resolved files
+  and commits the merge.
+- `make lint`, `make typecheck` and `make test` passed with 47 Python tests
+  and 200 Node tests. A separate headless Chromium check copied BibTeX and
+  muted a topic from the More sheet.
 ## 38 Review queue and approval merge with main
 
 - `web/feed.js` keeps main's Feed markup and sheet actions. The Feed reads
@@ -1172,3 +1224,19 @@ when it is available through the Worker assets binding.
   visitors, configuration, duplicates, write protection and deletion over
   HTTP and headless Chromium. Run `node --test web/test/flags.test.js` or
   the full `make test` gate. Issue 40 moved to `done/`.
+
+## 40 Flags merge with the designed Feed
+
+- `web/catalogue.js` leaves Feed card rendering in `web/feed-card.js`.
+  `web/card-options.js` adds the flag row before the existing Feed actions
+  in the More options sheet so Mute remains the last keyboard stop.
+  `web/deck.js` keeps the designed footer and renders the flag sheet inside
+  each public carousel so it can read the active slide. Paper pages and Flow
+  keep their flag icon beside Share.
+- `web/test/flags.test.js` waits for the Feed's visible `2/8` counter before
+  opening the flag sheet. It still checks the reported slide, submission,
+  and focus restoration. The browser test failed at the missing flag row
+  before it was added. `make lint`, `make typecheck`, and `make test` passed
+  after restoring the sheet's keyboard order, with 47 Python and 214 Node tests.
+- Issue 40 is already in `done/`. The orchestrator stages the resolved files
+  and commits the merge.

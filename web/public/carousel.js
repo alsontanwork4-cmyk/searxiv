@@ -3,6 +3,7 @@ import { initializeLikes } from "./likes.js";
 import { observeOfflineDecks } from "./offline.js";
 import { trackReading } from "./reading-progress.js";
 import { initializeShare } from "./share.js";
+import { openSavePrompt } from "./shortcuts.js";
 
 /** @param {Element | null} target */
 function canScrollSideways(target) {
@@ -18,8 +19,10 @@ function initializeDeck(deck) {
   const next = deck.querySelector("[data-next-slide]");
   const progress = deck.querySelector("progress");
   const counter = deck.querySelector("[data-slide-counter]");
+  const compactCounter = counter?.querySelector("[data-counter-display]");
+  const slideAnnouncement = counter?.querySelector("[data-counter-announcement]") ?? counter;
   const flowLink = /** @type {HTMLAnchorElement | null} */ (deck.querySelector("a[data-open-flow]"));
-  if (!controls || !previous || !next || !progress || !counter) return;
+  if (!controls || !previous || !next || !progress || !slideAnnouncement) return;
 
   /** @type {((slide: number) => void) | undefined} */
   let recordSlide;
@@ -39,7 +42,8 @@ function initializeDeck(deck) {
     previous.setAttribute("aria-disabled", String(position === 0));
     next.setAttribute("aria-disabled", String(position === slides.length - 1));
     progress.value = position + 1;
-    counter.textContent = `Slide ${position + 1} of ${slides.length}`;
+    slideAnnouncement.textContent = `Slide ${position + 1} of ${slides.length}`;
+    if (compactCounter) compactCounter.textContent = `${position + 1}/${slides.length}`;
     if (flowLink) {
       const url = new globalThis.URL(flowLink.href);
       url.searchParams.set("slide", String(position + 1));
@@ -56,6 +60,11 @@ function initializeDeck(deck) {
     if (path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
     recordSlide = trackReading(deck, slides, position);
     initializeShare(deck, progress);
+  }
+  const save = deck.querySelector("button[data-show-save]");
+  if (save instanceof globalThis.HTMLButtonElement) {
+    save.addEventListener("click", () => openSavePrompt(deck));
+    save.disabled = false;
   }
 
   previous.addEventListener("click", () => move(-1));
