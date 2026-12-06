@@ -4,6 +4,8 @@
 # Exit codes: 2 merge conflict with main, 3 worktree not clean, 4 checks failed,
 #             5 issue file not moved to done/, 6 possible secret in the change,
 #             7 main moved while the checks ran (run again), 8 another merge held the lock too long.
+# RALPH_KEEP_OPEN=1 merges work on an issue that is not finished (an owner's issue, say):
+# the issue file stays where it is and the merge does not close the issue.
 # Only one merge runs at a time across every session that shares this checkout.
 set -euo pipefail
 
@@ -34,7 +36,13 @@ trap 'rm -rf "$lock"' EXIT
 
 base="$(git rev-parse main)"
 git -C "$wt" merge -q --no-edit main || { git -C "$wt" merge --abort; echo "CONFLICT with main"; exit 2; }
-[ -f "$wt/$issues/done/$slug.md" ] || { echo "issue file not in done/"; exit 5; }
+if [ "${RALPH_KEEP_OPEN:-}" = 1 ]; then
+  issue_file="$wt/$issues/$slug.md"
+  [ -f "$issue_file" ] || { echo "RALPH_KEEP_OPEN is set but the issue file is not in the open folder"; exit 5; }
+else
+  issue_file="$wt/$issues/done/$slug.md"
+  [ -f "$issue_file" ] || { echo "issue file not in done/"; exit 5; }
+fi
 
 if git diff main..."$branch" | grep -E '^\+' | grep -nE 'AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY|GOCSPX-[A-Za-z0-9_-]{10,}|/Users/[a-z]'; then
   echo "possible secret or local path in the change"; exit 6
@@ -45,10 +53,15 @@ fi
 # Someone may have committed straight to main while the checks ran: what was checked is then stale.
 [ "$(git rev-parse main)" = "$base" ] || { echo "MAIN MOVED during the checks; run again"; exit 7; }
 
-title="$(sed -n '1s/^# [0-9]*: //p' "$wt/$issues/done/$slug.md")"
-git merge -q --no-ff "$branch" -m "Merge issue #$((10#$nn)): $title
+title="$(sed -n '1s/^# [0-9]*: //p' "$issue_file")"
+if [ "${RALPH_KEEP_OPEN:-}" = 1 ]; then
+  subject="Merge work towards issue #$((10#$nn)): $title"; trailer="Issue #$((10#$nn)) stays open."
+else
+  subject="Merge issue #$((10#$nn)): $title"; trailer="Closes #$((10#$nn))"
+fi
+git merge -q --no-ff "$branch" -m "$subject
 
-Closes #$((10#$nn))
+$trailer
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>" || { git merge --abort; echo "CONFLICT with main at the final merge; main left untouched"; exit 2; }
 git worktree remove "$wt"

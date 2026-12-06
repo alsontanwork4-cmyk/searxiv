@@ -2,7 +2,9 @@
 
 import json
 import os
+from base64 import b64encode
 from dataclasses import dataclass
+from html import escape
 from typing import Any
 
 import httpx
@@ -18,7 +20,8 @@ extraction makes a number or equation ambiguous, omit it. Use readable plain tex
 Return a JSON object with summary (one sentence), readTimeSeconds (positive integer), and
 slides (an ordered list). Each slide has type and the fields below. Start with cover, include
 limitations, and end with outro. Aim for five to seven slides. Choose only these types:
-- cover: kicker, headline, optional heroStat {value, label}.
+- cover: kicker, headline, optional heroStat {value, label}, illustration (three short labels
+  of up to 28 characters, in method order, to draw as a flow diagram grounded in the paper).
 - contrast: heading, before {label, text}, after {label, text}, optional takeaway.
 - steps: heading, steps (three or four objects with title and body).
 - equation: heading, latex, intuition, legend (objects with symbol, meaning, accentColour).
@@ -97,6 +100,44 @@ def _bibtex(paper: Paper) -> str:
     )
 
 
+def _cover_illustration(labels: object) -> dict[str, Any]:
+    if (
+        not isinstance(labels, list)
+        or len(labels) != 3
+        or any(
+            not isinstance(label, str) or not 1 <= len(label.strip()) <= 28
+            for label in labels
+        )
+    ):
+        raise DeckWritingError(
+            "The cover illustration needs three short method labels."
+        )
+    labels = [label.strip() for label in labels]
+    boxes = "".join(
+        f'<rect x="24" y="{y}" width="272" height="34" rx="3"/>'
+        f'<text x="160" y="{y + 22}">{escape(label)}</text>'
+        for y, label in zip((16, 78, 140), labels, strict=True)
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190"
+      width="320" height="190">
+      <style>
+        svg {{color: #14161a}}
+        rect {{fill: none; stroke: currentColor}}
+        text {{fill: currentColor; font: 15px Arial, sans-serif; text-anchor: middle}}
+        @media (prefers-color-scheme: dark) {{svg {{color: #f2f3f5}}}}
+      </style>
+      {boxes}
+      <path d="M160 50v21m-4-4 4 4 4-4 M160 112v21m-4-4 4 4 4-4"
+        fill="none" stroke="currentColor"/>
+    </svg>"""
+    return {
+        "image": "data:image/svg+xml;base64," + b64encode(svg.encode()).decode("ascii"),
+        "aspectRatio": 320 / 190,
+        "alt": " → ".join(labels),
+        "source": {"type": "illustration"},
+    }
+
+
 def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
     draft.update(schemaVersion=1, arxivId=paper.arxiv_id, paperVersion=paper.version)
     slides = draft.get("slides")
@@ -117,6 +158,7 @@ def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
                 originalTitle=paper.title,
                 authors=", ".join(paper.authors),
                 date=paper.published,
+                figure=_cover_illustration(slide.pop("illustration", None)),
             )
         elif kind == "outro":
             slide.update(

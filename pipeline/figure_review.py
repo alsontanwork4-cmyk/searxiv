@@ -95,6 +95,12 @@ def write_review(
                 "originalTitle": paper.title,
                 "authors": paper.authors,
                 "date": paper.published_date,
+                "figure": {
+                    "image": figure_slide["image"],
+                    "aspectRatio": figure_slide["aspectRatio"],
+                    "source": figure_slide["source"],
+                    "alt": choice["caption"],
+                },
             },
             figure_slide,
             {

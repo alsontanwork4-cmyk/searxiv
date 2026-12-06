@@ -4,10 +4,11 @@ import { secureHeaders } from "hono/secure-headers";
 export const protectionHeaders = secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'self'"],
+    imgSrc: ["'self'", "data:"],
     baseUri: ["'none'"],
     frameAncestors: ["'none'"],
     objectSrc: ["'none'"],
-    formAction: ["'self'"],
+    formAction: ["'self'", "https://accounts.google.com"],
   },
   permissionsPolicy: { camera: [], geolocation: [], microphone: [] },
   xFrameOptions: "DENY",
