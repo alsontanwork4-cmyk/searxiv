@@ -1,4 +1,4 @@
-.PHONY: setup lint typecheck test
+.PHONY: setup lint typecheck test deploy smoke
 
 UV_RUN = uv run --locked --no-sync
 export PLAYWRIGHT_BROWSERS_PATH ?= $(CURDIR)/.playwright
@@ -22,4 +22,11 @@ typecheck:
 test:
 	$(UV_RUN) python -m unittest discover -s contract -v
 	$(UV_RUN) python -m unittest discover -s pipeline -p 'test_*.py' -v
+	$(UV_RUN) python -m unittest discover -s pipeline/tests -v
 	node --test web/test/*.test.js
+
+deploy:
+	node web/deploy.js
+
+smoke:
+	node web/smoke.js

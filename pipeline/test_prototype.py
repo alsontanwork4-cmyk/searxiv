@@ -5,14 +5,18 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from functools import partial
+from itertools import pairwise
 from pathlib import Path
 from time import monotonic
 from unittest.mock import patch
 
 import httpx
 
+from pipeline.arxiv import ArxivClient
 from pipeline.deck_contract import check_deck
+from pipeline.listing import run_listing
 from pipeline.prototype import run
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -116,6 +120,51 @@ class PrototypeTest(unittest.TestCase):
         self.assertEqual(
             deck["slides"][-1]["links"]["pdf"], f"https://arxiv.org/pdf/{PAPER_ID}"
         )
+
+    def test_listing_and_deck_runs_share_the_arxiv_request_interval(self) -> None:
+        listing_fixtures = Path(__file__).parent / "tests" / "fixtures"
+        listing_replies = {
+            "/list/cs.AI/recent": "arxiv-cs-ai-recent.html",
+            "/oai": "arxiv-cs-ai-2026-12-04-oai.xml",
+        }
+        requests: list[tuple[str, float]] = []
+
+        def arxiv(request: httpx.Request) -> httpx.Response:
+            requests.append((request.url.path, monotonic()))
+            self.assertEqual(request.headers["User-Agent"], "searxiv-pipeline/1.0")
+            fixture = listing_replies.get(request.url.path)
+            if fixture is not None:
+                return httpx.Response(
+                    200, content=(listing_fixtures / fixture).read_bytes()
+                )
+            return replay_arxiv(request)
+
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(
+                "os.environ",
+                AI_BASE_URL="https://ai.example/openai/v1",
+                AI_API_KEY="replay-key",
+                AI_MODEL=MODEL,
+            ),
+        ):
+            with ArxivClient(transport=httpx.MockTransport(arxiv)) as client:
+                listing = run_listing(date(2026, 12, 4), client)
+            run(
+                PAPER_ID,
+                Path(temporary),
+                arxiv_transport=httpx.MockTransport(arxiv),
+                ai_transport=httpx.MockTransport(replay_ai),
+            )
+
+        self.assertEqual(len(listing.records), 285)
+        self.assertEqual(
+            [path for path, _ in requests],
+            ["/list/cs.AI/recent", "/oai", "/api/query", f"/pdf/{PAPER_ID}"],
+        )
+        for (previous_path, previous), (path, started) in pairwise(requests):
+            with self.subTest(previous=previous_path, next=path):
+                self.assertGreaterEqual(started - previous, 3)
 
     def test_cost_uses_input_and_output_prices_for_the_configured_model(self) -> None:
         with (
