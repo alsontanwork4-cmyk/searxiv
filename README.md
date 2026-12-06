@@ -6,9 +6,27 @@ searxiv explains AI papers from arXiv in short slide decks.
 
 Run `make setup` to install the locked Python and Node dependencies and the Playwright browser. Start the app with `npm run dev` and open `http://127.0.0.1:8787`. The command applies local D1 migrations and loads the deck contract sample before starting the Worker.
 
-Local D1 data persists in `.wrangler/state`. The D1 ID in `web/wrangler.jsonc` is a placeholder for local development. Issue 04 provisions the hosted database.
+Local D1 data persists in `.wrangler/state`. The D1 ID in `web/wrangler.jsonc` is a placeholder for local development.
 
 Run `make lint`, `make typecheck`, and `make test` from the repository root. The HTTP and browser tests run against a local Worker on a port assigned by the OS and use a fresh D1 state directory on every run.
+
+## Cloudflare deployment
+
+Run `make setup`, export `CLOUDFLARE_ACCOUNT_ID` for the target account, and use an existing Wrangler sign-in. If the sign-in uses a separate configuration directory, export its `XDG_CONFIG_HOME` in the same shell. Enable R2 and register a workers.dev subdomain in the target account if this is its first use of those services.
+
+Set the pipeline token with Wrangler's interactive prompt. If Wrangler offers to create the initial Worker, confirm and continue. Enter the same token the pipeline will use.
+
+```sh
+./node_modules/.bin/wrangler secret put PIPELINE_INGEST_TOKEN --config web/wrangler.jsonc
+```
+
+Run `make deploy` for the first release and subsequent updates. It checks Cloudflare's Worker secret store, finds or creates the `searxiv` D1 database and `searxiv-preview-images` R2 bucket, applies pending migrations in order, inserts the sample deck if its paper version is absent, and deploys the Worker. The hosted D1 ID goes into a temporary Wrangler configuration, and local development continues to use the checked-in placeholder.
+
+Set `SEARXIV_URL` to the printed public address and check the Feed, missing page, and security headers over HTTP.
+
+```sh
+make smoke URL="$SEARXIV_URL"
+```
 
 ## Pipeline ingest
 
