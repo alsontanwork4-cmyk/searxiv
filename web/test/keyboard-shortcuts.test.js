@@ -8,6 +8,8 @@ const sampleTitle = "Selective Caching for Repeated Requests";
 
 useLocalApp({ seed: seedPapers });
 
+// Every date is in the past. A deck dated today would start a daily session and replace the feed.
+// The sample deck moves with the others, so it stays the oldest, level with Paper 8.
 /** @param {string} directory */
 function seedPapers(directory) {
   const ids = "WITH RECURSIVE papers_to_add(number) AS (VALUES (2) UNION ALL SELECT number + 1 FROM papers_to_add WHERE number < 8)";
@@ -24,10 +26,12 @@ function seedPapers(directory) {
         CASE WHEN number = 5 THEN json_remove(sample.content, '$.slides[#-1].links.code') ELSE sample.content END,
         '$.arxivId', printf('2612.%05d', number), '$.paperVersion', 1,
         '$.slides[0].originalTitle', 'Paper ' || number, '$.slides[0].headline', 'Finding ' || number,
-        '$.slides[0].date', CASE WHEN number = 8 THEN '2026-12-01' ELSE date('2026-12-01', '+' || number || ' days') END,
+        '$.slides[0].date', CASE WHEN number = 8 THEN '2026-11-01' ELSE date('2026-11-01', '+' || number || ' days') END,
         '$.slides[#-1].links.pdf', 'https://arxiv.org/pdf/' || printf('2612.%05dv1', number)
       ), 'published', '[]', 0
       FROM papers_to_add CROSS JOIN decks AS sample WHERE sample.arxiv_id = '2612.00001';
+
+      UPDATE decks SET content = json_set(content, '$.slides[0].date', '2026-11-01') WHERE arxiv_id = '2612.00001';
     `,
   ], {
     env: { ...process.env, WRANGLER_SEND_METRICS: "false", WRANGLER_LOG_PATH: join(directory, "fixtures.log") },

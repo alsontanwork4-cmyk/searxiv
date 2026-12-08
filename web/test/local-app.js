@@ -17,6 +17,15 @@ export function expectBrowserState(check) {
 
 /** @typedef {{ seed?: (directory: string) => void, vars?: Record<string, string> }} LocalAppOptions */
 
+/**
+ * Waits until Settings saves a choice as soon as it changes. Before its script loads, each choice
+ * has a Save button, and a change made then waits for that button.
+ * @param {import("playwright").Page} page
+ */
+export function choicesSaveOnChange(page) {
+  return expect(page.getByRole("button", { name: /^Save (settings|theme)$/ })).toHaveCount(0);
+}
+
 /** @type {string} */
 export let baseUrl;
 export const visitorUserAgent = "Mozilla/5.0 Chrome/159.0.0.0 Safari/537.36";

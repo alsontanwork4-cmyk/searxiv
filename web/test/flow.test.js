@@ -255,7 +255,8 @@ test("Flow hides read papers and keeps moving after the guest reads and reloads 
 
 test("Flow keeps the For you topic scores of the feed the guest opened it from", async () => {
   await withBrowserPage(async (page) => {
-    await page.goto(baseUrl);
+    // Three decks are dated today. Browsing all papers shows the scored feed on a session day too.
+    await page.goto(`${baseUrl}/?window=all`);
     await recordReading(page, "2612.00006");
     await page.reload();
     await expect(page.getByRole("article").nth(3)).toHaveAccessibleName("Paper 2");

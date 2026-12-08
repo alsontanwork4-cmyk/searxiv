@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, expect, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, choicesSaveOnChange, expect, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -114,8 +114,10 @@ test("a guest can see and change their display name and preferences in Settings"
     await expect(page.getByText("Settings saved.", { exact: true })).toBeVisible();
     const topics = defaultTab.getByRole("radio", { name: "Topics", exact: true });
     const longest = defaultSort.getByRole("radio", { name: "Longest" });
+    await choicesSaveOnChange(page);
     await topics.click();
     await expect(page).toHaveURL(/#settings-defaultTab-topics$/);
+    await choicesSaveOnChange(page);
     await longest.click();
     await expect(page).toHaveURL(/#settings-defaultSort-longest$/);
     await page.reload();
