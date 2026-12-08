@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseUrl, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
+import { baseUrl, choicesSaveOnChange, expect, expectBrowserState, useLocalApp, withBrowserPage } from "./local-app.js";
 
 useLocalApp();
 
@@ -192,6 +192,7 @@ test("saving the theme and saving the guest profile preserve each other's settin
     const profileUrl = `${baseUrl}/api/me`;
     const initial = await (await page.request.get(profileUrl)).json();
     const darkTheme = page.getByRole("radio", { name: "Dark", exact: true });
+    await choicesSaveOnChange(page);
     await darkTheme.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(darkTheme).toBeChecked();
@@ -200,11 +201,13 @@ test("saving the theme and saving the guest profile preserve each other's settin
     await page.getByRole("textbox", { name: "Display name" }).fill("Deck Reader");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("status").getByText("Settings saved.")).toBeVisible();
+    await choicesSaveOnChange(page);
     await page.getByRole("radio", { name: "Fresh", exact: true }).click();
     await expect(page).toHaveURL(/#settings-defaultTab-fresh$/);
     await expect(darkTheme).toBeChecked();
 
     const lightTheme = page.getByRole("radio", { name: "Light", exact: true });
+    await choicesSaveOnChange(page);
     await lightTheme.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(lightTheme).toBeChecked();
