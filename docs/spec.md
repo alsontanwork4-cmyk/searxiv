@@ -417,10 +417,11 @@ Build the pipeline prototype before any of the app: fetch one day's listing, sel
 
 | Item | How it gets settled |
 |---|---|
-| Whether AI writes accurate decks | Prototype |
+| Whether AI writes accurate decks | Prototype. An AI review of ten decks on 8 December 2026 found no wrong numbers, 16 minor framing errors and 19 wording issues; one minor error may be serious. Two decks were publishable as written and eight after small fixes. The owner's own check is still to come |
+| Whether the number check helps the reviewer | Prototype. All 50 of its flags on the ten decks were false alarms, and it missed every framing error. It needs to read table values and spelled-out numbers before it saves review time |
 | Whether LaTeX source, arXiv's HTML version or the PDF gives usable figures | Prototype |
 | How to score papers for selection | Prototype |
-| AI cost per deck | Prototype; not yet estimated |
+| AI cost per deck | Prototype. Ten decks used about 192,000 tokens in and 11,700 out, so about 19,200 in and 1,170 out per deck. No dollar figure yet, because the prototype ran on a personal subscription with no per-token price |
 | Where the pipeline runs | Prototype, after checking what Cloudflare supports |
 | Which licences allow figure reuse | Legal view |
 | arXiv's rules on reusing metadata and abstracts in a public product | Not verified; only its rate limits were checked |

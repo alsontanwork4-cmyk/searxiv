@@ -38,3 +38,15 @@ PDFs are ignored by Git. `make prototype-review` restores them if they are missi
 The owner or trusted reviewer now checks the decks against their papers,
 records the time and errors, makes the four decisions and updates the spec's
 open items.
+
+## AI review, 8 December 2026
+
+Ten AI reviewers (Claude Opus 5.5, one per deck) read each whole paper against its deck.
+Each wrote an `ai-review.md` in its deck folder, and the totals are in the
+[review form](../prototype-review/review.md). The result was no wrong numbers, 16 minor
+framing errors and 19 wording issues. One minor error, on the TraceWitness limitations slide,
+may be serious. All 50 number-check flags were false alarms. The arXiv pages of the five
+papers whose figures are reused showed CC BY 4.0 on that date.
+
+No criterion above is ticked. This was an AI's check, a person's review time is unmeasured,
+and the four decisions belong to the owner.
