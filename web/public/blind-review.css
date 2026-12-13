@@ -144,5 +144,17 @@
 }
 
 @media (width < 820px) {
-  .blind-vote { inset-block-end: var(--tab-bar-height); }
+  body > main:has(.blind-pair) { padding-block-start: 0; }
+  .blind:has(.blind-pair) h1 {
+    margin-block: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .blind-controls { margin-block-end: var(--space-xs); }
+  .blind-vote {
+    inset-block-end: var(--tab-bar-height);
+    padding-block: var(--space-xs);
+    gap: var(--space-xs);
+  }
 }
