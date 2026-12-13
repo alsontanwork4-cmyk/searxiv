@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { html } from "hono/html";
 import { renderBoardTile } from "./board-tile.js";
+import { blindReview, blindVote } from "./blind-review.js";
 import { commentModerationRoutes } from "./comment-moderation.js";
 import { carouselAssets, renderDeck } from "./deck.js";
 import { fullSlide } from "./cover.js";
@@ -220,6 +221,8 @@ reviewRoutes.use("/api/review/*", requireReviewer);
 reviewRoutes.use("/review/comments/:id/*", requireReviewOrigin);
 reviewRoutes.use("/api/review/comments/:id/*", requireReviewOrigin);
 reviewRoutes.route("/", commentModerationRoutes);
+reviewRoutes.get("/review/blind", blindReview);
+reviewRoutes.post("/review/blind", requireReviewOrigin, blindVote);
 reviewRoutes.get("/review/selection", reviewSelection);
 reviewRoutes.get("/review/next", async (c) => c.redirect(await nextReviewPath(c.env.DB), 303));
 reviewRoutes.get("/api/review/decks", async (c) => {
@@ -325,6 +328,7 @@ reviewRoutes.get("/review", async (c) => {
       </header>
       <nav class="review-queue-nav" aria-label="Review views">
         <a href="/review" aria-current="page">Waiting ${decks.length}</a>
+        <a href="/review/blind">Blind test</a>
         <a href="/review/decks">Browse reviewed decks</a>
         <a href="/review/comments">Reported comments</a>
         <a href="/review/selection">Paper selection</a>
