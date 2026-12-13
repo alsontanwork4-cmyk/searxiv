@@ -87,9 +87,14 @@
   color: var(--ground);
 }
 
-.blind-vote [value="tie"] {
+.blind-vote [value="tie" i] {
   background: var(--ground);
   color: var(--ink);
+}
+
+.blind-vote [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 @media (width < 960px) {

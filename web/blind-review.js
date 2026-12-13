@@ -10,8 +10,24 @@ import { page } from "./reader-shell.js";
 const path = "/review/blind";
 
 /** @param {string} title */
-function paperName(title) {
+export function paperName(title) {
   return title.split(": ", 1)[0] || title;
+}
+
+/** @param {string} paper @param {string[]} versions @param {string[]} labels */
+export function deckPair(paper, versions, labels) {
+  return html`
+    <div class="blind-switch" role="group" aria-label="View a deck">
+      <label><input type="radio" name="side" value="A" checked>${labels[0]}</label>
+      <label><input type="radio" name="side" value="B">${labels[1]}</label>
+    </div>
+    <div class="blind-pair">
+      ${versions.map((version, i) => renderDeck(
+        { arxivId: paper, title: labels[i], likeCount: 0 }, JSON.parse(version),
+        { preview: true, previewFooter: ({ navigation, counter }) => html`
+          <div class="blind-controls"><strong>${labels[i]}</strong>${counter}${navigation}</div>` }
+      ))}
+    </div>`;
 }
 
 /** @param {import("hono").Context<ReviewEnv>} c */
@@ -104,18 +120,8 @@ export const blindReview = async c => {
   return page(c, "Blind test", html`
     <section class="private-screen blind">${header}
       <h1 title="${current.title}">${paperName(current.title)}</h1>
-      <div class="blind-switch" role="group" aria-label="View a deck">
-        <label><input type="radio" name="side" value="A" checked>Deck A</label>
-        <label><input type="radio" name="side" value="B">Deck B</label>
-      </div>
-      <div class="blind-pair">
-        ${["A", "B"].map(side => renderDeck(
-          { arxivId: current.paper, title: `Deck ${side}`, likeCount: 0 },
-          JSON.parse(side === current.earlier ? data.earlier : data.published),
-          { preview: true, previewFooter: ({ navigation, counter }) => html`
-            <div class="blind-controls"><strong>Deck ${side}</strong>${counter}${navigation}</div>` }
-        ))}
-      </div>
+      ${deckPair(current.paper, current.earlier === "A"
+        ? [data.earlier, data.published] : [data.published, data.earlier], ["Deck A", "Deck B"])}
       <form class="blind-vote" method="post" action="${path}">
         <input type="hidden" name="token" value="${current.token}">
         <strong>Which deck explains the paper better?</strong>

@@ -11,6 +11,7 @@ import { markFlagsReviewed, readDeckFlags, renderReviewFlags } from "./flags.js"
 import { privateNavigation, privateScreenAssets } from "./private-screens.js";
 import { sheetIcon } from "./reader-sheets.js";
 import { page } from "./reader-shell.js";
+import { redesignReview, redesignVote } from "./redesign-review.js";
 import { decideDeck, decisionForms, deckDecisions, deckStatus, recordDeckAction, renderReviewHistory } from "./review-actions.js";
 import { editSlide, slideEditor } from "./review-editor.js";
 import { reviewEvidence } from "./review-evidence.js";
@@ -223,6 +224,8 @@ reviewRoutes.use("/api/review/comments/:id/*", requireReviewOrigin);
 reviewRoutes.route("/", commentModerationRoutes);
 reviewRoutes.get("/review/blind", blindReview);
 reviewRoutes.post("/review/blind", requireReviewOrigin, blindVote);
+reviewRoutes.get("/review/redesigns", redesignReview);
+reviewRoutes.post("/review/redesigns", requireReviewOrigin, redesignVote);
 reviewRoutes.get("/review/selection", reviewSelection);
 reviewRoutes.get("/review/next", async (c) => c.redirect(await nextReviewPath(c.env.DB), 303));
 reviewRoutes.get("/api/review/decks", async (c) => {
@@ -329,6 +332,7 @@ reviewRoutes.get("/review", async (c) => {
       <nav class="review-queue-nav" aria-label="Review views">
         <a href="/review" aria-current="page">Waiting ${decks.length}</a>
         <a href="/review/blind">Blind test</a>
+        <a href="/review/redesigns">Redesigns</a>
         <a href="/review/decks">Browse reviewed decks</a>
         <a href="/review/comments">Reported comments</a>
         <a href="/review/selection">Paper selection</a>

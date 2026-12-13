@@ -17,6 +17,10 @@ test("private blind votes survive reload, can be undone and only reveal versions
         INSERT INTO deck_attempts (request_id, content, evidence, cost_usd_micros, charge_id, submitted_at)
         SELECT last_insert_rowid(), json_set(content, '$.slides[0].originalTitle', 'Alternate title'),
                '[]', 0, charge_id, submitted_at FROM decks;
+        INSERT INTO pipeline_charges (id, arxiv_id, paper_version, cost_usd_micros, model, effort)
+        SELECT 'new', arxiv_id, paper_version, 0, 'gpt-6.3-astra', 'medium' FROM decks;
+        INSERT INTO deck_redesigns (charge_id, original_id, content, evidence)
+        SELECT 'new', charge_id, json_set(content, '$.slides[0].originalTitle', 'Private redesign'), '[]' FROM decks;
       `]);
   });
   t.after(() => app.close());
@@ -55,6 +59,21 @@ test("private blind votes survive reload, can be undone and only reveal versions
     await page.getByText("Reveal my results").click();
     await expect(page.getByRole("cell").last()).toHaveText("A");
     await expect(page.getByRole("cell").first()).toHaveText(order[0].includes("Alternate title") ? "Earlier" : "Published");
-    assert.equal((await fetch(origin + "/p/2612.00001")).status, 200);
+    const preview = origin + "/review/redesigns";
+    assert.equal((await fetch(preview)).status, 404);
+    await page.goto(preview);
+    await expect(decks.first()).toContainText("Private redesign");
+    await page.locator(".blind-switch label").last().click();
+    await expect(decks.last()).toBeVisible();
+    await page.getByRole("button", { name: "Redesign", exact: true }).click();
+    await expect(page.getByRole("cell")).toHaveText("Redesign");
+    await page.getByRole("rowheader").getByRole("link").click();
+    await page.getByRole("button", { name: "Published", exact: true }).click();
+    await expect(page.getByRole("cell")).toHaveText("Published");
+    await page.goto(url + "?results=1");
+    await expect(page.getByRole("cell").last()).toHaveText("A");
+    const live = await fetch(origin + "/p/2612.00001");
+    assert.equal(live.status, 200);
+    assert.doesNotMatch(await live.text(), /Private redesign/);
   });
 });
