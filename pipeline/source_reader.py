@@ -85,6 +85,17 @@ def parse_id(arxiv_id: str) -> re.Match[str]:
     return requested
 
 
+def extract_pdf_text(pdf: bytes) -> str:
+    try:
+        reader = PdfReader(BytesIO(pdf))
+        text = "\n\n".join(page.extract_text() for page in reader.pages)
+    except PdfReadError:
+        raise ValueError("Could not read the arXiv PDF.") from None
+    if not text.strip():
+        raise ValueError("The arXiv PDF has no extractable text.")
+    return text
+
+
 def read_paper(
     client: ArxivClient, arxiv_id: str, *, pdf_path: Path | None = None
 ) -> Paper:
@@ -123,13 +134,7 @@ def read_paper(
         raise ValueError("arXiv returned incomplete paper metadata.")
 
     pdf = client.get(f"https://arxiv.org/pdf/{returned[0]}")
-    try:
-        reader = PdfReader(BytesIO(pdf))
-        text = "\n\n".join(page.extract_text() for page in reader.pages)
-    except PdfReadError:
-        raise ValueError("Could not read the arXiv PDF.") from None
-    if not text.strip():
-        raise ValueError("The arXiv PDF has no extractable text.")
+    text = extract_pdf_text(pdf)
     if pdf_path is not None:
         pdf_path.write_bytes(pdf)
 
