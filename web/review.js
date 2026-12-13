@@ -71,7 +71,7 @@ export function returnPublishedDeckToReview(db, arxivId, paperVersion, threshold
 }
 
 /** @param {ReviewEnv["Bindings"]["DB"]} db */
-async function readQueue(db) {
+async function readQueue(db, limit = -1) {
   /** @typedef {QueueEntry & { authors: string, primaryTopic: string | null, boardNumber: number | null,
    * slides: number, cost: number | null, checked: number, missing: number }} QueueRow */
   const { results } = await db.prepare(`
@@ -94,7 +94,8 @@ async function readQueue(db) {
        OR (deck.returned_to_review_at IS NOT NULL
            AND (deck.arxiv_id, deck.paper_version) IN (SELECT arxiv_id, paper_version FROM published_decks))
     ORDER BY COALESCE(deck.returned_to_review_at, deck.submitted_at), deck.rowid
-  `).all();
+    LIMIT ?
+  `).bind(limit).all();
   return /** @type {QueueRow[]} */ (results);
 }
 
@@ -413,10 +414,6 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
         </div>
         <div class="review-action-bar">
           ${decisionForms(url, detail.state, detail.isPublic, detail.regenerations)}
-          ${pending ? html`<form method="post" action="${url}/approve${attempt ? `?attempt=${attempt}` : ""}">
-            <button type="submit" class="button-primary">${sheetIcon("check")}
-              ${detail.returnedForReview ? "Keep published" : "Approve and publish"}</button>
-          </form>` : ""}
         </div>
       </header>
       <div class="review-columns">
@@ -460,6 +457,11 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
         </section>
       </div>
       ${renderReviewHistory(detail.history)}
+      ${pending ? html`<form class="review-approval" method="post" action="${url}/approve${attempt ? `?attempt=${attempt}` : ""}">
+        <span>${paper.title}</span>
+        <button type="submit" class="button-primary">${sheetIcon("check")}
+          ${detail.returnedForReview ? "Keep published" : "Approve and publish"}</button>
+      </form>` : ""}
     </article>
   `, { head: html`${carouselAssets}${reviewAssets}<script type="module" src="/review-preview.js"></script>`,
     privateNavigation: reviewNavigation });
@@ -469,5 +471,6 @@ reviewRoutes.post(`/review${detailRoute}/approve`, requireReviewOrigin, async (c
   const { arxivId, paperVersion } = c.req.param();
   const approval = await approveDeck(c.env.DB, arxivId, paperVersion, c.get("guest").id, c.req.query("attempt"));
   if (!approval) return c.text("Reopen the current deck before approving.", 409);
-  return c.redirect(`/review/${encodeURIComponent(arxivId)}/${encodeURIComponent(paperVersion)}`, 303);
+  const [next] = await readQueue(c.env.DB, 1);
+  return c.redirect(next ? reviewPath(next) : "/review", 303);
 });

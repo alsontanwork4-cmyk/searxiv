@@ -184,7 +184,7 @@ test("each day's scores and decisions are private to owners and verified reviewe
   }, { viewport: { width: 390, height: 844 }, colorScheme: "dark" });
 });
 
-test("the review queue shows only decks awaiting approval, oldest submission first", async () => {
+test("approval opens the next waiting deck in queue order and finishes on the empty queue", async () => {
   await submitDeck("2612.05802", "First deck submitted");
   await submitDeck("2612.05801", "Second deck submitted");
   const cookie = await signIn({ sub: "queue-reviewer", email: reviewerEmail, email_verified: true });
@@ -203,7 +203,22 @@ test("the review queue shows only decks awaiting approval, oldest submission fir
     await expect(entries.first()).toHaveAccessibleName("First deck submitted");
     await expect(entries.last()).toHaveAccessibleName("Second deck submitted");
     await expect(entries.first()).toHaveAttribute("href", "/review/2612.05802/2");
-  });
+    await page.getByRole("link", { name: "Review the next deck" }).click();
+    const approve = page.getByRole("button", { name: "Approve and publish" });
+    await expect(approve).toBeInViewport({ ratio: 1 });
+    await page.getByRole("link", { name: "Slide 3", exact: true }).click();
+    await page.locator("#review-source").scrollIntoViewIfNeeded();
+    await expect(approve).toBeInViewport({ ratio: 1 });
+    await approve.click();
+    await expect(page).toHaveURL(`${app.origin}/review/2612.05801/2`);
+    await expect(page.getByRole("heading", { level: 1, name: "Second deck submitted" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Slide 1", exact: true })).toHaveAttribute("aria-current", "step");
+    assert.equal((await request("/p/2612.05801")).status, 404);
+    await approve.click();
+    await expect(page).toHaveURL(`${app.origin}/review`);
+    await expect(page.getByText("No decks awaiting approval.")).toBeVisible();
+    await expect(approve).toHaveCount(0);
+  }, { viewport: { width: 390, height: 844 } });
 });
 
 test("the deck preview sits beside its paper and puts suspicious numbers before supported passages", async () => {
@@ -296,8 +311,8 @@ test("only an explicit reviewer approval publishes the deck and records who appr
     await useSession(page, reviewer);
     await page.goto(`${app.origin}${detailPath}`);
     await page.getByRole("button", { name: "Approve and publish" }).click();
-    await expect(page.getByRole("status").getByText("Deck published.")).toBeVisible();
-    await page.getByRole("link", { name: "Back to the review queue" }).click();
+    await expect(page).not.toHaveURL(`${app.origin}${detailPath}`);
+    await page.goto(`${app.origin}/review`);
     await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
     await expect(page.getByRole("link", { name: title })).toHaveCount(0);
     await page.goto(`${app.origin}/?sort=newest`);

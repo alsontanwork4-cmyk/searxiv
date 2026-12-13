@@ -219,7 +219,8 @@ test("regeneration replaces only the requested draft and preserves reviewer-only
     await expect(page.getByText("Updated evidence.")).toBeVisible();
     await page.getByRole("link", { name: "Back to current deck" }).click();
     await page.getByRole("button", { name: "Approve and publish" }).click();
-    await expect(page.getByRole("status").getByText("Deck published.")).toBeVisible();
+    await expect(page).not.toHaveURL(`${app.origin}/review/${arxivId}/1`);
+    assert.equal((await (await request(api, reviewer)).json()).state, "published");
   });
 });
 

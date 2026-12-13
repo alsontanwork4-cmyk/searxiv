@@ -156,13 +156,41 @@
   min-inline-size: min(100%, var(--private-column-min));
 }
 
-.review-action-bar .button-primary {
-  display: inline-flex;
+:root:has(.review-approval) {
+  --review-bottom: var(--tab-bar-height);
+  scroll-padding-block-end: calc(var(--review-bottom) + var(--touch) + 3 * var(--space-sm));
+}
+
+.review-approval {
+  position: sticky;
+  inset-block-end: var(--review-bottom);
+  z-index: 1;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-inline: calc(-1 * var(--space-xs));
+  padding: var(--space-sm) var(--space-xs);
+  border-block-start: var(--hairline);
+  background: var(--ground);
+}
+
+.review-approval span {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-approval button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
   gap: var(--space-sm);
 }
 
-.review-action-bar svg {
+.review-approval svg {
   inline-size: var(--space-lg);
   block-size: var(--space-lg);
 }
@@ -350,6 +378,19 @@
 }
 
 @media (min-width: 820px) {
+  :root:has(.review-approval) {
+    --review-bottom: 0px;
+  }
+
+  .review-approval span {
+    display: block;
+  }
+
+  .review-approval button {
+    inline-size: auto;
+    flex: none;
+  }
+
   body > main:has(> .review-detail) {
     inline-size: 100%;
     padding: var(--space-lg) var(--space-32) var(--space-28);
