@@ -63,6 +63,7 @@ class AISettings:
     base_url: str
     api_key: str
     model: str
+    reasoning_effort: str | None = None
 
     @classmethod
     def from_environment(cls) -> "AISettings":
@@ -71,7 +72,7 @@ class AISettings:
         missing = [name for name, value in zip(names, values, strict=True) if not value]
         if missing:
             raise ValueError("Set " + ", ".join(missing) + " to write a deck.")
-        return cls(*values)
+        return cls(*values, reasoning_effort=os.getenv("AI_REASONING_EFFORT") or None)
 
 
 @dataclass(frozen=True)
@@ -217,6 +218,11 @@ def write_deck(
                 headers={"Authorization": f"Bearer {settings.api_key}"},
                 json={
                     "model": settings.model,
+                    **(
+                        {"reasoning_effort": settings.reasoning_effort}
+                        if settings.reasoning_effort
+                        else {}
+                    ),
                     "messages": [
                         {"role": "system", "content": instructions},
                         {

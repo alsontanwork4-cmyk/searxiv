@@ -7,10 +7,11 @@ import { accountControl } from "./google-sign-in.js";
 import { displayNameMaxLength, parseGuestUpdate, sortOptions, tabOptions, updateGuest } from "./identity.js";
 import { topicChoices } from "./reactions.js";
 import { page } from "./reader-shell.js";
+import { isReviewer } from "./review.js";
 import { sheetIcon } from "./reader-sheets.js";
 import { readerTheme, saveTheme, themeOptions } from "./theme.js";
 
-/** @typedef {import("./identity.js").GuestEnv} GuestEnv */
+/** @typedef {import("./review.js").ReviewEnv} GuestEnv */
 
 /** @type {Hono<GuestEnv>} */
 export const settingsRoutes = new Hono();
@@ -114,6 +115,8 @@ async function settingsPage(c, feedback, status = 200) {
         <h2 id="account-title">Account</h2>
         ${guest.account ? "" : html`<p>Sign in to save papers and download slides. Your likes, comments and history on this device move to your account.</p>`}
         ${accountControl(c)}
+        ${guest.account && await isReviewer(c.env, guest.id)
+          ? html`<p><a href="/review">Open review queue</a></p>` : ""}
       </section>
       <section class="settings-section" aria-labelledby="name-title">
         <h2 id="name-title">Your name</h2>

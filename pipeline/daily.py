@@ -101,7 +101,8 @@ def run(
     submitted = 0
     settings = None
     price = None
-    reserve = limit = 0
+    reserve = limit = None
+    billing = os.getenv("AI_BILLING") or "metered"
     step = "loading the selection"
     message = ""
     try:
@@ -127,16 +128,19 @@ def run(
                 ):
                     continue
                 step = "checking the model price, context window and daily budget"
-                if settings is None or price is None:
+                if settings is None:
                     settings = AISettings.from_environment()
-                    price = model_price(prices_path, settings.model)
-                    if not price or max(price) == 0:
-                        raise ValueError("A priced model is required.")
-                    # A USD rate per million tokens equals the microdollar rate per token.
-                    reserve = _micros(
-                        max(price) * _positive_setting("AI_CONTEXT_TOKENS")
-                    )
-                    limit = _positive_setting("DAILY_LIMIT_USD_MICROS")
+                    if billing == "metered":
+                        price = model_price(prices_path, settings.model)
+                        if not price or max(price) == 0:
+                            raise ValueError("A priced model is required.")
+                        # USD per million tokens equals microdollars per token.
+                        reserve = _micros(
+                            max(price) * _positive_setting("AI_CONTEXT_TOKENS")
+                        )
+                        limit = _positive_setting("DAILY_LIMIT_USD_MICROS")
+                    elif billing != "subscription":
+                        raise ValueError("Unknown billing mode.")
                 step = "reading the source paper"
                 paper = read_paper(arxiv, pick.source)
                 licence = pick.licence
@@ -151,6 +155,9 @@ def run(
                         "arxivId": paper.arxiv_id,
                         "paperVersion": paper.version,
                         "requestId": pick.request_id,
+                        "billing": billing,
+                        "model": settings.model,
+                        "effort": settings.reasoning_effort,
                         "reserveUsdMicros": reserve,
                         "dailyLimitUsdMicros": limit,
                     },
@@ -171,14 +178,22 @@ def run(
                     )
                 except DeckWritingError as error:
                     result = error
-                if result.input_tokens is None or result.output_tokens is None:
-                    raise ValueError("Unknown usage. Keep the reservation.")
-                cost = _micros(
-                    result.input_tokens * price[0] + result.output_tokens * price[1]
-                )
+                cost = 0
+                if price is not None:
+                    if result.input_tokens is None or result.output_tokens is None:
+                        raise ValueError("Unknown usage. Keep the reservation.")
+                    cost = _micros(
+                        result.input_tokens * price[0] + result.output_tokens * price[1]
+                    )
                 step = "recording the AI cost"
                 client.request(
-                    "charges/settle", {"chargeId": charge, "costUsdMicros": cost}
+                    "charges/settle",
+                    {
+                        "chargeId": charge,
+                        "costUsdMicros": cost,
+                        "inputTokens": result.input_tokens,
+                        "outputTokens": result.output_tokens,
+                    },
                 )
                 if isinstance(result, DeckWritingError):
                     step = "validating the generated deck"
@@ -204,7 +219,7 @@ def run(
                     },
                 )
                 submitted += 1
-                if cost > reserve:
+                if reserve is not None and cost > reserve:
                     outcome = "stopped"
                     message = "Reported usage exceeded the configured context budget."
                     break

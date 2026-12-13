@@ -143,6 +143,15 @@ ingest.post("/decks", async (c) => {
 
 const runOutcomes = new Set(["succeeded", "failed", "stopped"]);
 
+ingest.get("/runs/today", async (c) => {
+  const success = await c.env.DB.prepare(`
+    SELECT 1 FROM pipeline_runs
+    WHERE run_id GLOB 'weekday:' || date('now') || ':*' AND outcome = 'succeeded'
+  `).first();
+  c.header("Cache-Control", "no-store");
+  return c.json({ succeeded: !!success });
+});
+
 ingest.post("/runs", async (c) => {
   const report = await c.req.json().catch(() => null);
   if (!isObject(report)) return c.json({ error: "Expected a JSON run report object." }, 400);

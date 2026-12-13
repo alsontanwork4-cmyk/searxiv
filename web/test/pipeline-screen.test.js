@@ -35,6 +35,10 @@ test("only the owner sees costs, failed runs and weekdays without a successful r
   await submit("decks", { deck, chargeId, evidence: [], costUsdMicros: 83_001 });
   await submit("decks", { deck: { ...deck, arxivId: "2612.01002" }, evidence: [], costUsdMicros: 83_001 });
   await submit("charges", { ...request, arxivId: "2612.01003" });
+  const subscription = await submit("charges", {
+    arxivId: "2612.01004", paperVersion: 1, billing: "subscription", model: "gpt-6.3-astra", effort: "medium",
+  });
+  await submit("charges/settle", { chargeId: subscription.chargeId, costUsdMicros: 0, inputTokens: 500, outputTokens: 125 });
   const locked = await fetch(url);
   assert.equal(locked.status, 401);
   assert.doesNotMatch(await locked.text(), /Failed to read|2612.01001/);
@@ -53,6 +57,10 @@ test("only the owner sees costs, failed runs and weekdays without a successful r
     await expect(runs.getByText("No successful run").first()).toBeVisible();
     const costs = page.getByRole("table", { name: "Deck costs" });
     await expect(costs.getByRole("cell", { name: "$0.083001" })).toHaveCount(2);
+    const unmetered = costs.getByRole("row", { name: /2612.01004v1/ });
+    await expect(unmetered).toContainText("Subscription");
+    await expect(unmetered).toContainText("gpt-6.3-astra · medium");
+    await expect(unmetered).toContainText("625 tokens");
     await expect(costs.getByRole("row", { name: /2612.01003v2/ })).toContainText("Reserved");
     await expect(page.getByRole("progressbar", { name: "Daily spending limit" })).toHaveAttribute("value", "366002");
     await expect(page.getByText(/Monthly total/)).toContainText("$0.366002");

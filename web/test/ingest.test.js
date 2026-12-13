@@ -69,6 +69,18 @@ function postToIngest(path, body) {
   });
 }
 
+test("the weekday check requires an authenticated, successful report for today", async () => {
+  const url = `${baseUrl}/api/ingest/runs/today`;
+  assert.equal((await fetch(url)).status, 401);
+  const check = async () => (await fetch(url, { headers: { Authorization: `Bearer ${pipelineToken}` } })).json();
+  const runId = `weekday:${new Date().toISOString().slice(0, 10)}:test`;
+  await postToIngest("runs", { runId: "weekday:2000-01-01:test", outcome: "succeeded" });
+  await postToIngest("runs", { runId, outcome: "failed" });
+  assert.deepEqual(await check(), { succeeded: false });
+  await postToIngest("runs", { runId, outcome: "succeeded" });
+  assert.deepEqual(await check(), { succeeded: true });
+});
+
 test("ingest queues a valid deck with its evidence and cost", async () => {
   const deck = { ...sampleDeck, arxivId: "2612.01001" };
   const evidence = [{

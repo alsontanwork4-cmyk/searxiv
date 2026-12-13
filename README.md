@@ -72,37 +72,43 @@ Set the `REVIEWER_EMAIL_ALLOWLIST` Worker secret to the Google-verified email ad
 ./node_modules/.bin/wrangler secret put REVIEWER_EMAIL_ALLOWLIST --config web/wrangler.jsonc
 ```
 
-Sign in from Settings, then open `/review`. Accounts that signed in before the app requested verified email need to sign out and sign in again. Open a deck to check it against the abstract and number evidence. **Approve and publish** publishes that version and records the reviewer's account ID and the time in the private audit record.
+Sign in from Settings, then select **Open review queue** or open `/review`. Accounts that signed in before the app requested verified email need to sign out and sign in again. Open a deck to check it against the abstract and number evidence. **Approve and publish** publishes that version and records the reviewer's account ID and the time in the private audit record.
 
 Three distinct readers flagging slides in the same deck version send it back to the queue. It stays public while it awaits review. Set the optional `FLAG_REVIEW_THRESHOLD` Worker variable to a positive integer to change that count. In local development, set it in `web/.dev.vars`.
 
 ## Weekday paper review
 
-The [GitHub Actions workflow](.github/workflows/weekday.yml) is disabled by default. It targets 05:23 UTC Monday through Friday, uses the UTC listing date and serializes runs. All generated decks go to the private review queue. The job stores original labelled PNG cover diagrams in R2 and records the listing licence. For classics, a licence is recorded only when OAI metadata matches the requested version. It does not copy paper figures. See the [prototype review](docs/prototype-review.md) for accuracy concerns and open decisions.
+On Ubuntu, the systemd user timer `searxiv.timer` starts `searxiv.service` at 13:23 Asia/Kuala_Lumpur on weekdays (05:23 UTC). The job runs `.venv/bin/python -m pipeline.daily` in `~/.local/share/searxiv/app` with a private `.env`. The separate `searxiv-proxy.service` listens on loopback. Check the next run with `systemctl --user list-timers searxiv.timer` and its result with `journalctl --user -u searxiv.service`. User lingering keeps both available across logouts. The server runs an installed copy. Update the Python files, contract and locked dependencies there when the pipeline changes.
+
+The [GitHub Actions workflow](.github/workflows/weekday.yml) checks for a successful weekday report at 07:23 UTC. Set the repository variable `PIPELINE_MONITOR_ENABLED=true` for this check and keep `PIPELINE_ENABLED=false` while Ubuntu runs generation. A missing report, failed job or unreachable Worker fails the check. GitHub needs only the `pipeline` environment's `SEARXIV_URL` and `PIPELINE_INGEST_TOKEN` to monitor the run.
+
+The pipeline uses the UTC listing date. All generated decks go to the private review queue. The job stores original labelled PNG cover diagrams in R2 and records the listing licence. For classics, a licence is recorded only when OAI metadata matches the requested version. It does not copy paper figures. See the [prototype review](docs/prototype-review.md) for accuracy concerns and open decisions.
 
 - Open `/owner/selection` to set the next weekday's number of new papers from 0 to 100. The default is 10. Zero still allows pending revisions. Owners and allow-listed reviewers can inspect daily scores and reasons at `/owner/selection` and `/review/selection` respectively.
 - Open `/owner/pipeline` for daily and monthly costs, outstanding reservations, failures and missed weekdays. Costs use the UTC date of the AI request. Replaying yesterday's listing spends today's budget.
 - A reviewer can send a paper back twice. The job includes their note in the writing request. The previous draft and evidence remain accessible in review history. After two failed paid attempts for the same request, the next run returns the previous draft for manual review.
 
-### Configuration
+### Optional GitHub-hosted generation
 
-Deploy the Worker with its migrations before enabling the job. Create a GitHub environment named `pipeline` restricted to the main branch. Set its secrets `PIPELINE_INGEST_TOKEN` (matching the Worker) and `AI_API_KEY` (a remote model with a provider spending limit). Set these environment variables in GitHub.
+Disable the Ubuntu timer before switching hosts. Deploy the Worker with its migrations before enabling the job. Create a GitHub environment named `pipeline` restricted to the main branch. Set its secrets `PIPELINE_INGEST_TOKEN` (matching the Worker) and `AI_API_KEY` (a remote model with a provider spending limit). Set these environment variables in GitHub.
 
 | Variable | Value |
 | --- | --- |
 | `SEARXIV_URL` | HTTPS origin of the deployed Worker |
 | `AI_BASE_URL`, `AI_MODEL` | HTTPS chat completions base URL including API prefix, and model ID |
+| `AI_REASONING_EFFORT` | Optional reasoning level, e.g. `medium` |
+| `AI_BILLING` | Defaults to `metered`. Use `subscription` for a CLI proxy with no per-token charge or daily dollar cap. The next three variables apply to metered requests only. |
 | `MODEL_PRICES_TOML` | Price table text in the format of [model_prices.toml](pipeline/model_prices.toml), with rates for this exact model |
 | `AI_CONTEXT_TOKENS` | Provider's maximum combined billable input and output tokens per request |
 | `DAILY_LIMIT_USD_MICROS` | Daily budget as a positive integer in millionths of a US dollar |
 
-Before an AI call, the Worker reserves the full context window at the higher token rate. It replaces the reservation with the estimated cost once usage is known, including invalid AI responses. Missing usage leaves the reservation in place. Incorrect rates or context limits can understate real charges. Keep the provider limit in place. If the next reservation cannot fit, the job stops and leaves completed drafts in review.
+For metered calls, the Worker reserves the full context window at the higher token rate. It replaces the reservation with the estimated cost once usage is known, including invalid AI responses. Missing usage leaves the reservation in place. Incorrect rates or context limits can understate real charges. Keep the provider limit in place. If the next reservation cannot fit, the job stops and leaves completed drafts in review.
 
-Watch the repository and enable [GitHub Actions failure notifications](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications) on the receiving account. Failed and stopped jobs exit nonzero. Once ready to spend, set the **repository variable** `PIPELINE_ENABLED` to `true`. Manual runs default to a recorded replay using an isolated Worker without any production credentials. Clear the replay checkbox on main to retry a recent live listing date. Existing paper versions skip generation.
+Watch the repository and enable [GitHub Actions failure notifications](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications) on the receiving account. Failed and stopped jobs exit nonzero. To run generation on GitHub at 05:23 UTC on weekdays, set the **repository variable** `PIPELINE_ENABLED` to `true`. Manual runs default to a recorded replay using an isolated Worker without any production credentials. Clear the replay checkbox on main to retry a recent live listing date. Existing paper versions skip generation.
 
 ### Local runs
 
-Use a local Worker, a matching ingest token and the settings in `.env.example`. Put the price table in a separate file. Both commands below use the configured AI provider and share the daily spending limit. Classics skip any existing paper regardless of version.
+The CLI uses `SEARXIV_URL` to choose where drafts go. Use a local Worker and matching test token for development. Keep a loopback CLI proxy on its host. GitHub-hosted runners cannot access that address. For a subscription proxy, configure `AI_BILLING=subscription`, `AI_MODEL=gpt-6.3-astra` and `AI_REASONING_EFFORT=medium` in the ignored `.env`, and omit `--prices`. Token counts remain visible in the owner dashboard. For metered calls, put the price table in a separate file. Both metered commands below use the configured AI provider and share the daily spending limit. Classics skip any existing paper regardless of version.
 
 ```sh
 uv run --locked --no-sync python -m pipeline.daily --prices /path/to/prices.toml

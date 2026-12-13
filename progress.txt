@@ -1754,3 +1754,15 @@ when it is available through the Worker assets binding.
 - See docs/prototype-review.md and docs/reuse-review.md. The scheduled
   writer creates original PNG cover diagrams and keeps drafts private.
   Reuse of paper artwork has not been approved.
+
+## 2, 9, 42 and 44, subscription and Ubuntu schedule on 13 December 2026
+
+- The Ubuntu timer runs on weekdays at 13:23 Malaysia time. The proxy
+  accepts authenticated loopback calls. GPT-6.3 Astra answered at medium
+  effort. The server matched Friday's 260 listing IDs to live metadata.
+- Ten new drafts from the saved 4 December papers entered private review.
+  Their original covers and papers returned 404 to an anonymous reader.
+  Token counts are recorded with no daily dollar limit for subscriptions.
+- GitHub generation stays off. The scheduled status check at 15:23
+  Malaysia time fails without a successful weekday report. Verify the
+  first scheduled run and personal notification delivery separately.

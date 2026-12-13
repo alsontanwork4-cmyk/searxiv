@@ -10,7 +10,7 @@
 
 - [ ] Ten decks are checked against their papers and every error found is recorded
 - [ ] The time taken per deck is recorded
-- [ ] The AI cost per deck is recorded
+- [x] Subscription usage is recorded per deck in tokens
 - [x] Decision: whether reviewing ten decks every weekday is realistic, and the daily number if not
 - [ ] Decision: which source figures come from
 - [x] Decision: where the pipeline runs
@@ -52,4 +52,4 @@ These checks were performed by AI. Human review time is unmeasured.
 
 ## Release update, 13 December 2026
 
-The owner chose GitHub Actions and ten picks per weekday. The [review summary](../../../docs/prototype-review.md) records both AI passes. Human review time, priced model cost and final scoring and source choices remain open.
+The owner chose ten picks per weekday on Ubuntu. The [private review queue](https://searxiv.searxiv.workers.dev/review) contains a new GPT-6.3 Astra batch from the same papers. The [review summary](../../../docs/prototype-review.md) records both AI passes. Token counts are recorded under the subscription. Human review time and final scoring and source choices remain open.

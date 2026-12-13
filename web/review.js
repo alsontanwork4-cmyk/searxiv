@@ -72,7 +72,7 @@ export function returnPublishedDeckToReview(db, arxivId, paperVersion, threshold
 /** @param {ReviewEnv["Bindings"]["DB"]} db */
 async function readQueue(db) {
   /** @typedef {QueueEntry & { authors: string, primaryTopic: string | null, boardNumber: number | null,
-   * slides: number, cost: number, checked: number, missing: number }} QueueRow */
+   * slides: number, cost: number | null, checked: number, missing: number }} QueueRow */
   const { results } = await db.prepare(`
     SELECT deck.arxiv_id AS arxivId, deck.paper_version AS paperVersion,
            json_extract(deck.content, '$.slides[0].originalTitle') AS title,
@@ -81,11 +81,13 @@ async function readQueue(db) {
            json_array_length(deck.evidence) AS checked,
            (SELECT count(*) FROM json_each(deck.evidence) AS evidence
             WHERE json_extract(evidence.value, '$.status') = 'suspicious') AS missing,
-           deck.cost_usd_micros AS cost, metadata.primary_topic AS primaryTopic, board.board_number AS boardNumber,
+           CASE WHEN deck.charge_id IS NOT NULL AND charge.daily_limit_usd_micros IS NULL
+             THEN NULL ELSE deck.cost_usd_micros END AS cost, metadata.primary_topic AS primaryTopic, board.board_number AS boardNumber,
            strftime('%Y-%m-%dT%H:%M:%SZ', deck.submitted_at) AS submittedAt,
            strftime('%Y-%m-%dT%H:%M:%SZ', deck.returned_to_review_at) AS returnedAt
     FROM decks AS deck
     LEFT JOIN paper_metadata AS metadata ON (metadata.arxiv_id, metadata.paper_version) = (deck.arxiv_id, deck.paper_version)
+    LEFT JOIN pipeline_charges AS charge ON charge.id = deck.charge_id
     LEFT JOIN session_boards AS board ON board.arxiv_id = deck.arxiv_id
     WHERE deck.state = 'in_review'
        OR (deck.returned_to_review_at IS NOT NULL
@@ -336,7 +338,7 @@ reviewRoutes.get("/review", async (c) => {
                 ${deck.checked === 1 ? "1 number found" : `All ${deck.checked} numbers found`}</span>`
               : "No number evidence"}</td>
             <td class="private-number">${deck.slides}</td>
-            <td class="private-number">${costFormat.format(deck.cost / 1_000_000)}</td>
+            <td class="private-number">${deck.cost === null ? "Subscription" : costFormat.format(deck.cost / 1_000_000)}</td>
             <td><a class="private-button review-row-action" href="${reviewPath(deck)}" aria-describedby="queue-paper-${index}">Review</a></td>
           </tr>`)}</tbody>
         </table>

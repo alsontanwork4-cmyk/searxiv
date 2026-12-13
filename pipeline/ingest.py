@@ -84,7 +84,7 @@ class IngestClient:
         request = Request(
             f"{self._base_url}/api/ingest/{resource}",
             data=data,
-            headers={"Content-Type": mime},
+            headers={"Content-Type": mime, "User-Agent": "searxiv-pipeline/1.0"},
         )
         request.add_unredirected_header("Authorization", f"Bearer {self._token}")
         with urlopen(request, timeout=30) as response:

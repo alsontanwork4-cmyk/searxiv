@@ -9,7 +9,7 @@ import { dailyLimit, selectionForDay, validDay } from "./selection.js";
 /** @typedef {import("./identity.js").GuestEnv & import("./owner-access.js").OwnerAccessEnv} OwnerEnv */
 /** @typedef {{day: string, cost: number, reserved: number, submitted: number}} Day */
 /** @typedef {{run_id: string, outcome: string, message: string | null, reported_at: string}} Report */
-/** @typedef {{arxiv_id: string, paper_version: number, title: string | null, cost: number, settled: number, submitted: number, cap: number | null}} Charge */
+/** @typedef {{arxiv_id: string, paper_version: number, title: string | null, cost: number, settled: number, submitted: number, cap: number | null, model: string | null, effort: string | null, tokens: number | null}} Charge */
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
 /** @param {number} micros */
@@ -20,15 +20,15 @@ function usd(micros) {
 // Include failed attempts and unsettled reservations. A deck paid for by a charge counts only once.
 const costs = `
   SELECT c.created_at, c.arxiv_id, c.paper_version, c.cost_usd_micros AS cost,
-         c.settled, c.daily_limit_usd_micros AS cap,
+         c.settled, c.daily_limit_usd_micros AS cap, c.model, c.effort, c.input_tokens + c.output_tokens AS tokens,
          (EXISTS (SELECT 1 FROM decks d WHERE d.charge_id = c.id)
           OR EXISTS (SELECT 1 FROM deck_attempts a WHERE a.charge_id = c.id)) AS submitted
   FROM pipeline_charges c
   UNION ALL
-  SELECT submitted_at, arxiv_id, paper_version, cost_usd_micros, 1, NULL, 1
+  SELECT submitted_at, arxiv_id, paper_version, cost_usd_micros, 1, NULL, NULL, NULL, NULL, 1
   FROM decks WHERE charge_id IS NULL
   UNION ALL
-  SELECT submitted_at, arxiv_id, paper_version, cost_usd_micros, 1, NULL, 1
+  SELECT submitted_at, arxiv_id, paper_version, cost_usd_micros, 1, NULL, NULL, NULL, NULL, 1
   FROM deck_attempts JOIN review_actions ON review_actions.id = deck_attempts.request_id
   WHERE charge_id IS NULL
 `;
@@ -79,6 +79,7 @@ pipelineRoutes.get("/pipeline", requireOwner, async (c) => {
   const selection = await selectionForDay(db, day);
   const picked = selection?.filter((paper) => paper.selected) ?? [];
   const cap = charges.find((row) => row.cap)?.cap;
+  const subscription = charges.some((row) => row.model && row.cap === null);
   const week = Array.from({ length: 7 }, (_, i) =>
     new Date(Date.parse(day) - i * 86_400_000).toISOString().slice(0, 10));
   const failures = reports.filter((report) => report.outcome !== "succeeded");
@@ -131,9 +132,11 @@ pipelineRoutes.get("/pipeline", requireOwner, async (c) => {
             <caption>Deck costs</caption>
             <thead><tr><th scope="col">Paper</th><th scope="col">Status</th><th scope="col" class="private-number">Cost</th></tr></thead>
             <tbody>${charges.map((row) => html`
-              <tr><th scope="row">${row.title}<small>${row.arxiv_id}v${row.paper_version}</small></th>
+              <tr><th scope="row">${row.title}<small>${row.arxiv_id}v${row.paper_version}</small>
+                ${row.model ? html`<small>${[row.model, row.effort].filter(Boolean).join(" · ")}</small>` : ""}</th>
                 <td>${!row.settled ? "Reserved" : row.submitted ? "Submitted" : "No deck submitted"}</td>
-                <td class="private-number">${usd(row.cost)}</td></tr>
+                <td class="private-number">${row.model && row.cap === null ? "Subscription" : usd(row.cost)}
+                  ${row.tokens !== null ? html`<small>${row.tokens} tokens</small>` : ""}</td></tr>
             `)}${!charges.length ? html`<tr><td colspan="3">No charges on this day.</td></tr>` : ""}</tbody>
           </table>
         </div>
@@ -142,7 +145,8 @@ pipelineRoutes.get("/pipeline", requireOwner, async (c) => {
           <p>Papers per day · ${await dailyLimit(db)}</p>
           <a class="private-button" href="${selection ? `/owner/selection?day=${day}` : "/owner/selection"}">Paper selection</a>
           <h2>Spending</h2>
-          <p>Daily limit · ${cap ? usd(cap) : "No reservation recorded"}</p>
+          <p>Daily limit · ${cap ? usd(cap) : subscription ? "None (subscription)" : "No reservation recorded"}</p>
+          ${subscription ? html`<p>Dollar totals exclude subscription fees.</p>` : ""}
           <p>Monthly total for ${day.slice(0, 7)} <strong>${usd(month.reduce((sum, row) => sum + row.cost, 0))}</strong></p>
           <p>Totals include unsettled reservations. This month has ${usd(month.reduce((sum, row) => sum + row.reserved, 0))} reserved.</p>
           <form method="get"><label>View a day <input type="date" name="day" max="${today}" value="${day}" required></label>

@@ -2,6 +2,7 @@ name: Weekday paper review
 on:
   schedule:
     - cron: "23 5 * * 1-5"
+    - cron: "23 7 * * 1-5"
   workflow_dispatch:
     inputs:
       replay:
@@ -20,6 +21,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  monitor:
+    if: github.event.schedule == '23 7 * * 1-5' && vars.PIPELINE_MONITOR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: pipeline
+    timeout-minutes: 5
+    steps:
+      - name: Check for a successful weekday run
+        env:
+          SEARXIV_URL: ${{ vars.SEARXIV_URL }}
+          PIPELINE_INGEST_TOKEN: ${{ secrets.PIPELINE_INGEST_TOKEN }}
+        run: |
+          set -o pipefail
+          curl --fail --silent --show-error --retry 2 --proto '=https' \
+            -H "Authorization: Bearer $PIPELINE_INGEST_TOKEN" "$SEARXIV_URL/api/ingest/runs/today" |
+            jq -e '.succeeded == true' || {
+              echo "::error::No successful weekday report. Check the owner pipeline dashboard."
+              exit 1
+            }
+
   replay:
     if: github.event_name == 'workflow_dispatch' && inputs.replay
     runs-on: ubuntu-latest
@@ -40,7 +60,7 @@ jobs:
       - run: node --test web/test/pipeline.test.js
 
   prepare:
-    if: github.ref == 'refs/heads/main' && vars.PIPELINE_ENABLED == 'true' && !inputs.replay
+    if: github.ref == 'refs/heads/main' && vars.PIPELINE_ENABLED == 'true' && !inputs.replay && github.event.schedule != '23 7 * * 1-5'
     runs-on: ubuntu-latest
     environment: pipeline
     timeout-minutes: 90
@@ -59,6 +79,8 @@ jobs:
           PIPELINE_INGEST_TOKEN: ${{ secrets.PIPELINE_INGEST_TOKEN }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_REASONING_EFFORT: ${{ vars.AI_REASONING_EFFORT }}
+          AI_BILLING: ${{ vars.AI_BILLING }}
           AI_BASE_URL: ${{ vars.AI_BASE_URL }}
           AI_CONTEXT_TOKENS: ${{ vars.AI_CONTEXT_TOKENS }}
           MODEL_PRICES_TOML: ${{ vars.MODEL_PRICES_TOML }}

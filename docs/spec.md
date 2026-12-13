@@ -178,7 +178,7 @@ The product follows InstaXiv's structure and editorial type approach, with its o
 92. As the owner, I want to see why each paper was selected, so that I can tune the selection.
 93. As the owner, I want the pipeline to check each paper's licence and record it, so that figure reuse is defensible.
 94. As the owner, I want to see what each deck cost to produce, so that I can control spending.
-95. As the owner, I want a spending limit on the pipeline, so that a fault cannot run up a bill.
+95. As the owner, I want a spending limit on metered calls and token counts without a dollar cap for subscription calls.
 96. As the owner, I want to be told when a pipeline run fails, so that a missed day is noticed.
 97. As the owner, I want to add specific well-known papers by id, so that the site launches with a full catalogue.
 98. As the owner, I want automated clients blocked from writing, so that bots cannot inflate likes or post spam.
@@ -201,7 +201,7 @@ The product follows InstaXiv's structure and editorial type approach, with its o
 4. **Decided — quality control.** A human approves every deck before it is public. Nothing publishes automatically.
 5. **Decided — volume.** About ten papers per weekday.
    - **Proposed:** seed the launch with a one-off batch of well-known classic papers.
-6. **Decided — hosting.** The web app and its storage run on Cloudflare. GitHub Actions runs the Python pipeline.
+6. **Decided — hosting.** The web app and its storage run on Cloudflare. The Python pipeline and private CLI proxy run on Ubuntu.
 7. **Decided — accounts.** Guest-first. Guests read, like and comment under a generated name. Google sign-in is required only to save and to download.
 8. **Decided — version 1 scope.** A full feature match with InstaXiv, listed under "Reader features" below.
 9. **Decided — look.** InstaXiv's structure and editorial type approach, with a new name, logo, colour palettes and cover-art styles. A look-alike with the name swapped will not be built.
@@ -218,7 +218,7 @@ Decisions:
 
 - **Proposed:** the pipeline never writes to the database directly. It submits decks through an authenticated ingest interface on the web app, so there is one write path and one place that validates the contract.
 - **Proposed:** the pipeline is written in Python, because the strongest tools for reading PDFs and LaTeX are there.
-- **Decided — scheduling.** GitHub Actions runs the weekday job with GitHub failure notifications. The owner can change the default of ten picks in Paper selection.
+- **Decided — scheduling.** Ubuntu runs the weekday job at 13:23 Malaysia time. GitHub Actions checks for a successful report two hours later and uses GitHub failure notifications. The owner can change the default of ten picks in Paper selection.
 - **Decided — web framework (issue 03).** Use Hono on Cloudflare Workers. Hono renders paper HTML in the Worker at request time and leaves interactive views free to add client code as they are built. Wrangler runs the same Worker entry point against local D1 for development and tests. [Cloudflare's Hono guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/hono/) · [Local D1 development](https://developers.cloudflare.com/d1/best-practices/local-development/)
 - **Proposed:** the writing model is a current Claude model, set by configuration, not fixed in code.
 
@@ -423,7 +423,7 @@ Build the pipeline prototype before any of the app: fetch one day's listing, sel
 | Which figure source to use | [Source experiment](figures-experiment.md) suggests HTML first, then LaTeX or manual PDF crops. Owner choice and legal review remain open |
 | How to score papers for selection | [Current scoring](selection-prototype.md) selected seven of 24 tied at the cutoff by arXiv ID. Compare the 17 omitted abstracts before accepting the rule |
 | AI cost per deck | [Per-deck usage](prototype-review.md#review-record) totals 192,142 input and 11,658 output tokens. Dollar cost is unknown on the prototype subscription |
-| Live pipeline verification | Check a first GitHub Actions run against arXiv and verify GitHub failure notifications after configuring credentials and limits |
+| Live pipeline verification | Observe the first scheduled Ubuntu run and verify delivery of GitHub failure notifications |
 | Which licences allow figure reuse | [Reuse review](reuse-review.md#paper-figures) proposes CC BY 4.0 with figure-level checks. Legal sign-off and the [AI processing and disclosure decisions](reuse-review.md#original-illustrations-and-processing) remain open |
 | arXiv's rules on reusing metadata and abstracts in a public product | The [API terms](https://info.arxiv.org/help/api/tou.html) cover descriptive metadata and abstracts under CC0. Include the [acknowledgement and disclaimer](reuse-review.md#metadata-and-acknowledgement) and link to arXiv for downloads |
 | The two testing seams | Owner's confirmation |

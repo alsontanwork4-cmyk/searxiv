@@ -16,4 +16,4 @@
 
 ## Release update, 13 December 2026
 
-The owner chose GitHub Actions failure notifications. The job exits with a failure on a stop or error. Delivery to the owner has not been verified.
+The owner chose GitHub Actions failure notifications. The GitHub workflow checks for a successful Ubuntu run at 15:23 Malaysia time and fails if none is recorded. Delivery to the owner has not been verified.

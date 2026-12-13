@@ -1,5 +1,6 @@
 """Exercise the scheduled job against the running local Worker with recorded sources."""
 
+import json
 import os
 import sys
 from datetime import date
@@ -50,6 +51,8 @@ def source(request: httpx.Request) -> httpx.Response:
 
 def ai(request: httpx.Request) -> httpx.Response:
     prompts.append(request.read().decode())
+    if os.getenv("AI_BILLING") == "subscription":
+        assert json.loads(request.content)["reasoning_effort"] == "medium"
     reply = replay_ai(request)
     if omit_usage:
         body = reply.json()
@@ -76,6 +79,7 @@ if __name__ == "__main__":
     client = IngestClient(sys.argv[1], sys.argv[2])
     os.environ.update(
         AI_MODEL=MODEL,
+        AI_BILLING="metered",
         AI_BASE_URL="https://ai.example/openai/v1",
         AI_API_KEY="replay-key",
         AI_CONTEXT_TOKENS="20000",
@@ -117,3 +121,10 @@ if __name__ == "__main__":
             prices.write_text("[models]\n")
             assert replay(client, prices, FRIDAY, "1412.6983v1")["outcome"] == "failed"
             assert len(prompts) == 13
+            omit_usage = False
+            os.environ.update(AI_BILLING="subscription", AI_REASONING_EFFORT="medium")
+            del os.environ["DAILY_LIMIT_USD_MICROS"]
+            del os.environ["AI_CONTEXT_TOKENS"]
+            report = replay(client, prices, FRIDAY, "1412.6986v1")
+            assert report["outcome"] == "succeeded", report
+            assert len(prompts) == 14

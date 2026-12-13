@@ -69,6 +69,7 @@ test("review pages and routes are only available to signed-in accounts with an a
   const unverified = await signIn({ sub: "unverified", email: reviewerEmail, email_verified: false });
   const reviewer = await signIn({ sub: "reviewer", email: reviewerEmail, email_verified: true });
   for (const cookie of ["", other, unverified]) {
+    assert.doesNotMatch(await (await request("/settings", { headers: { cookie } })).text(), /Open review queue/);
     for (const path of ["/review", "/review/2612.00001/1", "/api/review/decks", "/api/review/decks/2612.00001/1"]) {
       const response = await request(path, { headers: { cookie } });
       assert.equal(response.status, 404, path);
@@ -85,6 +86,10 @@ test("review pages and routes are only available to signed-in accounts with an a
     await expect(page.locator('a[href^="/review"]')).toHaveCount(0);
     await page.goto(`${app.origin}/review`);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await useSession(page, reviewer);
+    await page.goto(`${app.origin}/settings`);
+    await page.getByRole("link", { name: "Open review queue" }).click();
+    await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
   });
 
   await signIn({ sub: "reviewer", email: reviewerEmail });

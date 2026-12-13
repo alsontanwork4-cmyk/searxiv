@@ -11,7 +11,7 @@ The first pass reported 16 minor errors and 19 wording issues across ten decks. 
 | Daily volume | The owner chose ten new papers per weekday. Time all ten reviews including corrections. Divide available weekday minutes by the mean minutes per deck, round down and cap the trial at ten. A one-hour budget allows ten only at six minutes each or less. |
 | Selection | Trial the [existing score](selection-prototype.md). Of 285 listings, three scored six. The ID tie-break chose seven of 24 scoring five. Compare those seven with the 17 omitted abstracts in the review index before accepting the rule. |
 | Figures | The [source experiment](figures-experiment.md) found candidates for nine of ten papers through each of HTML and LaTeX. Prefer HTML, then LaTeX, with reviewer-selected PDF crops as a fallback. This batch used five HTML figures and five labelled illustrations. Wait for the reuse and illustration decisions in #10. Check conflicting credits on DistillCast before reuse. |
-| Hosting | The owner chose GitHub Actions and GitHub failure notifications. Use environment secrets. Keep private content and credentials out of logs. Check access to arXiv, monitor missed days and test reruns. The prototype used a local endpoint. Remote operation still needs a priced model and a provider spending limit (#2). |
+| Hosting | Ubuntu runs the job and a loopback CLI proxy at 13:23 Malaysia time on weekdays. GitHub Actions checks for a successful report two hours later. Subscription runs record token usage without a dollar cap. |
 
 ## Review record
 
