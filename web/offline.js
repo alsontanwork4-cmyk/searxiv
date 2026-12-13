@@ -2,11 +2,12 @@ import { Hono } from "hono";
 import { readPublishedPaper } from "./catalogue.js";
 import { coverFigure } from "./cover.js";
 import { carouselAssets, renderDeck } from "./deck.js";
+import { embedFigure } from "./figures.js";
 import { page } from "./reader-shell.js";
 
 /** @typedef {{ Bindings: { APP_VERSION: import("@cloudflare/workers-types").WorkerVersionMetadata } }} OfflineVersionEnv */
 
-/** @type {Hono<import("./catalogue.js").CatalogueEnv & OfflineVersionEnv>} */
+/** @type {Hono<import("./catalogue.js").CatalogueEnv & OfflineVersionEnv & import("./sharing.js").SharingEnv>} */
 export const offlineRoutes = new Hono();
 
 offlineRoutes.get("/service-worker.js", (c) => c.body(
@@ -20,6 +21,7 @@ offlineRoutes.get("/offline/decks/:arxivId", async (c) => {
   if (!paper) return c.text("Published deck not found.", 404, { "Cache-Control": "no-store" });
 
   const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content));
+  for (const slide of deck.slides) await embedFigure(slide, c.env.PREVIEW_IMAGES);
   const origin = new globalThis.URL(c.req.url).origin;
   const cover = coverFigure(deck);
   const images = deck.slides.filter((slide) => slide.type === "figure").map((slide) => slide.image);

@@ -4,8 +4,11 @@ import json
 import textwrap
 import tomllib
 from html import escape
+from io import BytesIO
 from pathlib import Path
 from typing import Any
+
+from PIL import Image, ImageDraw, ImageFont
 
 from pipeline.arxiv import Paper
 from pipeline.deck_contract import check_deck
@@ -22,6 +25,34 @@ def licence_key(url: str) -> str:
 def reuse_licences(path: Path = DEFAULT_LICENCES) -> set[str]:
     config = tomllib.loads(path.read_text(encoding="utf-8"))
     return {licence_key(url) for url in config["reuse_allowed"]}
+
+
+def cover_png(labels: list[str]) -> bytes:
+    """Draw only original method labels, independent of a paper's figure rights."""
+    image = Image.new("RGB", (960, 570), "white")
+    draw = ImageDraw.Draw(image)
+    ink = "#14161a"
+    for i, text in enumerate(labels):
+        y = 102 + i * 183
+        if i:
+            draw.line((480, y - 114, 480, y - 76), fill=ink, width=5)
+            draw.polygon([(465, y - 87), (495, y - 87), (480, y - 69)], fill=ink)
+        draw.rounded_rectangle(
+            (52, y - 59, 908, y + 59), radius=16, fill="#eef0f3", outline=ink, width=4
+        )
+        draw.ellipse((76, y - 34, 144, y + 34), fill="#ffd21f")
+        draw.text(
+            (110, y), str(i + 1), fill=ink, font=ImageFont.load_default(38), anchor="mm"
+        )
+        font = ImageFont.load_default(46)
+        text = " ".join(text.split())
+        width = draw.textlength(text, font=font)
+        if width > 704:
+            font = ImageFont.load_default(46 * 704 / width)
+        draw.text((521, y), text, fill=ink, font=font, anchor="mm")
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
 
 
 def draw_diagram(

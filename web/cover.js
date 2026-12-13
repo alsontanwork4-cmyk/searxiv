@@ -51,7 +51,7 @@ export function coverFigure(deck) {
 export function coverFigureCredit(source) {
   return source.type === "paper"
     ? `${source.attribution.trim()} · ${source.licence.trim()}`
-    : "Illustration by searxiv. Not a figure from the paper.";
+    : `${source.attribution ?? "Illustration by searxiv."} Not a figure from the paper.`;
 }
 
 /** @param {CoverFigure} figure */

@@ -6,12 +6,14 @@ import { expect, expectBrowserState, withBrowserPage } from "./local-app.js";
 
 const reviewerEmail = "reviewer@example.com";
 const pipelineToken = "review-test-pipeline-token";
+const ownerSecret = "selection-test-owner";
 /** @type {Awaited<ReturnType<typeof startGoogleApp>>} */
 let app;
 before(async () => {
   app = await startGoogleApp({
     REVIEWER_EMAIL_ALLOWLIST: "  Reviewer@Example.com, second-reviewer@example.com  ",
     PIPELINE_INGEST_TOKEN: pipelineToken,
+    OWNER_ACCESS_SECRET: ownerSecret,
   });
 });
 after(async () => { await app?.close(); });
@@ -87,6 +89,94 @@ test("review pages and routes are only available to signed-in accounts with an a
 
   await signIn({ sub: "reviewer", email: reviewerEmail });
   assert.equal((await request("/api/review/decks", { headers: { cookie: reviewer } })).status, 404);
+});
+
+test("only the owner sets how many papers the pipeline selects on the next run", async () => {
+  const endpoint = "/api/ingest/selection";
+  const headers = { authorization: `Bearer ${pipelineToken}` };
+  assert.equal((await request(endpoint)).status, 401);
+  assert.deepEqual(await (await request(endpoint, { headers })).json(), { limit: 10 });
+  const url = `${app.origin}/owner/selection`;
+  await withBrowserPage(async (page) => {
+    assert.equal((await page.goto(url))?.status(), 401);
+    await page.getByLabel("Owner access secret").fill(ownerSecret);
+    await page.getByRole("button", { name: "Unlock" }).click();
+    const limit = page.getByLabel("Papers per day");
+    await expect(limit).toHaveValue("10");
+    await limit.fill("3");
+    await page.getByRole("button", { name: "Save limit" }).click();
+    await expect(page.getByRole("status")).toContainText("3 papers");
+    await expect(limit).toHaveValue("3");
+    const save = `${url}/limit`;
+    const post = { headers: { origin: app.origin, "sec-fetch-site": "same-origin" } };
+    for (const value of ["", "-1", "1.5", "101"]) {
+      assert.equal((await page.request.post(save, { ...post, form: { limit: value } })).status(), 422);
+    }
+    assert.equal((await page.request.post(save, {
+      headers: { origin: "https://example.org", "sec-fetch-site": "cross-site" }, form: { limit: "5" },
+    })).status(), 403);
+    assert.equal((await fetch(save, { ...post, method: "POST", body: new globalThis.URLSearchParams({ limit: "9" }) })).status, 401);
+    const next = await request(endpoint, { headers });
+    assert.match(next.headers.get("cache-control") ?? "", /no-store/);
+    assert.deepEqual(await next.json(), { limit: 3 });
+  }, { viewport: { width: 390, height: 844 } });
+});
+
+test("each day's scores and decisions are private to owners and verified reviewers", async () => {
+  const day = "2026-12-04";
+  const records = [
+    { arxivId: "2612.06141", paperVersion: 2, title: "Testing <transformers>", score: 4,
+      reasons: ["Mentions a benchmark.", "Rank 1 of 2."], selected: true },
+    { arxivId: "2612.04936", paperVersion: 1, title: "[redacted]", score: 0,
+      reasons: ["Outside the first place."], selected: false },
+  ];
+  /** @param {object} data */
+  const submit = (data) => request("/api/ingest/selection", {
+    method: "POST", headers: { authorization: `Bearer ${pipelineToken}`, "content-type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  assert.equal((await request("/api/ingest/selection", { method: "POST", body: JSON.stringify({ day, records }) })).status, 401);
+  assert.equal((await submit({ day: "2026-12-03", records: [] })).status, 200);
+  for (let run = 0; run < 2; run++) assert.deepEqual(await (await submit({ day, records })).json(), { day });
+  assert.equal((await submit({ day: "2026-02-31", records })).status, 422);
+  for (const bad of [{ selected: 1 }, { reasons: [1] }, { arxivId: "?" }, { score: 2.4 }]) {
+    assert.equal((await submit({ day, records: [{ ...records[0], ...bad }] })).status, 422);
+  }
+  assert.equal((await request("/review/selection")).status, 404);
+  const cookie = await signIn({ sub: "selection-reviewer", email: reviewerEmail, email_verified: true });
+  const response = await request("/review/selection", { headers: { cookie } });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+  assert.equal((await request("/owner/selection/limit", {
+    method: "POST", headers: { cookie, origin: app.origin, "sec-fetch-site": "same-origin" },
+    body: new globalThis.URLSearchParams({ limit: "6" }),
+  })).status, 401);
+  await withBrowserPage(async (page) => {
+    await useSession(page, cookie);
+    await page.goto(`${app.origin}/review`);
+    await page.getByRole("link", { name: "Paper selection" }).click();
+    await expect(page.getByLabel("Papers per day")).toHaveCount(0);
+    const rows = page.getByRole("table", { name: /2026-12-04/ }).locator("tbody tr");
+    await expect(rows).toHaveCount(2);
+    await expect(page.getByRole("columnheader", { name: "Score" })).toHaveCSS("white-space", "nowrap");
+    await expect(rows.first().getByRole("cell", { name: "Selected" })).toHaveCSS("white-space", "nowrap");
+    await expect(rows.first()).toContainText("Testing <transformers>");
+    await expect(rows.first().getByRole("cell", { name: "4", exact: true })).toBeVisible();
+    await expect(rows.first()).toContainText("Selected");
+    await expect(rows.first()).toContainText("Mentions a benchmark.");
+    await expect(rows.first()).toContainText("Rank 1 of 2.");
+    await expect(rows.last()).toContainText("2612.04936v1");
+    await expect(rows.last()).toContainText("Skipped");
+    await expect(rows.last()).toContainText("Outside the first place.");
+    await page.getByLabel("Listing date").selectOption("2026-12-03");
+    await page.getByRole("button", { name: "View day" }).click();
+    await expect(page.getByText("No papers were listed on 2026-12-03.")).toBeVisible();
+    await page.goto(`${app.origin}/owner/selection`);
+    await page.getByLabel("Owner access secret").fill(ownerSecret);
+    await page.getByRole("button", { name: "Unlock" }).click();
+    await expect(rows).toHaveCount(2);
+    await expect(page.getByLabel("Papers per day")).toBeVisible();
+  }, { viewport: { width: 390, height: 844 }, colorScheme: "dark" });
 });
 
 test("the review queue shows only decks awaiting approval, oldest submission first", async () => {

@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
 import { sha256 } from "hono/utils/crypto";
+import { coverFigureCredit } from "./cover.js";
 import { slideLines } from "./deck-text.js";
+import { embedFigure } from "./figures.js";
 import { portraitSlide } from "./portrait-slide.js";
 import { protectGuestWrite } from "./protection.js";
 import { imageFigure, renderSlideImage, textBox } from "./slide-image.js";
@@ -31,7 +33,7 @@ sharingRoutes.post("/:arxivId/share", protectGuestWrite("shares", 20), async (c)
   return c.json({ count });
 });
 
-const rendererVersion = 1;
+const rendererVersion = 2;
 
 /** @param {string} content */
 async function previewRevision(content) {
@@ -59,13 +61,16 @@ export async function previewMetadata(pageUrl, paper, slide) {
 /** @param {Slide} slide @param {Assets} assets @param {string} requestUrl */
 async function renderPreview(slide, assets, requestUrl) {
   const [title, ...details] = slideLines(slide);
-  const figure = slide.type === "figure" ? await imageFigure(slide, assets, requestUrl, 900, 230) : undefined;
+  const artwork = slide.type === "cover" ? slide.figure : slide.type === "figure" ? slide : undefined;
+  const figure = artwork && await imageFigure(artwork, assets, requestUrl, 900, 230);
   return textBox([
     textBox("searxiv", { fontSize: 26, color: "#525252" }),
-    textBox(title ?? "", { fontSize: 54, margin: "20px 0", lineClamp: 3 }),
+    textBox(title ?? "", { fontSize: 54, margin: "20px 0", lineClamp: figure ? 2 : 3 }),
     ...(figure ? [figure] : []),
-    ...details.filter((line) => line !== undefined).filter(Boolean).slice(0, 5)
-      .map((line) => textBox(line, { fontSize: 30, marginBottom: 12, lineClamp: 2 })),
+    ...(figure && artwork && slide.type === "cover"
+      ? [textBox(coverFigureCredit(artwork.source), { fontSize: 22, color: "#525252", lineClamp: 2 })]
+      : details.filter((line) => line !== undefined).filter(Boolean).slice(0, 5)
+        .map((line) => textBox(line, { fontSize: 30, marginBottom: 12, lineClamp: 2 }))),
   ], {
     display: "flex", flexDirection: "column", width: "100%", height: "100%",
     backgroundColor: "#fff", color: "#171717", padding: 64, overflow: "hidden",
@@ -163,6 +168,7 @@ export class PreviewRenderer {
       }
       await stored?.body.cancel();
 
+      await embedFigure(slide, this.env.PREVIEW_IMAGES);
       const portrait = format === "slide-images";
       const layout = portrait
         ? await portraitSlide(current.deck, slide, arxivId, this.env.ASSETS, request.url)

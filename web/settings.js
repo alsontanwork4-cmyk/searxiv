@@ -231,5 +231,11 @@ settingsRoutes.get("/privacy", (c) => page(c, "Privacy", html`
 
 settingsRoutes.get("/terms", (c) => page(c, "Terms", html`
   <h1>Terms</h1>
-  <p>Placeholder for the owner's review.</p>
+  <p>searxiv explains research papers using AI-assisted summaries and illustrations.
+    Check the linked paper for the original findings. Use the flag control to report errors.</p>
+  <h2>Sources and credits</h2>
+  <p>Paper titles, authors and abstracts come from <a href="https://arxiv.org/">arXiv</a>.
+    Authors and other rights holders retain their rights in the papers and figures.</p>
+  <p>Thank you to arXiv for use of its open access interoperability. This service was not reviewed
+    or approved by, nor does it necessarily express or reflect the policies or opinions of, arXiv.</p>
 `));

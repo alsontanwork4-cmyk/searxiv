@@ -79,6 +79,7 @@ class WrittenDeck:
     deck: dict[str, Any]
     input_tokens: int | None
     output_tokens: int | None
+    illustration: list[str]
 
 
 def _token_count(usage: object, key: str) -> int | None:
@@ -138,7 +139,8 @@ def _cover_illustration(labels: object) -> dict[str, Any]:
     }
 
 
-def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
+def _complete_deck(paper: Paper, draft: dict[str, Any]) -> list[str]:
+    labels = []
     draft.update(schemaVersion=1, arxivId=paper.arxiv_id, paperVersion=paper.version)
     slides = draft.get("slides")
     if not isinstance(slides, list):
@@ -154,11 +156,12 @@ def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
             )
         slide["number"] = number
         if kind == "cover":
+            labels = slide.pop("illustration", None)
             slide.update(
                 originalTitle=paper.title,
                 authors=", ".join(paper.authors),
                 date=paper.published,
-                figure=_cover_illustration(slide.pop("illustration", None)),
+                figure=_cover_illustration(labels),
             )
         elif kind == "outro":
             slide.update(
@@ -170,7 +173,7 @@ def _complete_deck(paper: Paper, draft: dict[str, Any]) -> dict[str, Any]:
     if not verdict["valid"]:
         paths = ", ".join(error["path"] or "/" for error in verdict["errors"])
         raise DeckWritingError(f"The AI response failed the deck contract at {paths}.")
-    return draft
+    return labels
 
 
 def _read_draft(reply: dict[str, Any]) -> dict[str, Any]:
@@ -189,6 +192,7 @@ def write_deck(
     *,
     transport: httpx.BaseTransport | None = None,
     include_method_steps: bool = False,
+    reviewer_note: str | None = None,
 ) -> WrittenDeck:
     instructions = _INSTRUCTIONS
     if include_method_steps:
@@ -196,6 +200,12 @@ def write_deck(
             "\nInclude a steps slide that follows the paper's description of the method, "
             "experiment or workflow. Keep titles short. The pipeline uses the text to "
             "draw an original illustration. Use the source text and do not trace a figure."
+        )
+    if reviewer_note:
+        instructions += (
+            "\nRevise the explanation to address this reviewer feedback, retaining only "
+            "claims supported by the source and following the required JSON format. "
+            f"Reviewer feedback: {json.dumps(reviewer_note)}"
         )
     source = paper.text[:_MAX_SOURCE_CHARACTERS]
     if len(source) < len(paper.text):
@@ -231,7 +241,8 @@ def write_deck(
     input_tokens = _token_count(usage, "prompt_tokens")
     output_tokens = _token_count(usage, "completion_tokens")
     try:
-        deck = _complete_deck(paper, _read_draft(reply))
+        deck = _read_draft(reply)
+        labels = _complete_deck(paper, deck)
     except DeckWritingError as error:
         raise DeckWritingError(str(error), input_tokens, output_tokens) from None
-    return WrittenDeck(deck, input_tokens, output_tokens)
+    return WrittenDeck(deck, input_tokens, output_tokens, labels)

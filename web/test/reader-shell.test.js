@@ -181,7 +181,7 @@ test("Settings links to the Privacy and Terms pages", async () => {
       await expect(page).toHaveURL(`${baseUrl}${path}`);
       const main = page.getByRole("main");
       await main.getByRole("heading", { name, level: 1 }).waitFor();
-      if (name === "Terms") await expect(main.getByText("Placeholder for the owner's review.")).toBeVisible();
+      if (name === "Terms") await expect(main.getByText(/Thank you to arXiv/)).toBeVisible();
     }
   });
 });

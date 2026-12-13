@@ -14,7 +14,7 @@ function accessForm(c, invalid = false) {
   return page(c, "Owner access", html`
     <h1>Owner access</h1>
     ${invalid ? html`<p role="alert">Invalid owner access secret.</p>` : ""}
-    <form method="post" action="/owner/usage">
+    <form method="post" action="${c.req.path.split("/").slice(0, 3).join("/")}">
       <p>
         <label for="owner-secret">Owner access secret</label>
         <input id="owner-secret" name="secret" type="password" autocomplete="current-password" required>
@@ -52,5 +52,5 @@ export async function unlockOwner(c) {
   await setSignedCookie(c, cookieName, String(Date.now() + sessionLifetime * 1000), secret, {
     prefix: "host", httpOnly: true, sameSite: "Strict", maxAge: sessionLifetime,
   });
-  return c.redirect("/owner/usage", 303);
+  return c.redirect(c.req.path, 303);
 }

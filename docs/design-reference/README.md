@@ -3,6 +3,10 @@
 The approved look of searxiv, one drawing per screen. `DESIGN.md` at the repository root holds the
 rules (colours, type, spacing, components); this folder shows them applied.
 
+Open [Directions.html](Directions.html) in a browser to compare the approved design with a forest
+green alternative. The menu switches between the phone feed and all eight slides of the LoRA sample
+deck. The comparison works offline using the drawings in `screens/`.
+
 - `screens/<name>.png` is what the screen looks like.
 - `html/<name>.html` is the same drawing as a static page. Its inline styles carry the exact sizes,
   colours and spacing, so open it when a value is not obvious from the picture.

@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { after, before, test } from "node:test";
+import { promisify } from "node:util";
 import sampleDeck from "../../contract/samples/valid-all-slide-types.json" with { type: "json" };
 import { startGoogleApp } from "./fixtures/google.js";
 import { expect, visitorUserAgent, withBrowserPage } from "./local-app.js";
 
 const email = "reviewer@example.com";
 const pipelineToken = "review-actions-pipeline-token";
+const pipelineHeaders = { authorization: `Bearer ${pipelineToken}`, "content-type": "application/json" };
 /** @type {Awaited<ReturnType<typeof startGoogleApp>>} */
 let app;
 /** @type {string} */
@@ -32,14 +35,15 @@ function action(path, body) {
   });
 }
 
+/** @param {string} path @param {object} data */
+function post(path, data) {
+  return request(`/api/ingest/${path}`, { method: "POST", headers: pipelineHeaders, body: JSON.stringify(data) });
+}
+
 /** @param {string} id @param {number} [paperVersion] @param {string} [title] */
 async function submitDeck(id, paperVersion = 1, title = sampleDeck.slides[0].originalTitle ?? "") {
   const slides = [{ ...sampleDeck.slides[0], originalTitle: title }, ...sampleDeck.slides.slice(1)];
-  const response = await request("/api/ingest/decks", {
-    method: "POST",
-    headers: { authorization: `Bearer ${pipelineToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ deck: { ...sampleDeck, arxivId: id, paperVersion, slides }, evidence: [], costUsdMicros: 0 }),
-  });
+  const response = await post("decks", { deck: { ...sampleDeck, arxivId: id, paperVersion, slides }, evidence: [], costUsdMicros: 0 });
   assert.equal(response.status, 201, await response.text());
 }
 
@@ -125,6 +129,120 @@ test("a reviewer sends a deck back with a note and it leaves the queue", async (
   assert.ok(!(await (await request("/api/review/decks", { headers })).text()).includes(id));
   assert.equal((await action(`${api}/approve`, {})).status, 409);
   assert.equal((await request(`/p/${id}`)).status, 404);
+});
+
+test("regeneration replaces only the requested draft and preserves reviewer-only attempts", async () => {
+  const arxivId = "2612.04500";
+  const paperVersion = 1;
+  const api = `/api/review/decks/${arxivId}/1`;
+  const pending = "/api/ingest/regenerations";
+  const note = "Use the baseline from Table 3.";
+  await submitDeck(arxivId, 1, "Earlier draft");
+  assert.equal((await action(`${api}/regenerate`, { note })).status, 200);
+  assert.equal((await request(pending)).status, 401);
+  const list = async () => {
+    const response = await request(pending, { headers: pipelineHeaders });
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    const { requests } = await response.json();
+    return requests.find((/** @type {{arxivId: string}} */ row) => row.arxivId === arxivId);
+  };
+  const { requestId } = await list();
+  assert.deepEqual(await list(), { arxivId, paperVersion, note, requestId });
+  assert.ok(Number.isSafeInteger(requestId));
+
+  const costUsdMicros = 50;
+  const charge = async (/** @type {number} */ requestId) => {
+    const { chargeId } = await (await post("charges", {
+      arxivId, paperVersion, requestId, reserveUsdMicros: 100, dailyLimitUsdMicros: 200,
+    })).json();
+    assert.equal((await post("charges/settle", { chargeId, costUsdMicros })).status, 200);
+    return chargeId;
+  };
+  const deck = { ...sampleDeck, arxivId, paperVersion };
+  const evidence = [{ path: "/summary", passage: "Updated evidence." }];
+  const draft = { deck, evidence, costUsdMicros, requestId };
+  assert.equal((await post("decks", draft)).status, 422);
+  const chargeId = await charge(requestId);
+  const first = { ...draft, chargeId };
+  assert.equal((await post("decks", { ...first, requestId: requestId + 1 })).status, 409);
+  assert.equal((await post("decks", first)).status, 201);
+  assert.equal(await list(), undefined);
+  const reviewer = { headers: { cookie: session } };
+  const detail = await (await request(api, reviewer)).json();
+  assert.equal(detail.state, "in_review");
+  assert.deepEqual(detail.evidence, evidence);
+  assert.equal(detail.history[0].attemptId, requestId);
+  assert.ok((await (await request("/api/review/decks", reviewer)).text()).includes(arxivId));
+  assert.equal((await request(`/p/${arxivId}`)).status, 404);
+  assert.equal((await request(`/review/attempts/${requestId}`)).status, 404);
+  await withBrowserPage(async (page) => {
+    await signBrowserIn(page);
+    await page.goto(`${app.origin}/review/${arxivId}/1/slides/2/edit`);
+    await page.getByLabel("Heading", { exact: true }).fill("Old revision edit");
+    assert.equal((await action(`${api}/regenerate`, { note })).status, 200);
+    const second = { ...first, requestId: (await list()).requestId };
+    assert.equal((await post("decks", second)).status, 409);
+    second.chargeId = await charge(second.requestId);
+    assert.equal((await post("decks", { ...second, requestId })).status, 409);
+    await promisify(execFile)("uv", ["run", "--offline", "--locked", "--no-sync", "python",
+      "-m", "pipeline.tests.replay_daily", app.origin, pipelineToken, note]);
+    assert.equal(await list(), undefined);
+    const revised = await (await request(api, reviewer)).json();
+    assert.equal(revised.state, "in_review");
+    assert.equal(revised.evidence.length, 13);
+    const illustration = revised.deck.slides[0].figure;
+    assert.equal(illustration.source.type, "illustration");
+    assert.match(illustration.image, /^\/figures\/[a-f0-9]{64}\.png$/);
+    assert.equal((await request(illustration.image, reviewer)).status, 200);
+    const restricted = await (await request("/api/review/decks/2612.06141/1", reviewer)).json();
+    assert.equal(restricted.deck.slides[0].figure.source.type, "illustration");
+    assert.ok(!restricted.deck.slides.some((/** @type {{type: string}} */ slide) => slide.type === "figure"));
+    assert.equal(revised.history[1].attemptId, second.requestId);
+    assert.equal(revised.regenerationId, second.requestId);
+    assert.equal((await action(`${api}/approve`, {})).status, 409);
+    assert.equal((await action(`${api}/approve?attempt=${requestId}`, {})).status, 409);
+    assert.equal((await action(`${api}/regenerate`, { note })).status, 409);
+    await submitDeck(arxivId, 2);
+    assert.equal((await action(`/api/review/decks/${arxivId}/2/regenerate`, { note })).status, 409);
+    await page.getByRole("button", { name: "Save slide" }).click();
+    await expect(page.getByRole("alert")).toContainText("The deck changed.");
+    await page.goto(`${app.origin}/review/${arxivId}/1`);
+    await expect(page.getByText("Regeneration limit reached.")).toBeVisible();
+    await expect(page.getByText("Send back for regeneration")).toHaveCount(0);
+    const links = page.getByRole("link", { name: "View earlier draft" });
+    await expect(links).toHaveCount(2);
+    await links.first().click();
+    await expect(page.getByText("Earlier draft", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
+    await page.goBack();
+    await links.last().click();
+    await expect(page.getByText("Updated evidence.")).toBeVisible();
+    await page.getByRole("link", { name: "Back to current deck" }).click();
+    await page.getByRole("button", { name: "Approve and publish" }).click();
+    await expect(page.getByRole("status").getByText("Deck published.")).toBeVisible();
+  });
+});
+
+test("two unsuccessful generations return the unchanged draft to review and prevent further charges", async () => {
+  const arxivId = "2612.04501";
+  const api = `/api/review/decks/${arxivId}/1`;
+  await submitDeck(arxivId, 1, "Original draft");
+  assert.equal((await action(`${api}/regenerate`, { note: "Check the comparison." })).status, 200);
+  const reviewer = { headers: { cookie: session } };
+  const { regenerationId } = await (await request(api, reviewer)).json();
+  const reserve = () => post("charges", {
+    arxivId, paperVersion: 1, requestId: regenerationId, reserveUsdMicros: 100, dailyLimitUsdMicros: 500000,
+  });
+  assert.equal((await reserve()).status, 201);
+  assert.equal((await reserve()).status, 201);
+  assert.deepEqual(await (await reserve()).json(), { exhausted: true });
+  const detail = await (await request(api, reviewer)).json();
+  assert.equal(detail.state, "in_review");
+  assert.equal(detail.paper.title, "Original draft");
+  assert.equal(detail.history[0].attemptId, undefined);
+  assert.match(await (await request(`/review/${arxivId}/1`, reviewer)).text(), /Regeneration failed/);
+  assert.equal((await action(`${api}/approve`, {})).status, 409);
+  assert.equal((await action(`${api}/approve?attempt=${regenerationId}`, {})).status, 200);
 });
 
 test("a reviewer must give a reason to reject a deck and cannot approve it afterward", async () => {

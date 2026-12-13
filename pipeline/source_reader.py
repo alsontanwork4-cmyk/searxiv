@@ -67,6 +67,7 @@ class Paper:
     published: str
     abstract: str
     text: str
+    category: str = "cs.AI"
 
     @property
     def pdf_url(self) -> str:
@@ -77,13 +78,17 @@ class Paper:
         return f"https://arxiv.org/abs/{self.arxiv_id}v{self.version}"
 
 
-def read_paper(
-    client: ArxivClient, arxiv_id: str, *, pdf_path: Path | None = None
-) -> Paper:
+def parse_id(arxiv_id: str) -> re.Match[str]:
     requested = _ID.fullmatch(arxiv_id.strip())
     if requested is None:
         raise ValueError("Enter an arXiv ID with an optional version suffix.")
+    return requested
 
+
+def read_paper(
+    client: ArxivClient, arxiv_id: str, *, pdf_path: Path | None = None
+) -> Paper:
+    requested = parse_id(arxiv_id)
     entries = _atom_entries(client, {"id_list": requested[0]})
     if not entries:
         raise ValueError("arXiv did not return a paper for that ID.")
@@ -128,6 +133,7 @@ def read_paper(
     if pdf_path is not None:
         pdf_path.write_bytes(pdf)
 
+    category = entry.find("{*}primary_category")
     return Paper(
         returned["id"],
         int(returned["version"]),
@@ -136,4 +142,5 @@ def read_paper(
         published,
         abstract,
         text,
+        category.get("term", "cs.AI") if category is not None else "cs.AI",
     )

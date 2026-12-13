@@ -3,8 +3,10 @@ import { html } from "hono/html";
 /** @typedef {import("@cloudflare/workers-types").D1Database} Database */
 /** @typedef {import("@cloudflare/workers-types").D1PreparedStatement} Statement */
 /** @typedef {{ arxivId: string, paperVersion: number, commentId?: string }} ReviewDeckKey */
-/** @typedef {{ action: string, reviewerId: string, actedAt: string, note: string | null, commentId?: string }} ReviewAction */
+/** @typedef {{ action: string, reviewerId: string, actedAt: string, note: string | null, commentId?: string, attemptId?: number }} ReviewAction */
 /** @typedef {"draft" | "in_review" | "published" | "needs_regeneration" | "rejected" | "unpublished"} DeckState */
+
+const maxRegenerations = 2;
 
 /**
  * @param {Database} db @param {Statement} change @param {ReviewDeckKey} deck
@@ -63,8 +65,12 @@ export async function decideDeck(db, key, reviewerId, decision, rawNote) {
   const change = db.prepare(`
     UPDATE decks SET state = ?, returned_to_review_at = NULL
     WHERE arxiv_id = ? AND paper_version = ? AND state = ?
+      AND (? <> 'needs_regeneration' OR (
+        SELECT count(*) FROM review_actions
+        WHERE arxiv_id = decks.arxiv_id AND action_type = 'regeneration_requested'
+      ) < ?)
       AND (state <> 'published' OR (arxiv_id, paper_version) IN (SELECT arxiv_id, paper_version FROM published_decks))
-  `).bind(decision.state, arxivId, paperVersion, decision.from);
+  `).bind(decision.state, arxivId, paperVersion, decision.from, decision.state, maxRegenerations);
   const action = await recordDeckAction(db, change, key, reviewerId, decision.action, note);
   if (action) return { status: /** @type {const} */ (200), state: decision.state, action };
   const exists = await db.prepare("SELECT 1 FROM decks WHERE arxiv_id = ? AND paper_version = ?")
@@ -74,11 +80,12 @@ export async function decideDeck(db, key, reviewerId, decision, rawNote) {
     : { status: /** @type {const} */ (404), error: "Deck not found." };
 }
 
-/** @param {string} url @param {DeckState} state @param {boolean} isPublic */
-export function decisionForms(url, state, isPublic) {
+/** @param {string} url @param {DeckState} state @param {boolean} isPublic @param {number} regenerations */
+export function decisionForms(url, state, isPublic, regenerations) {
   return Object.entries(deckDecisions)
     .filter(([, decision]) => decision.from === state && (state !== "published" || isPublic))
-    .map(([name, { title, button, noteLabel, noteRequired }]) => html`
+    .map(([name, { title, button, noteLabel, noteRequired }]) =>
+      name === "regenerate" && regenerations >= maxRegenerations ? html`<span>Regeneration limit reached.</span>` : html`
       <details data-review-decision="${name}">
         <summary>${title}</summary>
         <form method="post" action="${url}/${name}">
@@ -105,12 +112,13 @@ const actionLabels = {
 export function renderReviewHistory(history) {
   return html`<section aria-labelledby="review-history">
     <h2 id="review-history">Review history</h2>
-    ${history.length ? html`<ol>${history.map(({ action, reviewerId, actedAt, note, commentId }) => html`
+    ${history.length ? html`<ol>${history.map(({ action, reviewerId, actedAt, note, commentId, attemptId }) => html`
       <li>
         <strong>${actionLabels[action] ?? action}</strong>
         <p>Reviewer <code>${reviewerId}</code> · <time datetime="${actedAt}">${actedAt.replace("T", " ").replace("Z", " UTC")}</time></p>
         ${commentId ? html`<p>Comment <code>${commentId}</code></p>` : ""}
         ${note ? html`<p>${note}</p>` : ""}
+        ${attemptId ? html`<a href="/review/attempts/${attemptId}">View earlier draft</a>` : ""}
       </li>`)}
     </ol>` : html`<p>No review actions recorded.</p>`}
   </section>`;

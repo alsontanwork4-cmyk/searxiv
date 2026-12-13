@@ -118,7 +118,12 @@ usageRoutes.get("/usage", requireOwner, async (c) => {
   `).all();
   return page(c, "Usage figures", html`
     <section class="private-screen usage-screen" aria-labelledby="usage-title">
-      <header class="private-page-header"><h1 id="usage-title">Usage figures</h1></header>
+      <header class="private-page-header">
+        <h1 id="usage-title">Usage figures</h1>
+        <nav aria-label="Owner tools">
+          <a href="/owner/pipeline">Pipeline</a> · <a href="/owner/selection">Paper selection</a>
+        </nav>
+      </header>
       <div class="usage-grid">
         <div class="private-table-scroll" role="region" aria-label="Daily usage table" tabindex="0">
           <table class="private-table usage-daily-table">

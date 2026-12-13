@@ -1,0 +1,73 @@
+name: Weekday paper review
+on:
+  schedule:
+    - cron: "23 5 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      replay:
+        description: Verify recorded inputs against an isolated Worker without external AI calls
+        type: boolean
+        default: true
+      day:
+        description: Optional UTC listing date (YYYY-MM-DD)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekday-paper-review
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    if: github.event_name == 'workflow_dispatch' && inputs.replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.5"
+          python-version: "3.13"
+      - run: uv sync --locked --no-dev
+      - run: npm ci --no-audit --no-fund
+      - run: node --test web/test/pipeline.test.js
+
+  prepare:
+    if: github.ref == 'refs/heads/main' && vars.PIPELINE_ENABLED == 'true' && !inputs.replay
+    runs-on: ubuntu-latest
+    environment: pipeline
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.5"
+          python-version: "3.13"
+      - run: uv sync --locked --no-dev
+      - name: Submit private drafts and report the outcome
+        env:
+          SEARXIV_URL: ${{ vars.SEARXIV_URL }}
+          PIPELINE_INGEST_TOKEN: ${{ secrets.PIPELINE_INGEST_TOKEN }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_CONTEXT_TOKENS: ${{ vars.AI_CONTEXT_TOKENS }}
+          MODEL_PRICES_TOML: ${{ vars.MODEL_PRICES_TOML }}
+          DAILY_LIMIT_USD_MICROS: ${{ vars.DAILY_LIMIT_USD_MICROS }}
+          LISTING_DAY: ${{ inputs.day }}
+        run: |
+          [[ "$SEARXIV_URL" == https://* && "$AI_BASE_URL" == https://* ]] || {
+            echo "Set HTTPS origins for ingest and the AI service."
+            exit 1
+          }
+          printf '%s\n' "$MODEL_PRICES_TOML" > "$RUNNER_TEMP/prices.toml"
+          .venv/bin/python -m pipeline.daily --prices "$RUNNER_TEMP/prices.toml" --day "${LISTING_DAY:-$(date -u +%F)}"

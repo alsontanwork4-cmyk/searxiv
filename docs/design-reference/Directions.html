@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two looks for searxiv · LoRA sample deck</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 1120px; padding: 16px; color: #25272a; background: #e1e4e8; font: 16px/1.4 system-ui, sans-serif }
+  h1 { font: bold 32px Georgia, serif; margin: 0 }
+  p { margin: .55em 0 }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 }
+  select { font: inherit; min-height: 44px; padding: 0 12px }
+  main { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)) }
+  section { min-width: 0 }
+  h2 { margin: 0 0 10px; font-size: 18px }
+  h2 small { font-weight: normal }
+  img, article { width: 100%; display: block }
+  main.feed { max-width: 804px }
+  article { container-type: inline-size; background: #fff9ea; color: #103f3a }
+  .shell { height: 64cqw; background: #103f3a; color: #fff9ea; padding: 4cqw 5cqw }
+  .shell strong { display: flex; align-items: center; gap: 2cqw; font: italic bold 8cqw Georgia, serif }
+  .shell strong::before { content: "§"; text-align: center; width: 10cqw; line-height: 10cqw; background: #c6edbb; color: #103f3a; border-radius: 50% }
+  .shell p, .tabs { display: flex; justify-content: space-between; align-items: center; font: bold 3.6cqw system-ui, sans-serif; margin: 4cqw 0 }
+  .shell p:nth-child(3) { border-block: 1px solid #8ebaa9; padding-block: 3cqw }
+  .shell p:last-child { display: block; font-weight: normal; line-height: 1.6 }
+  .tabs { height: calc(84400cqw / 390 - 189cqw); margin: 0; padding: 5cqw; background: #e1eadd }
+  u { text-decoration-color: #ef895d; text-underline-offset: 1.2cqw; text-decoration-thickness: .7cqw }
+  .sheet { height: 125cqw; padding: 6cqw; display: flex; flex-direction: column; font: 3.8cqw/1.4 system-ui, sans-serif; border-left: 1.6cqw solid #bb482b }
+  header, footer { display: flex; justify-content: space-between; font: bold 3cqw/1.4 monospace; text-transform: uppercase; letter-spacing: .09em }
+  footer { margin-top: auto; border-top: 1px solid; padding-top: 2cqw }
+  h3 { font: 7.25cqw/1.04 Georgia, serif; margin: 5cqw 0 2cqw; letter-spacing: -.035em; text-wrap: balance }
+  .sheet b, .sheet small { color: #94341f }
+  .sheet small { font-size: 3.2cqw }
+  .diagram { display: flex; align-items: center; justify-content: center; gap: 3cqw; margin: 4cqw 0 2cqw; background: #103f3a; color: #fff9ea; height: 34cqw; font: italic 6cqw Georgia, serif }
+  .diagram span { width: 23cqw; height: 23cqw; display: grid; place-items: center; border: 1px solid; background: repeating-linear-gradient(45deg, transparent 0 1.7cqw, #427368 1.7cqw 2cqw) }
+  .diagram i { background: #ef895d; color: #103f3a; display: grid; place-items: center; width: 8cqw; height: 23cqw }
+  .diagram i:last-child { align-self: flex-start; margin-top: 5.5cqw; width: 23cqw; height: 8cqw }
+  .lead { font: italic 5.2cqw/1.22 Georgia, serif }
+  ol, ul { padding-left: 6cqw }
+  li { margin: 3cqw 0 }
+  li::marker { color: #94341f; font-weight: bold }
+  table { border-collapse: collapse; margin: 6cqw 0; font-size: 3.3cqw; text-align: right; font-variant-numeric: tabular-nums }
+  td, th { padding: 2.5cqw 1cqw; border-bottom: 1px solid }
+  th:first-child { text-align: left }
+  tr:last-child { background: #c6edbb }
+  [hidden] { display: none }
+</style>
+<h1>Two looks for searxiv</h1>
+<p>Compare the approved yellow mark and white sheets with an alternative in forest green and cream.
+  Both use the same LoRA paper. The alternative condenses the slide text.</p>
+<nav aria-label="Compare samples">
+  <select aria-label="Choose a screen or slide">
+    <option value="Main">Phone feed</option>
+    <option value="Slide1Cover">1 · Cover</option>
+    <option value="Slide2Contrast">2 · Before and after</option>
+    <option value="Slide3Figure">3 · Figure</option>
+    <option value="Slide4Steps">4 · How it works</option>
+    <option value="Slide5Equation">5 · Equation</option>
+    <option value="Slide6Resultstable">6 · Results</option>
+    <option value="Slide7Limitations">7 · Limitations</option>
+    <option value="Slide8Outro">8 · Takeaways</option>
+  </select>
+</nav>
+<main class="feed">
+  <section>
+    <h2>Signal yellow <small>· Approved</small></h2>
+    <img src="screens/Main.png" alt="Approved searxiv phone feed with a yellow marker and white LoRA cover">
+  </section>
+  <section>
+    <h2>Forest green <small>· Alternative</small></h2>
+    <article>
+      <div class="shell">
+        <strong>searxiv</strong>
+        <p><u>For you</u> Trending <span>Fresh</span> Topics</p>
+        <p>Friday, 4 December <span>3 of 10 read</span></p>
+        <p>04 / 10 &nbsp; <b>Microsoft</b><br>Hu et al. · Training &amp; fine-tuning</p>
+      </div>
+      <div class="sheet">
+        <header>searxiv <span>01 / 08</span></header>
+        <h3>LoRA: Low-Rank Adaptation of Large Language Models</h3>
+        <small>Hu et al. · Microsoft · ICLR 2022</small>
+        <div class="diagram" role="img" aria-label="Frozen weight matrix plus two thin trained matrices"><span>W₀</span> + <i>B</i><i>A</i></div>
+        <small>Illustration by searxiv based on Section 4.1.</small>
+        <p class="lead">Keep the model frozen and train just two small matrices per adapted layer.</p>
+        <footer>arXiv 2106.09685 <span>2 min</span></footer>
+      </div>
+      <div class="sheet" hidden>
+        <header>searxiv <span>02 / 08</span></header>
+        <h3>How much do you store for each task?</h3>
+        <p><b>Full fine-tuning</b><br>Each task gets a separate copy of all 175 billion GPT-3 parameters.</p>
+        <p><b>LoRA</b><br>Each task needs only its own pairs of small matrices. The tasks share one frozen model.</p>
+        <p class="lead">For GPT-3, a task checkpoint shrinks from about 350 GB to 35 MB.</p>
+        <footer>arXiv 2106.09685 <span>Before and after</span></footer>
+      </div>
+      <div class="sheet" hidden>
+        <header>searxiv <span>03 / 08</span></header>
+        <h3>Two thin matrices produce one large update</h3>
+        <div class="diagram" role="img" aria-label="A large weight update equals the product of B and A"><span>ΔW</span> = <i>B</i><i>A</i></div>
+        <small>Illustration by searxiv based on Section 4.1.</small>
+        <p>Store the factors B and A. Their product has the same shape as the weight matrix it adjusts.</p>
+        <footer>arXiv 2106.09685 <span>Figure</span></footer>
+      </div>
+      <div class="sheet" hidden>
+        <header>searxiv <span>04 / 08</span></header>
+        <h3>How to adapt the model</h3>
+        <ol>
+          <li><b>Freeze W₀.</b> Keep the pretrained weights fixed.</li>
+          <li><b>Train B and A.</b> Start B at zero and A with random values. The initial update is zero.</li>
+          <li><b>Merge.</b> Add the trained update to W₀ before serving the model.</li>
+          <li><b>Switch tasks.</b> Subtract one update and add another.</li>
+        </ol>
+        <footer>arXiv 2106.09685 <span>How it works</span></footer>
+      </div>
+      <div class="sheet" hidden>
+        <header>searxiv <span>05 / 08</span></header>
+        <h3>Both paths see the same input</h3>
+        <div class="diagram">h = W₀x + BAx</div>
+        <p><b>W₀</b> is the frozen d × k matrix.</p>
+        <p><b>B</b> has shape d × r. <b>A</b> has shape r × k.</p>
+        <p><b>x</b> is the input. Add the two outputs to get h.</p>
+        <footer>arXiv 2106.09685 <span>Equation</span></footer>
+      </div>
+      <div class="sheet" hidden>
+        <header>searxiv <span>06 / 08</span></header>
+        <h3>LoRA trained 4.7 million parameters on GPT-3</h3>
+        <table>
+          <tr><th>Method</th><th>Trained</th><th>WikiSQL</th><th>MNLI-m</th></tr>
+          <tr><th>Full tuning</th><td>175,255.8M</td><td>73.8</td><td>89.5</td></tr>
+          <tr><th>BitFit</th><td>14.2M</td><td>71.3</td><td>91.0</td></tr>
+          <tr><th>Adapter (H)</th><td>7.1M</td><td>71.9</td><td>89.8</td></tr>
+          <tr><th>LoRA</th><td>4.7M</td><td>73.4</td><td>91.7</td></tr>
+        </table>
+        <small>Table 4 · GPT-3 175B accuracy (%) on two tasks.</small>
+        <footer>arXiv 2106.09685 <span>Results</span></footer>
+      </div>
+      <div class="sheet" hidden>
+        <header>searxiv <span>07 / 08</span></header>
+        <h3>One merged model serves one task at a time</h3>
+        <ul>
+          <li>Once the update merges into W₀, different tasks cannot share a batch.</li>
+          <li>The researchers choose which weights to adapt and what rank to use.</li>
+          <li>The tests cover language understanding and generation.</li>
+        </ul>
+        <footer>arXiv 2106.09685 <span>Limitations</span></footer>
+      </div>
+      <div class="sheet" hidden>
+        <header>searxiv <span>08 / 08</span></header>
+        <h3>Why it matters</h3>
+        <p class="lead">One frozen base model can support many tasks.</p>
+        <p>Each task adds a small update. Training and storing that update takes fewer parameters than a full copy.</p>
+        <p>Merge the update before serving to keep the original inference speed.</p>
+        <footer>arXiv 2106.09685 <span>Takeaways</span></footer>
+      </div>
+      <div class="tabs"><u>Feed</u> Explore <span>Flow</span> Library <span>Settings</span></div>
+    </article>
+  </section>
+</main>
+<script>
+  const picker = document.querySelector("select");
+  const approved = document.querySelector("img");
+  function compare() {
+    const index = picker.selectedIndex;
+    approved.src = "screens/" + picker.value + ".png";
+    approved.alt = "Approved LoRA sample · " + picker.selectedOptions[0].text;
+    document.querySelector("main").classList.toggle("feed", index === 0);
+    document.querySelectorAll(".shell, .tabs").forEach(el => el.hidden = index !== 0);
+    document.querySelectorAll(".sheet").forEach((el, i) => el.hidden = i !== Math.max(0, index - 1));
+  }
+  picker.addEventListener("change", compare);
+  compare();
+</script>
+</html>

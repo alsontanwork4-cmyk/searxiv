@@ -9,13 +9,13 @@ const sessionCookie = "__Host-searxiv-session";
 const sessionLifetime = 30 * 24 * 60 * 60;
 const sessionOptions = /** @type {const} */ ({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
 
-/** @param {import("hono").Context<GuestEnv>} c */
+/** @template {GuestEnv} T @param {import("hono").Context<T>} c */
 export function readSessionToken(c) {
   const token = getCookie(c, sessionCookie);
   return token && /^[\w-]{43}$/.test(token) ? token : null;
 }
 
-/** @param {import("hono").Context<GuestEnv>} c @returns {Promise<import("./identity.js").Guest | null>} */
+/** @template {GuestEnv} T @param {import("hono").Context<T>} c @returns {Promise<import("./identity.js").Guest | null>} */
 export async function findAccount(c) {
   const token = readSessionToken(c);
   return token ? c.env.DB.prepare(`

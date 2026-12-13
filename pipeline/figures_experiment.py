@@ -2,10 +2,8 @@
 
 import argparse
 import json
-import re
 import shutil
 import tempfile
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 from tarfile import TarError
 from xml.etree import ElementTree
@@ -23,38 +21,6 @@ from pipeline.figure_review import (
 )
 
 _ENDPOINTS = {"latex": "src", "html": "html", "pdf": "pdf"}
-
-
-def _read_metadata(client: ArxivClient, arxiv_id: str) -> Paper:
-    if not re.fullmatch(r"\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7}", arxiv_id):
-        raise ValueError("Expected an unversioned arXiv ID.")
-    body = client.get(
-        "https://oaipmh.arxiv.org/oai",
-        params={
-            "verb": "GetRecord",
-            "metadataPrefix": "arXivRaw",
-            "identifier": f"oai:arXiv.org:{arxiv_id}",
-        },
-    )
-    record = ElementTree.fromstring(body).find(".//{*}arXivRaw")
-    if record is None or record.findtext("{*}id") != arxiv_id:
-        raise ValueError(f"arXiv metadata is missing for {arxiv_id}.")
-    versions = record.findall("{*}version")
-    version = int(versions[-1].get("version", "").removeprefix("v"))
-    published = parsedate_to_datetime(versions[0].findtext("{*}date", "")).date()
-    pinned = f"{arxiv_id}v{version}"
-    return Paper(
-        arxiv_id,
-        version,
-        " ".join(record.findtext("{*}title", "").split()),
-        " ".join(record.findtext("{*}abstract", "").split()),
-        " ".join(record.findtext("{*}authors", "").split()),
-        tuple(record.findtext("{*}categories", "").split()),
-        published.isoformat(),
-        record.findtext("{*}license", "").strip() or None,
-        f"https://arxiv.org/abs/{pinned}",
-        f"https://arxiv.org/pdf/{pinned}",
-    )
 
 
 def _compare_paper(
@@ -178,7 +144,7 @@ def run(
     papers = []
     with ArxivClient(transport=arxiv_transport, pacer=arxiv_pacer) as client:
         for arxiv_id in arxiv_ids:
-            paper = _read_metadata(client, arxiv_id)
+            paper = client.metadata(arxiv_id)
             reuse = paper.licence is not None and licence_key(paper.licence) in allowed
             papers.append(_compare_paper(client, paper, output, reuse, review_choices))
     summary = {

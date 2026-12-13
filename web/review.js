@@ -4,6 +4,7 @@ import { html } from "hono/html";
 import { renderBoardTile } from "./board-tile.js";
 import { commentModerationRoutes } from "./comment-moderation.js";
 import { carouselAssets, renderDeck } from "./deck.js";
+import { slideLines } from "./deck-text.js";
 import { markFlagsReviewed, readDeckFlags, renderReviewFlags } from "./flags.js";
 import { privateNavigation, privateScreenAssets } from "./private-screens.js";
 import { sheetIcon } from "./reader-sheets.js";
@@ -11,6 +12,7 @@ import { page } from "./reader-shell.js";
 import { decideDeck, decisionForms, deckDecisions, deckStatus, recordDeckAction, renderReviewHistory } from "./review-actions.js";
 import { editSlide, slideEditor } from "./review-editor.js";
 import { reviewEvidence } from "./review-evidence.js";
+import { reviewSelection } from "./selection.js";
 
 /** @typedef {import("./identity.js").GuestEnv & { Bindings: { REVIEWER_EMAIL_ALLOWLIST?: string } }} ReviewEnv */
 /** @typedef {{ arxivId: string, paperVersion: number, title: string, submittedAt: string,
@@ -21,7 +23,7 @@ import { reviewEvidence } from "./review-evidence.js";
  * sourceUrl: string }} ReviewPaper */
 /** @typedef {{ reviewerId: string, approvedAt: string }} Approval */
 /** @typedef {{ paper: ReviewPaper, deck: Deck, evidence: Evidence[], state: import("./review-actions.js").DeckState,
- * isPublic: boolean, returnedForReview: boolean, approval: Approval | null,
+ * isPublic: boolean, returnedForReview: boolean, approval: Approval | null, regenerations: number, regenerationId: number | null,
  * history: import("./review-actions.js").ReviewAction[], flags: import("./flags.js").SlideFlag[] }} ReviewDetail */
 
 const reviewNavigation = privateNavigation("Reviewers only", "Review", "/review", html`<path d="M4 6h16M4 12h16M4 18h10"/>`);
@@ -105,21 +107,26 @@ async function readReviewedDecks(db) {
   return /** @type {Pick<QueueEntry, "arxivId" | "paperVersion" | "title">[]} */ (results);
 }
 
-/** @param {ReviewEnv["Bindings"]["DB"]} db @param {string} arxivId @param {string} version */
+/** @param {ReviewEnv["Bindings"]["DB"]} db @param {string} arxivId @param {string} version
+ * @returns {Promise<ReviewDetail | null>} */
 async function readReviewDeck(db, arxivId, version) {
   const paperVersion = deckVersion(version);
   if (paperVersion === null) return null;
   /** @type {{ content: string, evidence: string, abstract: string | null, state: ReviewDetail["state"],
    * reviewerId: string | null, approvedAt: string | null, isPublic: number,
-   * returnedAt: string | null, history: string } | null} */
+   * returnedAt: string | null, history: string, regenerations: number, regenerationId: number | null } | null} */
   const row = await db.prepare(`
     SELECT deck.content, deck.evidence, deck.state, deck.returned_to_review_at AS returnedAt, metadata.abstract,
            approval.reviewer_id AS reviewerId, approval.acted_at AS approvedAt,
+           (SELECT count(*) FROM review_actions
+            WHERE arxiv_id = deck.arxiv_id AND action_type = 'regeneration_requested') AS regenerations,
+           (SELECT max(id) FROM review_actions WHERE arxiv_id = deck.arxiv_id
+            AND paper_version = deck.paper_version AND action_type = 'regeneration_requested') AS regenerationId,
            (deck.arxiv_id, deck.paper_version) IN (SELECT arxiv_id, paper_version FROM published_decks) AS isPublic,
            (SELECT json_group_array(json_patch(json_object(
              'action', action_type, 'reviewerId', reviewer_id, 'actedAt', acted_at, 'note', note
-           ), json_object('commentId', comment_id)) ORDER BY id)
-            FROM review_actions
+           ), json_object('commentId', comment_id, 'attemptId', request_id)) ORDER BY id)
+            FROM review_actions LEFT JOIN deck_attempts ON request_id = id
             WHERE arxiv_id = deck.arxiv_id AND paper_version = deck.paper_version) AS history
     FROM decks AS deck
     LEFT JOIN paper_metadata AS metadata
@@ -142,37 +149,46 @@ async function readReviewDeck(db, arxivId, version) {
     paper: { arxivId, paperVersion, title: cover.originalTitle, abstract: row.abstract,
       sourceUrl: `https://arxiv.org/abs/${sourceId}v${paperVersion}` },
     deck, evidence, state: row.state, isPublic: row.isPublic === 1, history: JSON.parse(row.history),
+    regenerations: row.regenerations, regenerationId: row.regenerationId,
     returnedForReview: row.isPublic === 1 && row.returnedAt !== null,
     approval: row.reviewerId && row.approvedAt ? { reviewerId: row.reviewerId, approvedAt: row.approvedAt } : null,
     flags: await readDeckFlags(db, arxivId, paperVersion),
   };
 }
 
-/** @param {ReviewEnv["Bindings"]["DB"]} db @param {string} arxivId @param {string} version @param {string} reviewerId */
-async function approveDeck(db, arxivId, version, reviewerId) {
+/** @param {ReviewEnv["Bindings"]["DB"]} db @param {string} arxivId @param {string} version
+ * @param {string} reviewerId @param {string | undefined} attempt */
+async function approveDeck(db, arxivId, version, reviewerId, attempt) {
   const paperVersion = deckVersion(version);
   if (paperVersion === null) return null;
+  // A stale review tab must never approve the replacement draft.
   const change = db.prepare(`
     UPDATE decks SET state = 'published', returned_to_review_at = NULL
     WHERE arxiv_id = ? AND paper_version = ?
+      AND (SELECT max(id) FROM review_actions WHERE arxiv_id = decks.arxiv_id
+           AND paper_version = decks.paper_version AND action_type = 'regeneration_requested') IS ?
       AND (state = 'in_review' OR (returned_to_review_at IS NOT NULL
            AND (arxiv_id, paper_version) IN (SELECT arxiv_id, paper_version FROM published_decks)))
-  `).bind(arxivId, paperVersion);
+  `).bind(arxivId, paperVersion, attempt === undefined ? null : deckVersion(attempt) ?? -1);
   const action = await recordDeckAction(db, change, { arxivId, paperVersion }, reviewerId, "approved", null,
     markFlagsReviewed(db, arxivId, paperVersion));
   return action ? { reviewerId: action.reviewerId, approvedAt: action.actedAt } : null;
 }
 
+/** @param {ReviewEnv["Bindings"]} env @param {string | undefined} accountId */
+export async function isReviewer(env, accountId) {
+  const allowlist = env.REVIEWER_EMAIL_ALLOWLIST?.trim().toLowerCase();
+  if (!allowlist || !accountId) return false;
+  const email = await env.DB.prepare("SELECT verified_email FROM google_accounts WHERE guest_id = ?")
+    .bind(accountId).first("verified_email");
+  return typeof email === "string" && allowlist.split(/[\s,]+/).includes(email);
+}
+
 /** @type {import("hono").MiddlewareHandler<ReviewEnv>} */
 const requireReviewer = createMiddleware(async (c, next) => {
   c.header("Cache-Control", "private, no-store");
-  const allowlist = c.env.REVIEWER_EMAIL_ALLOWLIST?.trim().toLowerCase();
   const guest = c.get("guest");
-  if (allowlist && guest.account) {
-    const email = await c.env.DB.prepare("SELECT verified_email FROM google_accounts WHERE guest_id = ?")
-      .bind(guest.id).first("verified_email");
-    if (typeof email === "string" && allowlist.split(/[\s,]+/).includes(email)) return next();
-  }
+  if (guest.account && await isReviewer(c.env, guest.id)) return next();
   return c.req.path.startsWith("/api/") ? c.json({ error: "Page not found." }, 404) : c.notFound();
 });
 
@@ -194,6 +210,7 @@ reviewRoutes.use("/api/review/*", requireReviewer);
 reviewRoutes.use("/review/comments/:id/*", requireReviewOrigin);
 reviewRoutes.use("/api/review/comments/:id/*", requireReviewOrigin);
 reviewRoutes.route("/", commentModerationRoutes);
+reviewRoutes.get("/review/selection", reviewSelection);
 reviewRoutes.get("/api/review/decks", async (c) => {
   const rows = await readQueue(c.env.DB);
   return c.json({ decks: rows.map(({ arxivId, paperVersion, title, submittedAt, returnedAt }) =>
@@ -208,10 +225,10 @@ reviewRoutes.get(`/api/review/decks${detailRoute}`, async (c) => {
 
 reviewRoutes.post(`/api/review/decks${detailRoute}/approve`, requireReviewOrigin, async (c) => {
   const { arxivId, paperVersion } = c.req.param();
-  const approval = await approveDeck(c.env.DB, arxivId, paperVersion, c.get("guest").id);
+  const approval = await approveDeck(c.env.DB, arxivId, paperVersion, c.get("guest").id, c.req.query("attempt"));
   if (approval) return c.json({ state: "published", approval });
   const detail = await readReviewDeck(c.env.DB, arxivId, paperVersion);
-  return detail ? c.json({ error: "Deck is no longer awaiting approval." }, 409) : c.json({ error: "Deck not found." }, 404);
+  return detail ? c.json({ error: "Reopen the current deck before approving." }, 409) : c.json({ error: "Deck not found." }, 404);
 });
 
 reviewRoutes.post(`/api/review/decks${detailRoute}/slides/:slide`, requireReviewOrigin, async (c) => {
@@ -295,6 +312,7 @@ reviewRoutes.get("/review", async (c) => {
         <a href="/review" aria-current="page">Waiting ${decks.length}</a>
         <a href="/review/decks">Browse reviewed decks</a>
         <a href="/review/comments">Reported comments</a>
+        <a href="/review/selection">Paper selection</a>
       </nav>
       ${decks.length ? html`<div class="private-table-scroll" role="region" aria-label="Review queue table" tabindex="0">
         <table class="private-table review-queue-table" aria-label="Decks awaiting approval">
@@ -339,6 +357,31 @@ reviewRoutes.get("/review/decks", async (c) => {
   `);
 });
 
+reviewRoutes.get("/review/attempts/:requestId", async (c) => {
+  const requestId = deckVersion(c.req.param("requestId"));
+  if (!requestId) return c.notFound();
+  /** @type {{ arxivId: string, paperVersion: number, content: string, evidence: string } | null} */
+  const row = await c.env.DB.prepare(`
+    SELECT arxiv_id AS arxivId, paper_version AS paperVersion, content, evidence
+    FROM deck_attempts JOIN review_actions ON request_id = id WHERE request_id = ?
+  `).bind(requestId).first();
+  if (!row) return c.notFound();
+  const deck = /** @type {Deck} */ (JSON.parse(row.content));
+  const evidence = /** @type {Evidence[]} */ (JSON.parse(row.evidence));
+  return page(c, "Earlier draft", html`
+    <article class="private-screen">
+      <a href="${reviewPath(row)}">Back to current deck</a>
+      <h1>Earlier draft of ${row.arxivId}v${row.paperVersion}</h1>
+      <p>${deck.summary}</p>
+      ${deck.slides.map((slide) => html`<h2>Slide ${slide.number}</h2>
+        ${slideLines(slide).filter(Boolean).map((line) => html`<p>${line}</p>`)}`)}
+      <h2>Number evidence</h2>
+      ${evidence.map(({ path, value, passage }) => html`
+        <p>${path} ${value}</p><blockquote>${passage ?? "No matching passage found."}</blockquote>`)}
+    </article>
+  `, { head: reviewAssets, privateNavigation: reviewNavigation });
+});
+
 reviewRoutes.get(`/review${detailRoute}`, async (c) => {
   const { arxivId, paperVersion } = c.req.param();
   const detail = await readReviewDeck(c.env.DB, arxivId, paperVersion);
@@ -349,6 +392,7 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
     : detail.state === "published" && !detail.isPublic ? "Deck superseded."
       : deckStatus[detail.state] ?? "Deck awaiting submission.";
   const url = reviewPath(paper);
+  const attempt = detail.regenerationId;
   const requested = deckVersion(c.req.query("slide") ?? "");
   const currentSlide = requested && requested <= deck.slides.length ? requested : 1;
   const evidence = reviewEvidence(deck, detail.evidence, url, currentSlide, deckVersion(c.req.query("evidence") ?? ""));
@@ -361,10 +405,12 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
           <p class="review-deck-meta">
             <span${pending ? "" : html` role="status"`}><span>${status}</span></span>
             <span>arXiv ${paper.arxivId}v${paper.paperVersion}</span></p>
+          ${detail.state === "in_review" && attempt && !detail.history.some((entry) => entry.attemptId === attempt)
+            ? html`<p role="alert">Regeneration failed. Check the previous draft and reviewer note before approving.</p>` : ""}
         </div>
         <div class="review-action-bar">
-          ${decisionForms(url, detail.state, detail.isPublic)}
-          ${pending ? html`<form method="post" action="${url}/approve">
+          ${decisionForms(url, detail.state, detail.isPublic, detail.regenerations)}
+          ${pending ? html`<form method="post" action="${url}/approve${attempt ? `?attempt=${attempt}` : ""}">
             <button type="submit" class="button-primary">${sheetIcon("check")}
               ${detail.returnedForReview ? "Keep published" : "Approve and publish"}</button>
           </form>` : ""}
@@ -418,6 +464,7 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
 
 reviewRoutes.post(`/review${detailRoute}/approve`, requireReviewOrigin, async (c) => {
   const { arxivId, paperVersion } = c.req.param();
-  await approveDeck(c.env.DB, arxivId, paperVersion, c.get("guest").id);
+  const approval = await approveDeck(c.env.DB, arxivId, paperVersion, c.get("guest").id, c.req.query("attempt"));
+  if (!approval) return c.text("Reopen the current deck before approving.", 409);
   return c.redirect(`/review/${encodeURIComponent(arxivId)}/${encodeURIComponent(paperVersion)}`, 303);
 });

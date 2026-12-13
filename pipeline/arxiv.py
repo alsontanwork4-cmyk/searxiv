@@ -40,10 +40,12 @@ class ArxivRequestPacer:
         *,
         now: Callable[[], float] = monotonic,
         pause: Callable[[float], None] = sleep,
+        interval: int = _INTERVAL_SECONDS,
     ) -> None:
         self.lock = Lock()
         self._now = now
         self._pause = pause
+        self._interval = max(interval, _INTERVAL_SECONDS)
         self._next_request_at = now()
 
     @contextmanager
@@ -54,7 +56,7 @@ class ArxivRequestPacer:
         try:
             yield
         finally:
-            self._next_request_at = self._now() + _INTERVAL_SECONDS
+            self._next_request_at = self._now() + self._interval
 
 
 _LIVE_PACER = ArxivRequestPacer()
@@ -181,6 +183,21 @@ class ArxivClient:
                     raise ArxivError(f"arXiv returned HTTP {response.status_code}.")
                 return response.content
         raise ArxivError("arXiv returned too many redirects.")
+
+    def metadata(self, arxiv_id: str) -> Paper:
+        if not re.fullmatch(r"\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7}", arxiv_id):
+            raise ValueError("Expected an unversioned arXiv ID.")
+        root = self._read_oai(
+            {
+                "verb": "GetRecord",
+                "metadataPrefix": "arXivRaw",
+                "identifier": f"oai:arXiv.org:{arxiv_id}",
+            }
+        )
+        record = root.find(".//{*}arXivRaw")
+        if record is None or record.findtext("{*}id") != arxiv_id:
+            raise ValueError(f"arXiv metadata is missing for {arxiv_id}.")
+        return _paper_from_metadata(record)
 
     def listing(self, day: date) -> list[Paper]:
         paper_ids = self._listed_ids(day)

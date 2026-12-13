@@ -1,10 +1,16 @@
 import { Hono } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
+import { bodyLimit } from "hono/body-limit";
 import { timingSafeEqual } from "hono/utils/buffer";
+import { charges } from "./charges.js";
 import { checkDeck } from "./deck_contract.js";
+import { uploadFigure } from "./figures.js";
+import { regenerateDeck, regenerationIngest } from "./regeneration.js";
+import { selectionIngest } from "./selection.js";
 
 /** @typedef {import("@cloudflare/workers-types").D1Database} D1Database */
-/** @typedef {{ Bindings: { DB: D1Database, PIPELINE_INGEST_TOKEN?: string } }} IngestEnv */
+/** @typedef {{ Bindings: { DB: D1Database, PIPELINE_INGEST_TOKEN?: string,
+ * PREVIEW_IMAGES: import("@cloudflare/workers-types").R2Bucket } }} IngestEnv */
 
 /** @type {Hono<IngestEnv>} */
 export const ingest = new Hono();
@@ -21,6 +27,10 @@ const authenticatePipeline = bearerAuth({
 });
 
 ingest.use("*", authenticatePipeline);
+ingest.post("/figures", bodyLimit({ maxSize: 4 * 1024 * 1024 }), uploadFigure);
+ingest.route("/", selectionIngest);
+ingest.route("/", charges);
+ingest.route("/", regenerationIngest);
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 function isObject(value) {
@@ -39,16 +49,28 @@ function isEvidence(value) {
   });
 }
 
-/** @param {unknown} value @returns {value is { primaryTopic: string, abstract: string }} */
+/** @param {unknown} value @returns {value is { primaryTopic: string, abstract: string, licence?: string | null }} */
 function isPaperMetadata(value) {
   return isObject(value) && typeof value.primaryTopic === "string" && !!value.primaryTopic.trim() &&
-    typeof value.abstract === "string" && !!value.abstract.trim();
+    typeof value.abstract === "string" && !!value.abstract.trim() &&
+    (value.licence == null || typeof value.licence === "string");
 }
 
 /**
  * @typedef {{arxivId: string, paperVersion: number, slides: [{originalTitle: string}]}} SubmissionDeck
- * @typedef {{state: string, evidence: string, costUsdMicros: number}} DeckReceipt
+ * @typedef {{state: string, evidence: string, costUsdMicros: number, shelf: string | null}} DeckReceipt
  */
+
+ingest.post("/exists", async (c) => {
+  const { arxivId, paperVersion = null } = (await c.req.json().catch(() => null)) ?? {};
+  if (typeof arxivId !== "string" || (paperVersion !== null && !Number.isSafeInteger(paperVersion))) {
+    return c.json({ error: "Expected a paper ID and optional version." }, 422);
+  }
+  const stored = await c.env.DB.prepare(`
+    SELECT 1 FROM decks WHERE arxiv_id = ?1 AND (?2 IS NULL OR paper_version = ?2)
+  `).bind(arxivId, paperVersion).first();
+  return c.json({ exists: !!stored });
+});
 
 ingest.post("/decks", async (c) => {
   const submission = await c.req.json().catch(() => null);
@@ -70,31 +92,52 @@ ingest.post("/decks", async (c) => {
 
   const { arxivId, paperVersion, slides: [cover] } = /** @type {SubmissionDeck} */ (deck);
   const { DB } = c.env;
+  const { chargeId = null, shelf = null } = submission;
+  if (shelf !== null && shelf !== "classics") return c.json({ error: "Invalid shelf." }, 422);
+  const { requestId } = submission;
+  if (requestId !== undefined &&
+      (typeof requestId !== "number" || !Number.isSafeInteger(requestId) || typeof chargeId !== "string")) {
+    return c.json({ error: "A regeneration needs a request and a settled charge." }, 422);
+  }
+  if (chargeId !== null) {
+    const charge = typeof chargeId === "string" && await DB.prepare(`
+      SELECT request_id FROM pipeline_charges WHERE id = ? AND arxiv_id = ? AND paper_version = ?
+        AND settled = 1 AND cost_usd_micros = ?
+    `).bind(chargeId, arxivId, paperVersion, costUsdMicros).first();
+    if (!charge) return c.json({ error: "No matching settled charge." }, 422);
+    if (charge.request_id !== (requestId ?? null)) return c.json({ error: "Wrong regeneration request." }, 409);
+  }
+  if (typeof requestId === "number" && typeof chargeId === "string") {
+    const updated = await regenerateDeck(DB, requestId, deck, evidence, costUsdMicros, chargeId);
+    if (!updated) return c.json({ error: "Regeneration no longer available." }, 409);
+    return c.json({ arxivId, paperVersion, state: "in_review", evidence, costUsdMicros }, 201);
+  }
   const metadata = paperMetadata ? [DB.prepare(`
-    INSERT INTO paper_metadata (arxiv_id, paper_version, primary_topic, abstract)
-    SELECT ?, ?, ?, ? WHERE NOT EXISTS (
+    INSERT INTO paper_metadata (arxiv_id, paper_version, primary_topic, abstract, licence)
+    SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (
       SELECT 1 FROM decks WHERE arxiv_id = ? AND paper_version = ?
     )
-  `).bind(arxivId, paperVersion, paperMetadata.primaryTopic.trim(), paperMetadata.abstract.trim(), arxivId, paperVersion)] : [];
+  `).bind(arxivId, paperVersion, paperMetadata.primaryTopic.trim(), paperMetadata.abstract.trim(), paperMetadata.licence ?? null, arxivId, paperVersion)] : [];
   const results = await DB.batch([
     DB.prepare(`
-      INSERT INTO papers (arxiv_id, title) VALUES (?, ?)
+      INSERT INTO papers (arxiv_id, title, shelf) VALUES (?, ?, ?)
       ON CONFLICT (arxiv_id) DO NOTHING
-    `).bind(arxivId, cover.originalTitle),
+    `).bind(arxivId, cover.originalTitle, shelf),
     ...metadata,
     DB.prepare(`
-      INSERT INTO decks (arxiv_id, paper_version, content, evidence, cost_usd_micros)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO decks (arxiv_id, paper_version, content, evidence, cost_usd_micros, charge_id)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT (arxiv_id, paper_version) DO NOTHING
-    `).bind(arxivId, paperVersion, content, JSON.stringify(evidence), costUsdMicros),
+    `).bind(arxivId, paperVersion, content, JSON.stringify(evidence), costUsdMicros, chargeId),
     DB.prepare(`
-      SELECT state, evidence, cost_usd_micros AS costUsdMicros
+      SELECT state, evidence, cost_usd_micros AS costUsdMicros,
+             (SELECT shelf FROM papers WHERE arxiv_id = decks.arxiv_id) AS shelf
       FROM decks WHERE arxiv_id = ? AND paper_version = ?
     `).bind(arxivId, paperVersion),
   ]);
   const [inserted, stored] = results.slice(-2);
-  const receipt = /** @type {DeckReceipt} */ (stored.results[0]);
-  return c.json({ arxivId, paperVersion, ...receipt, evidence: JSON.parse(receipt.evidence) },
+  const { shelf: storedShelf, ...receipt } = /** @type {DeckReceipt} */ (stored.results[0]);
+  return c.json({ arxivId, paperVersion, ...receipt, ...(storedShelf && { shelf: storedShelf }), evidence: JSON.parse(receipt.evidence) },
     inserted.meta.changes === 1 ? 201 : 200);
 });
 

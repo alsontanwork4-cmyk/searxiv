@@ -34,6 +34,14 @@ body:has(.private-screen) > aside,
   font-size: var(--size-body);
 }
 
+.selection-table {
+  min-inline-size: var(--review-table-width);
+}
+
+.selection-table :is(th, td):is(:nth-child(2), :nth-child(3)) {
+  white-space: nowrap;
+}
+
 .private-table :is(th, td) {
   padding: var(--space-10) var(--space-md);
   border-block-end: var(--hairline);
