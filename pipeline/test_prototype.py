@@ -120,8 +120,11 @@ class PrototypeTest(unittest.TestCase):
             "Adam: A Method for Stochastic Optimization",
         )
         figure = deck["slides"][0]["figure"]
-        self.assertEqual(figure["source"], {"type": "illustration"})
-        self.assertTrue(figure["image"].startswith("data:image/svg+xml;base64,"))
+        self.assertEqual(
+            figure["source"],
+            {"type": "illustration", "attribution": "AI illustration."},
+        )
+        self.assertTrue(figure["image"].startswith("data:image/png;base64,"))
         self.assertEqual(figure["aspectRatio"], 320 / 190)
         self.assertEqual(
             figure["alt"],

@@ -7,7 +7,7 @@ import { recordDeckAction } from "./review-actions.js";
 /** @typedef {import("./review-actions.js").ReviewDeckKey} ReviewDeckKey */
 /** @typedef {{ path: string, label: string, value: string, replace: (value: string) => void }} TextField */
 
-const fixedFields = new Set(["type", "number", "image", "aspectRatio", "source", "direction", "accentColour", "links"]);
+const fixedFields = new Set(["type", "number", "image", "aspectRatio", "source", "direction", "display", "accentColour", "links"]);
 
 /** @param {string} key */
 function fieldLabel(key) {

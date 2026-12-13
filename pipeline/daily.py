@@ -2,6 +2,7 @@
 
 import argparse
 import os
+from base64 import b64decode
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -18,7 +19,6 @@ from pypdf.errors import PyPdfError
 
 from pipeline.arxiv import ArxivClient, ArxivRequestPacer
 from pipeline.deck_writer import AISettings, DeckWritingError, write_deck
-from pipeline.figure_review import cover_png
 from pipeline.ingest import IngestClient, RunOutcome
 from pipeline.listing import run_listing
 from pipeline.prototype import DEFAULT_PRICES, model_price
@@ -198,12 +198,12 @@ def run(
                 if isinstance(result, DeckWritingError):
                     step = "validating the generated deck"
                     raise result
-                step = "storing the original cover illustration"
-                cover = result.deck["slides"][0]["figure"]
-                cover["image"] = client.store_figure(cover_png(result.illustration))
-                cover["source"]["attribution"] = (
-                    "AI-generated illustration based on the paper’s method."
-                )
+                step = "storing original illustrations"
+                for slide in result.deck["slides"]:
+                    if slide["type"] in ("cover", "figure"):
+                        figure = slide["figure"] if slide["type"] == "cover" else slide
+                        png = b64decode(figure["image"].split(",", 1)[1], validate=True)
+                        figure["image"] = client.store_figure(png)
                 step = "checking evidence and submitting for review"
                 client.submit_deck(
                     result.deck,

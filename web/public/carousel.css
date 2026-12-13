@@ -76,6 +76,10 @@
   flex-direction: column;
 }
 
+[data-carousel]:has([data-original]) .framed-slide:not([hidden]) {
+  overflow: visible;
+}
+
 .framed-slide > * {
   --side-pad: calc(var(--slide-pad) * var(--slide-scale));
   font-size: max(var(--slide-small-minimum), calc(var(--size-slide-small) * var(--slide-scale)));

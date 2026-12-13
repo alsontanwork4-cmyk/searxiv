@@ -105,10 +105,13 @@ test("ingest explains a contract failure and leaves the paper version free to su
   assert.equal(refused.status, 422);
   assert.deepEqual(await refused.json(), {
     error: "Deck contract failed.",
-    errors: [{ path: "/slides", message: "A deck must include a limitations slide." }],
+    errors: [{ path: "/slides", message: "A deck must include a limitations slide or a caveat in the outro." }],
   });
 
-  const deck = { ...sampleDeck, arxivId: "2612.01002" };
+  const deck = {
+    ...invalidDeck,
+    slides: invalidDeck.slides.map((slide) => slide.type === "outro" ? { ...slide, caveat: "Small sample." } : slide),
+  };
   const corrected = await postToIngest("decks", { deck, evidence: [], costUsdMicros: 0 });
   assert.equal(corrected.status, 201);
 });

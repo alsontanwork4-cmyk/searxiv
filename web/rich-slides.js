@@ -6,12 +6,12 @@ import { sheetIcon } from "./reader-sheets.js";
  * @typedef {{type: "equation", number: number, heading: string, latex: string, intuition: string,
  * legend: {symbol: string, meaning: string, accentColour: string}[]}} EquationSlide
  * @typedef {string | number} DisplayValue
- * @typedef {{type: "results_table", number: number, heading: string, footnote: string, rowLabel?: string,
+ * @typedef {{type: "results_table", number: number, heading: string, footnote: string, rowLabel?: string, display?: "bars" | "table",
  * columns: {label: string, direction: "up" | "down" | "neutral"}[],
  * rows: {method: string, values: DisplayValue[], proposed: boolean, delta?: DisplayValue}[]}} ResultsTableSlide
  * @typedef {{type: "paper", licence: string, attribution: string} | {type: "illustration", attribution?: string}} FigureSource
  * @typedef {{type: "figure", number: number, heading: string, figureReference: string, image: string,
- * caption: string, aspectRatio: number, source: FigureSource}} FigureSlide
+ * caption: string, alt?: string, aspectRatio: number, source: FigureSource}} FigureSlide
  */
 
 /** @param {string} latex @param {boolean} [displayMode] */
@@ -87,8 +87,8 @@ export const directions = {
 };
 
 /** @param {ResultsTableSlide} slide */
-export function resultBars({ columns, rows }) {
-  if (columns.length !== 1 || rows.length < 2 || rows.length > 5) return;
+export function resultBars({ columns, rows, display }) {
+  if (display === "table" || columns.length !== 1 || rows.length < 2) return;
   const values = [];
   for (const row of rows) {
     const value = String(row.values[0]);
@@ -157,11 +157,12 @@ export function renderResultsTable(slide) {
 }
 
 /** @param {FigureSlide} slide */
-function figureCredit({ source, figureReference }) {
+function figureCredit({ source, figureReference, alt }) {
   if (source.type === "paper") {
     return html`<span class="figure-credit-tag">From the paper</span>
       <span><span>${source.attribution}</span> · <span>${source.licence}</span></span>`;
   }
+  if (alt && source.attribution) return html`<span class="figure-credit-tag">${source.attribution}</span>`;
   const section = figureReference.match(/\bSection\s+\d+(?:\.\d+)*/i)?.[0];
   return html`<span class="figure-credit-tag">Illustration</span>
     <span>Drawn by searxiv${section ? ` from ${section}` : ""}. Not a figure from the paper.</span>`;
@@ -169,10 +170,10 @@ function figureCredit({ source, figureReference }) {
 
 /** @param {FigureSlide} slide */
 export function renderFigure(slide) {
-  const alternative = `${slide.figureReference}. ${slide.caption}`;
+  const alternative = slide.alt ?? `${slide.figureReference}. ${slide.caption}`;
   return html`
     <h2>${slide.heading}</h2>
-    <div class="slide-figure" data-figure-zoom>
+    <div class="slide-figure" data-figure-zoom ${slide.source.type === "illustration" && slide.alt ? "data-original" : ""}>
       <figure>
         <div class="slide-figure-well">
           <img src="${slide.image}" alt="${alternative}" width="600"

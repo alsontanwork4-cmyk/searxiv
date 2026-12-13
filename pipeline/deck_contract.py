@@ -62,11 +62,13 @@ def check_deck(candidate: object) -> DeckVerdict:
                 }
             )
         required_type = _sequence["requiredType"]
-        if all(slide["type"] != required_type for slide in slides):
+        if not (slides and slides[-1].get("caveat")) and all(
+            slide["type"] != required_type for slide in slides
+        ):
             errors.append(
                 {
                     "path": "/slides",
-                    "message": f"A deck must include a {required_type} slide.",
+                    "message": f"A deck must include a {required_type} slide or a caveat in the outro.",
                 }
             )
         for index, slide in enumerate(slides):

@@ -780,7 +780,7 @@ Tone: plain, specific and lightly editorial; never salesy. Short declaratives, n
 Patterns *(inferred)*:
 
 - A headline is a curiosity question or a blunt claim, with one number per cover.
-- Every deck follows the same arc: hook → before/after → figure → equation → mechanism → results → the catch → takeaways and links. Limitations are a first-class slide.
+- The writer chooses how to explain each paper, including its artwork, length and sequence. Limitations can appear on their own or with the takeaways.
 - Read time always sits next to the slide count.
 
 A flaw seen: raw LaTeX leaks into some titles ("$\nabla$PO").

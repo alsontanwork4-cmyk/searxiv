@@ -191,7 +191,7 @@ class OwnerReviewTest(unittest.TestCase):
         self.assertEqual(stopped["generationRequestsTotal"], 14)
         self.assertIn("generation request limit", stopped["papers"][0]["reason"])
 
-    def test_uses_an_approved_credited_figure_and_draws_a_restricted_one_from_the_deck(
+    def test_uses_only_approved_paper_figures_and_keeps_original_artwork(
         self,
     ) -> None:
         restricted = "2612.06141v1"
@@ -233,12 +233,14 @@ class OwnerReviewTest(unittest.TestCase):
         )
 
         self.assertEqual(report["papers"][2]["figureSource"], "Illustration")
-        illustration = self.figure_slide(restricted)
-        self.assertEqual(illustration["source"], {"type": "illustration"})
-        self.assertIn("Illustration, not from the paper", illustration["caption"])
-        self.assertIn(
-            "gradient", (self.output / restricted / illustration["image"]).read_text()
+        slides = json.loads((self.output / restricted / "deck.json").read_text())[
+            "slides"
+        ]
+        self.assertEqual(
+            slides[0]["figure"]["source"],
+            {"type": "illustration", "attribution": "AI illustration."},
         )
+        self.assertFalse(any(s["type"] == "figure" for s in slides))
 
     def test_uses_the_approved_latex_figure_when_html_is_unavailable(self) -> None:
         self.figures.write_text(

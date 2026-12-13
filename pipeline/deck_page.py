@@ -53,21 +53,22 @@ def _slide(slide: dict[str, Any]) -> str:
         takeaways = "".join(f"<li>{escape(item)}</li>" for item in slide["takeaways"])
         return (
             f'<section><h2 id="{heading_id}">Takeaways</h2><ul>{takeaways}</ul>'
-            "<details><summary>BibTeX citation</summary>"
+            + _paragraph(slide.get("caveat"))
+            + "<details><summary>BibTeX citation</summary>"
             f"<pre>{escape(slide['bibtex'])}</pre></details></section>"
         )
 
     match slide["type"]:
         case "figure":
             source = slide["source"]
-            credit = ""
+            credit = _paragraph(source.get("attribution"))
             if source["type"] == "paper":
                 credit = (
                     f"<p>From the paper · {escape(source['attribution'])} "
                     f'· <a href="{escape(source["licence"])}">Licence</a></p>'
                 )
             body = (
-                f'<figure><img src="{escape(slide["image"])}" alt="{escape(slide["figureReference"])}">'
+                f'<figure><img src="{escape(slide["image"])}" alt="{escape(slide.get("alt", slide["figureReference"]))}">'
                 f"<figcaption>{escape(slide['caption'])}{credit}</figcaption></figure>"
             )
         case "contrast":
@@ -110,6 +111,8 @@ def render_page(paper: Paper, deck: dict[str, Any], *, local_pdf: bool = False) 
 <h1 id="slide-1">{headline}</h1>
 {_paragraph(deck["summary"])}
 {hero_line}
+<figure><img src="{escape(cover["figure"]["image"])}" alt="{escape(cover["figure"].get("alt", ""))}">
+<figcaption>{escape(cover["figure"]["source"].get("attribution", ""))}</figcaption></figure>
 <p><cite>{original_title}</cite><br>
 {escape(cover["authors"])} · <time datetime="{cover["date"]}">{cover["date"]}</time></p>
 <p><a href="{escape(paper.arxiv_url)}">arXiv paper</a> ·

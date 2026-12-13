@@ -263,6 +263,7 @@
 }
 
 .slide-figure-well {
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
   display: grid;
   justify-items: center;
@@ -278,6 +279,20 @@
   block-size: auto;
   max-block-size: calc(var(--slide-figure-height) * var(--slide-scale));
   object-fit: contain;
+}
+
+[data-original] .slide-figure-well img {
+  inline-size: 100%;
+  max-block-size: 85cqw;
+}
+
+[data-original] .slide-figure-well button {
+  inset: calc(100% + var(--space-xs)) 0 auto auto;
+}
+
+[data-original] figcaption .figure-credit {
+  padding-inline-end: calc(var(--touch) + var(--space-xs));
+  min-block-size: var(--touch);
 }
 
 .figure-credit {

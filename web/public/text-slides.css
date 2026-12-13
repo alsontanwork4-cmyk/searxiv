@@ -4,6 +4,11 @@
   touch-action: inherit;
 }
 
+[data-carousel]:has([data-original]) .text-slide-body {
+  flex: 1 0 auto;
+  min-inline-size: 0;
+}
+
 .text-slide-body > h2 {
   margin: 0;
   font: var(--weight-medium) calc(var(--size-slide-heading) * var(--slide-scale)) / var(--leading-slide-heading) var(--font-display);

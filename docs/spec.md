@@ -46,7 +46,7 @@ The owner wants to offer this as a free public product, and carries its running 
 
 ## Solution
 
-A free public website that publishes about ten AI papers each weekday, each explained as a short swipeable deck of slides: a cover with the headline finding, a before-and-after, the key figure, how it works, the main equation, the results, the limitations, and the takeaways with links to the paper.
+A free public website that publishes about ten AI papers each weekday, each explained as a short swipeable deck. Each paper determines the length, story and visuals.
 
 Readers can use it with no account. They scroll a feed, browse a wall of covers by topic, search, or lean back in a one-deck-at-a-time view. They can like and comment as guests, and sign in with Google to save papers into collections and download slides.
 
@@ -79,7 +79,7 @@ The product follows InstaXiv's structure and editorial type approach, with its o
 17. As a guest, I want to copy a paper's BibTeX entry, so that I can cite it.
 18. As a guest, I want to zoom into a figure, so that I can read small detail.
 19. As a guest, I want every figure to say whether it is from the paper or an illustration, so that I know what the authors actually drew.
-20. As a guest, I want a limitations slide on every deck, so that I do not come away with an overstated view.
+20. As a guest, I want a clear account of the limitations in every deck, so that I do not come away with an overstated view.
 21. As a guest, I want equations rendered properly with each symbol explained, so that I can follow the maths.
 22. As a guest, I want a paper's own page with a shareable address, so that I can send it to someone.
 23. As a guest arriving from a shared link, I want to see clearly which paper I was sent, so that I am not confused by the feed around it.
@@ -265,12 +265,12 @@ Every deck starts with a cover and ends with an outro. The eight slide types and
 |---|---|
 | Cover | Kicker, headline, optional hero statistic (value and label), original title, short author line, date, optional affiliation and venue, and a figure (image, aspect ratio, source, text alternative when supplied) |
 | Contrast | Heading, a "before" (label and text), an "after" (label and text), optional takeaway |
-| Figure | Heading, figure reference, caption, image, aspect ratio, **source** (from the paper, or illustration), and for paper figures the licence and attribution |
-| Steps | Heading, three or four steps each with a title and body |
+| Figure | Heading, figure reference, caption, image, optional alternative text, aspect ratio, **source** (from the paper, or illustration), and for paper figures the licence and attribution |
+| Steps | Heading, one or more steps each with a title and body |
 | Equation | Heading, LaTeX, a plain-language intuition, a legend of symbols with meanings and accent colours |
-| Results table | Heading, columns with a better-direction marker, rows with method, values, a "proposed" marker and optional delta, a footnote |
+| Results table | Heading, columns with a better-direction marker, rows with method, values, a "proposed" marker and optional delta, a footnote, optional table or bar display |
 | Limitations | Heading, caveats each with a title and detail, optional "best used when" |
-| Outro | Takeaways, links (PDF, arXiv page, optional code, project and model pages), BibTeX |
+| Outro | Takeaways, a caveat if there is no limitations slide, links (PDF, arXiv page, optional code, project and model pages), BibTeX |
 
 Cover figures and figure slides use the same source rules from decision 3. Paper figures require a licence and attribution. Illustrations carry an explicit credit on the slide.
 

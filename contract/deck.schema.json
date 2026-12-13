@@ -119,6 +119,7 @@
         "number": {},
         "heading": {"$ref": "#/$defs/text"},
         "figureReference": {"$ref": "#/$defs/text"},
+        "alt": {"$ref": "#/$defs/text"},
         "caption": {"$ref": "#/$defs/text"},
         "image": {"$ref": "#/$defs/text"},
         "aspectRatio": {"$ref": "#/$defs/figureAspectRatio"},
@@ -147,8 +148,7 @@
         "heading": {"$ref": "#/$defs/text"},
         "steps": {
           "type": "array",
-          "minItems": 3,
-          "maxItems": 4,
+          "minItems": 1,
           "items": {
             "type": "object",
             "required": ["title", "body"],
@@ -193,6 +193,7 @@
         "type": {},
         "number": {},
         "heading": {"$ref": "#/$defs/text"},
+        "display": {"enum": ["table", "bars"]},
         "rowLabel": {"$ref": "#/$defs/text"},
         "columns": {
           "type": "array",
@@ -254,6 +255,7 @@
       "properties": {
         "type": {},
         "number": {},
+        "caveat": {"$ref": "#/$defs/text"},
         "takeaways": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}},
         "links": {
           "type": "object",

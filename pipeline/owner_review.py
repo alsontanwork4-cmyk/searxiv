@@ -279,9 +279,7 @@ def run(
             price = model_price(prices_path, configured.model)
             settings = configured
         budget.reserve()
-        return write_deck(
-            paper, settings, transport=ai_transport, include_method_steps=True
-        )
+        return write_deck(paper, settings, transport=ai_transport)
 
     reports = []
     with ArxivClient(transport=arxiv_transport, pacer=arxiv_pacer) as arxiv:

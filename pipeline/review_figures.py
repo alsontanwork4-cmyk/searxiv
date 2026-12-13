@@ -1,4 +1,4 @@
-"""Attach a credited paper figure or a diagram from the deck's method steps."""
+"""Attach only an approved paper figure, keeping the writer's original art otherwise."""
 
 from pathlib import Path
 from tarfile import TarError
@@ -8,7 +8,7 @@ from pypdf.errors import PyPdfError
 
 from pipeline.arxiv import ArxivClient, ArxivError
 from pipeline.figure_handler import Figure, html_figures, latex_figures
-from pipeline.figure_review import ILLUSTRATION_LABEL, draw_diagram, licence_key
+from pipeline.figure_review import licence_key
 from pipeline.source_reader import Paper
 
 _BROWSER_FORMATS = {"SVG", "PNG", "JPEG", "WEBP"}
@@ -81,33 +81,10 @@ def attach_figure(
         }
         note = "The paper licence is on the prototype allowlist and the figure credits were checked."
     else:
-        method = next(
-            (slide for slide in deck["slides"] if slide["type"] == "steps"), None
+        return (
+            "Illustration",
+            "Original artwork. No approved paper figure was available.",
         )
-        if method is None:
-            raise ValueError(
-                "The AI deck omitted the method steps needed for its illustration."
-            )
-        image, ratio = draw_diagram(
-            directory,
-            method["heading"],
-            [[step["title"], step["body"]] for step in method["steps"]],
-        )
-        slide = {
-            "heading": "Method diagram",
-            "caption": f"{ILLUSTRATION_LABEL}. The steps are explained below.",
-            "figureReference": "Method diagram based on the paper text",
-            "image": image,
-            "aspectRatio": ratio,
-            "source": {"type": "illustration"},
-        }
-        source = "Illustration"
-        if not reuse:
-            note = "The recorded paper licence is outside the prototype allowlist or unknown."
-        elif choice is None:
-            note = "No figure has a recorded credit check for this paper version."
-        else:
-            note = "The approved figure was unavailable or too small. A reviewer can check the PDF."
 
     deck["slides"].insert(1, {"type": "figure", **slide})
     for number, item in enumerate(deck["slides"], start=1):

@@ -55,7 +55,7 @@ export function slideLines(slide) {
     case "outro":
       return [
         "Takeaways", ...slide.takeaways.map((takeaway) => `- ${takeaway}`),
-        "", "Sources", ...Object.values(slide.links), "", "BibTeX", slide.bibtex,
+        ...(slide.caveat ? [slide.caveat] : []), "", "Sources", ...Object.values(slide.links), "", "BibTeX", slide.bibtex,
       ];
     default:
       return ["Slide unavailable"];

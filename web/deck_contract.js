@@ -4,7 +4,7 @@ import schema from "../contract/deck.schema.json" with { type: "json" };
 
 /** @typedef {{path: string, message: string}} DeckError */
 /** @typedef {{valid: boolean, errors: DeckError[]}} DeckVerdict */
-/** @typedef {{type: string, number: number}} SlidePosition */
+/** @typedef {{type: string, number: number, caveat?: string}} SlidePosition */
 
 const deckSchema = /** @type {import("@cfworker/json-schema").Schema} */ (
   /** @type {unknown} */ (schema)
@@ -53,10 +53,10 @@ export function checkDeck(candidate) {
       message: `A deck must end with an ${sequence.lastType} slide.`,
     });
   }
-  if (!slides.some((slide) => slide.type === sequence.requiredType)) {
+  if (!slides.some((slide) => slide.type === sequence.requiredType) && !slides.at(-1)?.caveat) {
     errors.push({
       path: "/slides",
-      message: `A deck must include a ${sequence.requiredType} slide.`,
+      message: `A deck must include a ${sequence.requiredType} slide or a caveat in the outro.`,
     });
   }
   for (const [index, slide] of slides.entries()) {

@@ -42,7 +42,7 @@ export const carouselAssets = html`
  * @typedef {{type: "steps", number: number, heading: string, steps: {title: string, body: string}[]}} StepsSlide
  * @typedef {{type: "limitations", number: number, heading: string,
  * caveats: {title: string, detail: string}[], bestUsedWhen?: string}} LimitationsSlide
- * @typedef {{type: "outro", number: number, takeaways: string[], bibtex: string,
+ * @typedef {{type: "outro", number: number, takeaways: string[], caveat?: string, bibtex: string,
  * links: {pdf: string, arxiv: string, code?: string, project?: string, model?: string}}} OutroSlide
  * @typedef {import("./rich-slides.js").EquationSlide} EquationSlide
  * @typedef {import("./rich-slides.js").ResultsTableSlide} ResultsTableSlide
@@ -139,6 +139,7 @@ function renderOutro(slide, shareId) {
     <ul class="outro-takeaways" role="list">
       ${slide.takeaways.map((takeaway) => html`<li class="text-slide-copy"><span>${takeaway}</span></li>`)}
     </ul>
+    ${slide.caveat ? html`<p class="text-slide-copy">${slide.caveat}</p>` : ""}
     <div class="outro-end" data-bibtex-citation>
       ${renderPaperLinks(slide.links, html`
         <li><button type="button" hidden>${sheetIcon("quote")}Copy BibTeX</button></li>
