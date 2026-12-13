@@ -3,12 +3,14 @@
 import os
 from base64 import b64encode
 from pathlib import Path
+from threading import BoundedSemaphore
 from typing import Any
 
 from playwright.sync_api import Error, Page, sync_playwright
 
 # The document has an opaque origin and no access to the app or the network.
 _POLICY = "sandbox; default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+_BROWSERS = BoundedSemaphore(3)
 _FIT = Path(__file__).with_name("fit-slide.js").read_text(encoding="utf-8")
 _BASE = "body{margin:0}*,*::before,*::after{box-sizing:border-box}"
 
@@ -40,7 +42,7 @@ def render_artwork(draft: dict[str, Any]) -> list[dict[str, Any]]:
     slides = []
     caveats = []
     try:
-        with sync_playwright() as driver:
+        with _BROWSERS, sync_playwright() as driver:
             browser = driver.chromium.launch(
                 channel="chrome" if Path("/usr/bin/google-chrome").exists() else None,
                 chromium_sandbox=True,

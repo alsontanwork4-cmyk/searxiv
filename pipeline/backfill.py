@@ -8,12 +8,16 @@ import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
 
 import httpx
 from dotenv import load_dotenv
 
 from pipeline.backfill_slide import generate
-from pipeline.deck_writer import AISettings
+from pipeline.deck_writer import AISettings, DeckWritingError
+
+WORKERS = 100
+_download = Lock()
 
 AI = re.compile(
     r"\b(?:AI|artificial intelligence|machine learning|deep learning|reinforcement learning|"
@@ -78,6 +82,13 @@ def fetch(key: str) -> bytes:
     return bytes(buf)
 
 
+def claim(db: sqlite3.Connection) -> sqlite3.Row | None:
+    with db:
+        return db.execute("""UPDATE jobs SET state='pdf', attempts=attempts+1
+          WHERE id=(SELECT id FROM jobs WHERE state IN ('queued','retry') AND due<=unixepoch()
+                    ORDER BY priority, due=0, due, id LIMIT 1) RETURNING id, attempts""").fetchone()
+
+
 def worker() -> None:
     db = sqlite3.connect("catalog.db", timeout=120)
     db.row_factory = sqlite3.Row
@@ -86,10 +97,7 @@ def worker() -> None:
             print("Low disk space, paused")
             time.sleep(600)
             continue
-        with db:
-            job = db.execute("""UPDATE jobs SET state='running', attempts=attempts+1
-              WHERE id=(SELECT id FROM jobs WHERE state IN ('queued','retry') AND due<=unixepoch()
-                        ORDER BY priority, due=0, due, id LIMIT 1) RETURNING id, attempts""").fetchone()
+        job = claim(db)
         if not job:
             time.sleep(60)
             continue
@@ -99,10 +107,21 @@ def worker() -> None:
         phase = "pdf"
         try:
             if not dest.exists() and not dest.with_suffix("").exists():
-                pdf = fetch(f"{pid}v{row['version']}")
+                with _download:
+                    pause = Path("astra.pause")
+                    while (
+                        pause.exists()
+                        and (delay := pause.stat().st_mtime - time.time()) > 0
+                    ):
+                        time.sleep(min(delay, 60))
+                    pdf = fetch(f"{pid}v{row['version']}")
+                with db:
+                    db.execute("UPDATE jobs SET state='running' WHERE id=?", (pid,))
                 phase = "slides"
-                generate(dict(row), pdf, dest)
-                del pdf
+                try:
+                    generate(dict(row), pdf, dest)
+                finally:
+                    del pdf
             with db:
                 db.execute(
                     "UPDATE jobs SET state='ready',error=NULL,version=? WHERE id=?",
@@ -113,6 +132,14 @@ def worker() -> None:
             reason = f"{phase} {type(e).__name__}"
             if isinstance(e, httpx.HTTPStatusError):
                 reason += f" {e.response.status_code}"
+            if isinstance(e, DeckWritingError) and (
+                code := re.search(r"HTTP (\d{3})", str(e))
+            ):
+                reason += " " + code[1]
+                if code[1] in ("401", "403", "429", "503"):
+                    until = time.time() + 300
+                    Path("astra.pause").touch()
+                    os.utime("astra.pause", (until, until))
             print(pid, reason)
             delay = min(86400, 600 * 3 ** min(5, job["attempts"] - 1))
             with db:
@@ -137,10 +164,12 @@ def main() -> None:
         db = sqlite3.connect("catalog.db", timeout=120)
         enqueue(db)
         with db:
-            db.execute("UPDATE jobs SET state='queued' WHERE state='running'")
+            db.execute(
+                "UPDATE jobs SET state='queued' WHERE state IN ('pdf','running')"
+            )
         refresh = time.monotonic() + 3600
-        pool = ThreadPoolExecutor(3)
-        futures = [pool.submit(worker) for _ in range(3)]
+        pool = ThreadPoolExecutor(WORKERS)
+        futures = [pool.submit(worker) for _ in range(WORKERS)]
         while True:
             time.sleep(60)
             for f in futures:

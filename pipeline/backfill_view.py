@@ -44,7 +44,7 @@ def library(db: sqlite3.Connection, page: int) -> str:
         if re.fullmatch(PAPER, key)
     )
     return f"""<h1>AI papers · 2026</h1>
-<strong>{ready:,} of {total:,} drafts ready</strong> · {counts.get("running", 0):,} running · {counts.get("retry", 0):,} awaiting retry
+<strong>{ready:,} of {total:,} drafts ready</strong> · {counts.get("running", 0):,} generating · {counts.get("pdf", 0):,} waiting for PDFs · {counts.get("retry", 0):,} awaiting retry
 <small>{tagged:,} tagged cs.AI, including cross-listings · {total - tagged:,} related category or keyword matches</small>
 <progress value="{ready}" max="{max(total, 1)}" aria-label="Drafts ready"></progress>
 {nav}</nav><main>{cards or "No drafts on this page yet."}</main>"""
