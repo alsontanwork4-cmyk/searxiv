@@ -182,7 +182,7 @@
   white-space: nowrap;
 }
 
-.review-approval button {
+.review-approval .button-primary {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -386,7 +386,7 @@
     display: block;
   }
 
-  .review-approval button {
+  .review-approval .button-primary {
     inline-size: auto;
     flex: none;
   }

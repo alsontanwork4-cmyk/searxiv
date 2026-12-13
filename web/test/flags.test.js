@@ -198,6 +198,10 @@ test("a reviewer can read each flag and jump to its slide", async () => {
     await flaggedResult.getByRole("link", { name: "Slide 6" }).click();
     await expect(page.getByRole("region", { name: "Deck preview" })
       .getByRole("heading", { name: "Latency on repeated requests" })).toBeVisible();
+    await page.getByText("Unpublish deck", { exact: true }).click();
+    await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+    await expect(page).not.toHaveURL(new RegExp(id));
+    assert.equal(await queued(id, reviewer), 0);
   });
 });
 

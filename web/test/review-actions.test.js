@@ -121,6 +121,8 @@ test("a reviewer sends a deck back with a note and it leaves the queue", async (
     await page.getByText("Send back for regeneration", { exact: true }).click();
     await page.getByRole("textbox", { name: "Regeneration note" }).fill(note);
     await page.getByRole("button", { name: "Send back" }).click();
+    await expect(page).not.toHaveURL(`${app.origin}/review/${id}/1`);
+    await page.goto(`${app.origin}/review/${id}/1`);
     await expect(page.getByRole("status").getByText("Deck sent back for regeneration.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
   }, { viewport: { width: 390, height: 844 } });
@@ -258,6 +260,8 @@ test("a reviewer must give a reason to reject a deck and cannot approve it after
     await page.getByText("Reject deck", { exact: true }).click();
     await page.getByRole("textbox", { name: "Rejection reason" }).fill("The paper does not support the central claim.");
     await page.getByRole("button", { name: "Reject", exact: true }).click();
+    await expect(page).not.toHaveURL(`${app.origin}/review/${id}/1`);
+    await page.goto(`${app.origin}/review/${id}/1`);
     await expect(page.getByRole("status").getByText("Deck rejected.")).toBeVisible();
   });
 

@@ -70,7 +70,7 @@ test("review pages and routes are only available to signed-in accounts with an a
   const reviewer = await signIn({ sub: "reviewer", email: reviewerEmail, email_verified: true });
   for (const cookie of ["", other, unverified]) {
     assert.doesNotMatch(await (await request("/settings", { headers: { cookie } })).text(), /Open review queue/);
-    for (const path of ["/review", "/review/2612.00001/1", "/api/review/decks", "/api/review/decks/2612.00001/1"]) {
+    for (const path of ["/review", "/review/next", "/review/2612.00001/1", "/api/review/decks", "/api/review/decks/2612.00001/1"]) {
       const response = await request(path, { headers: { cookie } });
       assert.equal(response.status, 404, path);
       assert.match(response.headers.get("cache-control") ?? "", /no-store/);
@@ -219,6 +219,37 @@ test("approval opens the next waiting deck in queue order and finishes on the em
     await expect(page.getByText("No decks awaiting approval.")).toBeVisible();
     await expect(approve).toHaveCount(0);
   }, { viewport: { width: 390, height: 844 } });
+});
+
+test("sending back and rejecting advance from the current slide without publishing", async () => {
+  const first = "2612.05806";
+  const second = "2612.05807";
+  await submitDeck(first, "Needs a revision");
+  await submitDeck(second, "Second opinion");
+  const cookie = await signIn({ sub: "return-reviewer", email: reviewerEmail, email_verified: true });
+  await withBrowserPage(async (page) => {
+    await useSession(page, cookie);
+    const firstUrl = `${app.origin}/review/${first}/2?slide=8`;
+    const secondUrl = `${app.origin}/review/${second}/2`;
+    await page.goto(firstUrl);
+    await page.getByText("Send back for regeneration", { exact: true }).click();
+    await page.getByLabel("Regeneration note").fill("Show the baseline.");
+    await page.getByRole("button", { name: "Send back" }).click();
+    await expect(page).toHaveURL(secondUrl);
+    await expect(page.locator('[data-review-slide="1"]')).toHaveAttribute("aria-current", "step");
+
+    await page.goto(firstUrl);
+    const resume = page.getByRole("link", { name: "Review the next deck" });
+    await expect(resume).toBeInViewport({ ratio: 1 });
+    await resume.click();
+    await expect(page).toHaveURL(secondUrl);
+    await page.getByText("Reject deck", { exact: true }).click();
+    await page.getByLabel("Rejection reason").fill("Unsupported conclusion.");
+    await page.getByRole("button", { name: "Reject", exact: true }).click();
+    await expect(page).toHaveURL(`${app.origin}/review`);
+    await expect(page.getByText("No decks awaiting approval.")).toBeVisible();
+  }, { viewport: { width: 390, height: 844 } });
+  for (const id of [first, second]) assert.equal((await request(`/p/${id}`)).status, 404);
 });
 
 test("the deck preview sits beside its paper and puts suspicious numbers before supported passages", async () => {

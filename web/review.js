@@ -100,6 +100,12 @@ async function readQueue(db, limit = -1) {
 }
 
 /** @param {ReviewEnv["Bindings"]["DB"]} db */
+async function nextReviewPath(db) {
+  const [next] = await readQueue(db, 1);
+  return next ? reviewPath(next) : "/review";
+}
+
+/** @param {ReviewEnv["Bindings"]["DB"]} db */
 async function readReviewedDecks(db) {
   const { results } = await db.prepare(`
     SELECT arxiv_id AS arxivId, paper_version AS paperVersion,
@@ -215,6 +221,7 @@ reviewRoutes.use("/review/comments/:id/*", requireReviewOrigin);
 reviewRoutes.use("/api/review/comments/:id/*", requireReviewOrigin);
 reviewRoutes.route("/", commentModerationRoutes);
 reviewRoutes.get("/review/selection", reviewSelection);
+reviewRoutes.get("/review/next", async (c) => c.redirect(await nextReviewPath(c.env.DB), 303));
 reviewRoutes.get("/api/review/decks", async (c) => {
   const rows = await readQueue(c.env.DB);
   return c.json({ decks: rows.map(({ arxivId, paperVersion, title, submittedAt, returnedAt }) =>
@@ -290,12 +297,16 @@ for (const [name, decision] of Object.entries(deckDecisions)) {
     /** @type {Record<string, string | File>} */
     const input = await c.req.parseBody().catch(() => ({}));
     const result = await decideDeck(c.env.DB, key, c.get("guest").id, decision, input.note);
-    if (result.status === 200) return c.redirect(url, 303);
+    if (result.status === 200) {
+      const fromQueue = decision.from === "in_review" || c.req.query("queue") === "1";
+      return c.redirect(fromQueue ? await nextReviewPath(c.env.DB) : url, 303);
+    }
     if (result.status === 404) return c.notFound();
     return page(c, decision.title, html`
       <h1>${decision.title}</h1>
       <p role="alert">${result.error}</p>
       <p><a href="${url}">Back to the deck preview</a></p>
+      <p><a href="/review/next">Review the next deck</a></p>
     `, { status: 400 });
   });
 }
@@ -413,7 +424,7 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
             ? html`<p role="alert">Regeneration failed. Check the previous draft and reviewer note before approving.</p>` : ""}
         </div>
         <div class="review-action-bar">
-          ${decisionForms(url, detail.state, detail.isPublic, detail.regenerations)}
+          ${decisionForms(url, detail.state, detail.isPublic, detail.regenerations, detail.returnedForReview)}
         </div>
       </header>
       <div class="review-columns">
@@ -461,7 +472,10 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
         <span>${paper.title}</span>
         <button type="submit" class="button-primary">${sheetIcon("check")}
           ${detail.returnedForReview ? "Keep published" : "Approve and publish"}</button>
-      </form>` : ""}
+      </form>` : html`<div class="review-approval">
+        <span>${status}</span>
+        <a class="private-button button-primary" href="/review/next">Review the next deck →</a>
+      </div>`}
     </article>
   `, { head: html`${carouselAssets}${reviewAssets}<script type="module" src="/review-preview.js"></script>`,
     privateNavigation: reviewNavigation });
@@ -470,7 +484,11 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
 reviewRoutes.post(`/review${detailRoute}/approve`, requireReviewOrigin, async (c) => {
   const { arxivId, paperVersion } = c.req.param();
   const approval = await approveDeck(c.env.DB, arxivId, paperVersion, c.get("guest").id, c.req.query("attempt"));
-  if (!approval) return c.text("Reopen the current deck before approving.", 409);
-  const [next] = await readQueue(c.env.DB, 1);
-  return c.redirect(next ? reviewPath(next) : "/review", 303);
+  if (!approval) return page(c, "Review changed", html`
+    <h1>Review changed</h1>
+    <p role="alert">Reopen the current deck before approving.</p>
+    <p><a href="${reviewPath({ arxivId, paperVersion: Number(paperVersion) })}">Reopen this deck</a></p>
+    <p><a href="/review/next">Review the next deck</a></p>
+  `, { status: 409 });
+  return c.redirect(await nextReviewPath(c.env.DB), 303);
 });

@@ -81,14 +81,14 @@ export async function decideDeck(db, key, reviewerId, decision, rawNote) {
 }
 
 /** @param {string} url @param {DeckState} state @param {boolean} isPublic @param {number} regenerations */
-export function decisionForms(url, state, isPublic, regenerations) {
+export function decisionForms(url, state, isPublic, regenerations, returnedForReview = false) {
   return Object.entries(deckDecisions)
     .filter(([, decision]) => decision.from === state && (state !== "published" || isPublic))
     .map(([name, { title, button, noteLabel, noteRequired }]) =>
       name === "regenerate" && regenerations >= maxRegenerations ? html`<span>Regeneration limit reached.</span>` : html`
       <details data-review-decision="${name}">
         <summary>${title}</summary>
-        <form method="post" action="${url}/${name}">
+        <form method="post" action="${url}/${name}${returnedForReview ? "?queue=1" : ""}">
           <p><label for="review-note-${name}">${noteLabel}</label><br>
             <textarea id="review-note-${name}" name="note" rows="3" cols="48" ${noteRequired ? "required" : ""}></textarea></p>
           <button type="submit">${button}</button>

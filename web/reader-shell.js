@@ -59,7 +59,7 @@ function themeToggle(address) {
  * @param {string} title
  * @param {ReturnType<typeof html>} content
  * @param {{
- *   status?: 200 | 400 | 401 | 404,
+ *   status?: 200 | 400 | 401 | 404 | 409,
  *   head?: ReturnType<typeof html>,
  *   sideColumn?: ReturnType<typeof html>,
  *   sideColumnLabel?: string,
