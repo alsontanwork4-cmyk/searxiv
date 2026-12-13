@@ -35,7 +35,7 @@ export function slideLines(slide) {
       ];
     case "results_table": {
       const hasDeltas = slide.rows.some(({ delta }) => delta !== undefined);
-      const columns = ["Method", ...slide.columns.map(({ label, direction }) => `${label} (${directions[direction]})`)];
+      const columns = [slide.rowLabel ?? "Method", ...slide.columns.map(({ label, direction }) => `${label} (${directions[direction]})`)];
       if (hasDeltas) columns.push("Delta");
       return [
         slide.heading, columns.join(" | "),

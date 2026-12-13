@@ -115,6 +115,49 @@
   --evidence-on: var(--lime-on);
 }
 
+.result-chart {
+  margin: calc(var(--space-18) * var(--slide-scale)) 0 0;
+}
+
+.result-chart figcaption {
+  font-weight: var(--weight-medium);
+  border-block-end: var(--hairline);
+  padding-block-end: var(--space-sm);
+}
+
+.result-chart dl {
+  margin: 0;
+}
+
+.result-chart dl div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(var(--space-6) * var(--slide-scale)) var(--space-sm);
+  margin-block-start: calc(var(--space-15) * var(--slide-scale));
+  font-size: max(var(--slide-small-minimum), calc(var(--size-slide-aside) * var(--slide-scale)));
+}
+
+.result-chart dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: var(--weight-semibold);
+}
+
+.result-chart svg {
+  grid-column: 1 / -1;
+  block-size: calc(var(--space-15) * var(--slide-scale));
+  color: var(--evidence-spot, var(--cobalt-spot));
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.result-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: var(--space-xs);
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
 .slide-results-region {
   flex: none;
   margin-block-start: calc(var(--space-18) * var(--slide-scale));

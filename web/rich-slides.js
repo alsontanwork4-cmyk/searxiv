@@ -6,7 +6,7 @@ import { sheetIcon } from "./reader-sheets.js";
  * @typedef {{type: "equation", number: number, heading: string, latex: string, intuition: string,
  * legend: {symbol: string, meaning: string, accentColour: string}[]}} EquationSlide
  * @typedef {string | number} DisplayValue
- * @typedef {{type: "results_table", number: number, heading: string, footnote: string,
+ * @typedef {{type: "results_table", number: number, heading: string, footnote: string, rowLabel?: string,
  * columns: {label: string, direction: "up" | "down" | "neutral"}[],
  * rows: {method: string, values: DisplayValue[], proposed: boolean, delta?: DisplayValue}[]}} ResultsTableSlide
  * @typedef {{type: "paper", licence: string, attribution: string} | {type: "illustration", attribution?: string}} FigureSource
@@ -87,14 +87,51 @@ export const directions = {
 };
 
 /** @param {ResultsTableSlide} slide */
+export function resultBars({ columns, rows }) {
+  if (columns.length !== 1 || rows.length < 2 || rows.length > 5) return;
+  const values = [];
+  for (const row of rows) {
+    const value = String(row.values[0]);
+    if (row.delta !== undefined || row.values.length !== 1 || !/^\d+(?:\.\d+)?$/.test(value)) return;
+    values.push(Number(value));
+  }
+  const max = Math.max(...values);
+  if (!Number.isFinite(max) || max === 0) return;
+  const { label } = columns[0];
+  const scale = label.includes("%") ? 100 : Number(label.match(/\bout of (\d+)$/i)?.[1]);
+  const end = Number.isFinite(scale) && max <= scale ? scale : max;
+  return { end, widths: values.map((n) => n / end * 100) };
+}
+
+/** @param {ResultsTableSlide} slide */
 export function renderResultsTable(slide) {
+  const bars = resultBars(slide);
+  if (bars) {
+    const { label, direction } = slide.columns[0];
+    return html`
+      <h2>${slide.heading}</h2>
+      <figure class="result-chart">
+        <figcaption>${label}${direction === "neutral" ? "" : ` · ${directions[direction]}`}</figcaption>
+        <dl>${slide.rows.map(({ method, values, proposed }, i) => html`
+          <div>
+            <dt>${method}${proposed ? " (proposed)" : ""}</dt>
+            <dd>${values[0]}</dd>
+            <svg width="100%" height="12" aria-hidden="true">
+              <rect width="${bars.widths[i]}%" height="100%" fill="currentColor"/>
+            </svg>
+          </div>`)}</dl>
+        <div class="result-axis" aria-hidden="true"><span>0</span><span>${bars.end}</span></div>
+      </figure>
+      <p class="results-source">${slide.footnote}</p>
+    `;
+  }
   return html`
     <h2>${slide.heading}</h2>
     <div class="slide-results-region" data-slide-scroll role="region" aria-label="Results table" tabindex="0">
       <table class="slide-results${slide.columns.length > 3 ? " slide-results-wide" : ""}" aria-label="${slide.heading}">
         <thead>
           <tr>
-            <th scope="col">Method</th>
+            <th scope="col">${slide.rowLabel ?? "Method"}</th>
             ${slide.columns.map(({ label, direction }) => html`
               <th scope="col" aria-label="${label} ${directions[direction]}" title="${directions[direction]}">
                 ${label}${direction === "neutral" ? "" : html`&nbsp;<span aria-hidden="true">${direction === "up" ? "↑" : "↓"}</span>`}

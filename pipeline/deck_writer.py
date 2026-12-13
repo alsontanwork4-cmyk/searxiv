@@ -1,4 +1,4 @@
-"""Write a text deck with an OpenAI-compatible chat completions endpoint."""
+"""Write a visual deck with an OpenAI-compatible chat completions endpoint."""
 
 import json
 import os
@@ -19,13 +19,27 @@ extraction makes a number or equation ambiguous, omit it. Use readable plain tex
 
 Return a JSON object with summary (one sentence), readTimeSeconds (positive integer), and
 slides (an ordered list). Each slide has type and the fields below. Start with cover, include
-limitations, and end with outro. Aim for five to seven slides. Choose only these types:
+limitations, and end with outro. Aim for six phone-sized slides. Lead with evidence.
+Keep the summary under 20 words. Use one short claim per heading and skip repeated prose.
+For an empirical paper, follow the cover with a bar chart, a three-step method, a compact
+comparison table with complementary evidence, limitations and one takeaway. Use results_table
+for both visuals. Keep explanations under 12 words per step or caveat.
+
+For a bar chart use ONE column and 2-4 rows with nonnegative numbers in the same unit.
+Put the unit in the column label, e.g. "Accuracy (%)", and use bare decimal values.
+For a comparison table use 2-3 short columns and 2-4 rows. Set rowLabel to the name of
+the first column. Give each row exactly one value per metric. Preserve reported precision,
+uncertainty and denominators where relevant. Compare like with like on the same evaluation.
+Name the source table, figure or section and task in a brief footnote. Never invent values,
+infer data from ambiguous PDF text or chart incompatible measurements. If quantitative
+evidence is unavailable, use a qualitative comparison table, diagram or equation instead.
+Choose only these types:
 - cover: kicker, headline, optional heroStat {value, label}, illustration (three short labels
   of up to 28 characters, in method order, to draw as a flow diagram grounded in the paper).
 - contrast: heading, before {label, text}, after {label, text}, optional takeaway.
 - steps: heading, steps (three or four objects with title and body).
 - equation: heading, latex, intuition, legend (objects with symbol, meaning, accentColour).
-- results_table: heading, columns (objects with label and direction: up, down or neutral),
+- results_table: heading, rowLabel, columns (objects with label and direction: up, down or neutral),
   rows (objects with method, values in column order, proposed boolean, optional delta), footnote.
 - limitations: heading, caveats (one or more objects with title and detail), optional bestUsedWhen.
 - outro: takeaways (list of strings).

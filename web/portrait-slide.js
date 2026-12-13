@@ -1,6 +1,6 @@
 import { coverFigure, coverFigureCredit } from "./cover.js";
 import { slideLines } from "./deck-text.js";
-import { directions, legendColour } from "./rich-slides.js";
+import { directions, legendColour, resultBars } from "./rich-slides.js";
 import { imageFigure, portraitSize, textBox } from "./slide-image.js";
 
 /** @param {import("./slide-image.js").SlideImageElement | undefined} image */
@@ -42,9 +42,25 @@ function tableRow(cells, heading = false, proposed = false) {
 
 /** @param {import("./deck.js").ResultsTableSlide} slide */
 function resultsBody(slide) {
+  const bars = resultBars(slide);
+  if (bars) {
+    const { label, direction } = slide.columns[0];
+    return [
+      textBox(direction === "neutral" ? label : `${label} · ${directions[direction]}`, { fontSize: 32 }),
+      ...slide.rows.flatMap(({ method, proposed, values }, i) => [
+        textBox([textBox(proposed ? `${method} (proposed)` : method, {}), textBox(String(values[0]), {})],
+          { display: "flex", justifyContent: "space-between", fontSize: 35, marginTop: 40 }),
+        textBox([textBox([], { display: "flex", width: `${bars.widths[i]}%`, height: 30, backgroundColor: "#2447d6" })],
+          { display: "flex", backgroundColor: "#e1e4ea", marginTop: 10 }),
+      ]),
+      textBox([textBox("0", {}), textBox(String(bars.end), {})],
+        { display: "flex", justifyContent: "space-between", fontSize: 26, marginTop: 10 }),
+      textBox(slide.footnote, { fontSize: 28, color: "#525252", marginTop: 36 }),
+    ];
+  }
   const hasDeltas = slide.rows.some(({ delta }) => delta !== undefined);
   return [
-    tableRow(["Method", ...slide.columns.map(({ label, direction }) => `${label}\n${directions[direction]}`),
+    tableRow([slide.rowLabel ?? "Method", ...slide.columns.map(({ label, direction }) => `${label}\n${directions[direction]}`),
       ...(hasDeltas ? ["Delta"] : [])], true),
     ...slide.rows.map(({ method, values, proposed, delta }) => tableRow([
       proposed ? `${method}\nProposed` : method,

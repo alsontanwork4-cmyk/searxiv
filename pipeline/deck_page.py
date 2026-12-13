@@ -20,7 +20,7 @@ def _items(items: list[dict[str, Any]], tag: str, body_key: str) -> str:
 
 def _results(slide: dict[str, Any], heading_id: str) -> str:
     directions = {"up": "higher is better", "down": "lower is better", "neutral": ""}
-    headers = ['<th scope="col">Method</th>']
+    headers = [f'<th scope="col">{escape(slide.get("rowLabel", "Method"))}</th>']
     rows = slide["rows"]
     has_delta = any("delta" in row for row in rows)
     for column in slide["columns"]:

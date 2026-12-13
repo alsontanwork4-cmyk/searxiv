@@ -26,6 +26,8 @@ function seedLongFigure(directory) {
       INSERT INTO papers (arxiv_id, title) VALUES ('cs/0612001', 'A paper with a long figure caption');
       INSERT INTO decks (arxiv_id, paper_version, content, state, evidence, cost_usd_micros)
       SELECT 'cs/0612001', 2, json_set(content, '$.arxivId', 'cs/0612001',
+        '$.slides[5].columns', json('[{"label":"Accuracy (%)","direction":"up"}]'),
+        '$.slides[5].rows', json('[{"method":"A","values":[0],"proposed":false},{"method":"B","values":["75.0"],"proposed":true}]'),
         '$.slides[2].caption', '${caption}', '$.slides[2].image', 'data:image/svg+xml;base64,${svg}',
         '$.slides[2].source', json('{"type":"illustration"}')),
         'published', '[]', 0 FROM published_decks WHERE arxiv_id = '2612.00001';
@@ -154,6 +156,26 @@ async function downloadImage(page, slide) {
   assert.equal(response.status(), 200);
   return "data:image/png;base64," + (await response.body()).toString("base64");
 }
+
+test("a single metric draws zero-based bars with exact labels on phones and in the PNG", async () => {
+  await withBrowserPage(async (page) => {
+    await signIn(page);
+    await page.goto(app.origin + "/p/cs%2F0612001/6");
+    const chart = page.getByRole("figure").filter({ hasText: "Accuracy (%)" });
+    await expect(chart.getByText("75.0", { exact: true })).toBeVisible();
+    await expect(chart.locator("rect").first()).toHaveAttribute("width", "0%");
+    await expect(chart.locator("rect").last()).toHaveAttribute("width", "75%");
+    const image = await page.request.get(app.origin + "/api/papers/cs%2F0612001/download/6");
+    assert.equal(image.status(), 200);
+    const width = execFileSync("uv", ["run", "--locked", "--no-sync", "python", "-c", `
+import sys
+from PIL import Image
+image = Image.open(sys.stdin.buffer).convert("RGB")
+print(image.get_flattened_data().count((36, 71, 214)) // 30)
+`], { input: await image.body() });
+    assert.ok(Math.abs(Number(width) - 705) < 3);
+  }, { viewport: { width: 360, height: 800 } });
+});
 
 test("the downloaded figure includes the same artwork as the slide and space for its credit", async () => {
   await withBrowserPage(async (page) => {

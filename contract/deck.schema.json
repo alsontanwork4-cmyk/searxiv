@@ -193,6 +193,7 @@
         "type": {},
         "number": {},
         "heading": {"$ref": "#/$defs/text"},
+        "rowLabel": {"$ref": "#/$defs/text"},
         "columns": {
           "type": "array",
           "minItems": 1,
