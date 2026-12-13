@@ -28,10 +28,9 @@ class ArtworkTest(unittest.TestCase):
                 },
                 {
                     "type": "figure",
-                    "heading": "Observed rate",
+                    "alt": "Observed rate.",
                     "svg": chart,
                     "figureReference": "Table A",
-                    "caption": "Share correct.",
                 },
                 {
                     "type": "outro",
@@ -45,6 +44,7 @@ class ArtworkTest(unittest.TestCase):
         )
         _complete_deck(paper, deck)
         cover, figure, _ = cast(list[dict[str, Any]], deck["slides"])
+        self.assertEqual(figure["alt"], "Observed rate. · 74%")
         self.assertEqual(figure["aspectRatio"], 1)
         self.assertEqual(cover["figure"]["aspectRatio"], 2)
         self.assertNotIn("svg", figure)

@@ -265,7 +265,7 @@ Every deck starts with a cover and ends with an outro. The eight slide types and
 |---|---|
 | Cover | Kicker, headline, optional hero statistic (value and label), original title, short author line, date, optional affiliation and venue, and a figure (image, aspect ratio, source, text alternative when supplied) |
 | Contrast | Heading, a "before" (label and text), an "after" (label and text), optional takeaway |
-| Figure | Heading, figure reference, caption, image, optional alternative text, aspect ratio, **source** (from the paper, or illustration), and for paper figures the licence and attribution |
+| Figure | Figure reference, image, aspect ratio, heading and caption (optional for illustrations with alternative text), **source** (from the paper, or illustration), and for paper figures the licence and attribution |
 | Steps | Heading, one or more steps each with a title and body |
 | Equation | Heading, LaTeX, a plain-language intuition, a legend of symbols with meanings and accent colours |
 | Results table | Heading, columns with a better-direction marker, rows with method, values, a "proposed" marker and optional delta, a footnote, optional table or bar display |

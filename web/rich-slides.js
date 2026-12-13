@@ -10,8 +10,8 @@ import { sheetIcon } from "./reader-sheets.js";
  * columns: {label: string, direction: "up" | "down" | "neutral"}[],
  * rows: {method: string, values: DisplayValue[], proposed: boolean, delta?: DisplayValue}[]}} ResultsTableSlide
  * @typedef {{type: "paper", licence: string, attribution: string} | {type: "illustration", attribution?: string}} FigureSource
- * @typedef {{type: "figure", number: number, heading: string, figureReference: string, image: string,
- * caption: string, alt?: string, aspectRatio: number, source: FigureSource}} FigureSlide
+ * @typedef {{type: "figure", number: number, heading?: string, figureReference: string, image: string,
+ * caption?: string, alt?: string, aspectRatio: number, source: FigureSource}} FigureSlide
  */
 
 /** @param {string} latex @param {boolean} [displayMode] */
@@ -157,12 +157,12 @@ export function renderResultsTable(slide) {
 }
 
 /** @param {FigureSlide} slide */
-function figureCredit({ source, figureReference, alt }) {
+function figureCredit({ source, figureReference }) {
   if (source.type === "paper") {
     return html`<span class="figure-credit-tag">From the paper</span>
       <span><span>${source.attribution}</span> · <span>${source.licence}</span></span>`;
   }
-  if (alt && source.attribution) return html`<span class="figure-credit-tag">${source.attribution}</span>`;
+  if (source.attribution) return html`<span>${source.attribution} Not a figure from the paper.</span>`;
   const section = figureReference.match(/\bSection\s+\d+(?:\.\d+)*/i)?.[0];
   return html`<span class="figure-credit-tag">Illustration</span>
     <span>Drawn by searxiv${section ? ` from ${section}` : ""}. Not a figure from the paper.</span>`;
@@ -172,8 +172,8 @@ function figureCredit({ source, figureReference, alt }) {
 export function renderFigure(slide) {
   const alternative = slide.alt ?? `${slide.figureReference}. ${slide.caption}`;
   return html`
-    <h2>${slide.heading}</h2>
-    <div class="slide-figure" data-figure-zoom ${slide.source.type === "illustration" && slide.alt ? "data-original" : ""}>
+    ${slide.heading ? html`<h2>${slide.heading}</h2>` : ""}
+    <div class="slide-figure" data-figure-zoom ${slide.source.type === "illustration" && slide.source.attribution ? "data-original" : ""}>
       <figure>
         <div class="slide-figure-well">
           <img src="${slide.image}" alt="${alternative}" width="600"
@@ -182,13 +182,13 @@ export function renderFigure(slide) {
         </div>
         <figcaption>
           <div class="figure-credit"><strong>${slide.figureReference}</strong> ${figureCredit(slide)}</div>
-          <p class="figure-explanation text-slide-copy">${slide.caption}</p>
+          ${slide.caption ? html`<p class="figure-explanation text-slide-copy">${slide.caption}</p>` : ""}
         </figcaption>
       </figure>
       <dialog class="figure-lightbox" aria-label="${slide.figureReference} enlarged">
         <header class="figure-lightbox-header">
           <div>
-            <h2>${slide.heading}</h2>
+            <h2>${slide.heading ?? slide.figureReference}</h2>
             <p><span class="figure-pan-hint">Scroll across to see the whole figure. </span>Press Esc to close.</p>
           </div>
           <form method="dialog">
@@ -200,7 +200,7 @@ export function renderFigure(slide) {
             <img src="${slide.image}" alt="${alternative}">
           </div>
           <div class="figure-credit">${figureCredit(slide)}</div>
-          <p class="figure-explanation">${slide.caption}</p>
+          ${slide.caption ? html`<p class="figure-explanation">${slide.caption}</p>` : ""}
         </div>
       </dialog>
     </div>

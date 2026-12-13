@@ -23,7 +23,8 @@ Return JSON with summary, readTimeSeconds (positive integer) and slides. The rea
 needs a cover first and an outro last for metadata and links. You decide the rest.
 Slide fields by type:
 - cover: kicker, headline, svg, alt, optional heroStat {value,label}
-- figure: heading, svg, figureReference, caption
+- figure: svg, alt, figureReference. An illustration can fill the slide. Add
+  a heading or caption only if it helps explain something the artwork can't.
 - equation: heading, latex, intuition, legend [{symbol,meaning,accentColour}]
 - contrast: heading, before and after {label,text}, optional takeaway
 - results_table: heading, rowLabel, columns [{label,direction: up/down/neutral}],
@@ -34,7 +35,7 @@ Slide fields by type:
 - outro: takeaways [strings], include caveat here if there's no limitations slide.
 
 Each svg is your own original vector composition, supplied as an SVG string with
-a viewBox. Use static shapes, paths and text on white. No external content, images,
+a viewBox. Use static shapes, paths and text. No external content, images,
 scripts, CSS blocks or copied artwork. Labels must be legible at phone width."""
 
 
@@ -116,7 +117,7 @@ def _complete_deck(paper: Paper, draft: dict[str, Any]) -> None:
                 figure=illustration(slide.pop("svg"), slide.pop("alt")),
             )
         elif kind == "figure":
-            slide.update(illustration(slide.pop("svg"), slide["caption"]))
+            slide.update(illustration(slide.pop("svg"), slide.pop("alt", "")))
         elif kind == "outro":
             slide.update(
                 links={"pdf": paper.pdf_url, "arxiv": paper.arxiv_url},
@@ -153,6 +154,9 @@ def write_deck(
             "claims supported by the source and following the required JSON format. "
             f"Reviewer feedback: {json.dumps(reviewer_note)}"
         )
+    source = paper.text
+    if os.getenv("AI_BILLING") != "subscription" and len(source) > 100_000:
+        source = source[:100_000] + "\n[The extracted paper text is truncated here.]"
     with httpx.Client(
         timeout=httpx.Timeout(360, connect=20), transport=transport
     ) as client:
@@ -172,7 +176,7 @@ def write_deck(
                         {
                             "role": "user",
                             "content": f"{paper.title}\n\nAbstract\n{paper.abstract}\n\n"
-                            f"Extracted PDF text\n{paper.text}",
+                            f"Extracted PDF text\n{source}",
                         },
                     ],
                 },

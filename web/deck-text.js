@@ -17,7 +17,7 @@ export function slideLines(slide) {
     case "figure": {
       const { source } = slide;
       return [
-        slide.heading, `${slide.figureReference}: ${slide.caption}`,
+        slide.heading ?? slide.figureReference, [slide.heading && slide.figureReference, slide.caption ?? slide.alt].filter(Boolean).join(": "),
         source.type === "paper"
           ? `From the paper (${source.licence}): ${source.attribution}`
           : "Illustration, not from the paper",

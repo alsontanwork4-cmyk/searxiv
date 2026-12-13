@@ -112,7 +112,11 @@
       }
     },
     "figure": {
-      "required": ["heading", "figureReference", "caption", "image", "aspectRatio", "source"],
+      "required": ["figureReference", "image", "aspectRatio", "source"],
+      "anyOf": [
+        {"required": ["heading", "caption"]},
+        {"required": ["alt"], "properties": {"source": {"properties": {"type": {"const": "illustration"}}}}}
+      ],
       "additionalProperties": false,
       "properties": {
         "type": {},

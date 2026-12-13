@@ -69,7 +69,7 @@ def _slide(slide: dict[str, Any]) -> str:
                 )
             body = (
                 f'<figure><img src="{escape(slide["image"])}" alt="{escape(slide.get("alt", slide["figureReference"]))}">'
-                f"<figcaption>{escape(slide['caption'])}{credit}</figcaption></figure>"
+                f"<figcaption>{escape(slide.get('caption', ''))}{credit}</figcaption></figure>"
             )
         case "contrast":
             body = "".join(
@@ -96,7 +96,7 @@ def _slide(slide: dict[str, Any]) -> str:
             )
         case _:
             raise ValueError("The deck contains an unsupported review slide.")
-    return f'<section><h2 id="{heading_id}">{escape(slide["heading"])}</h2>{body}</section>'
+    return f'<section><h2 id="{heading_id}">{escape(slide.get("heading") or slide["figureReference"])}</h2>{body}</section>'
 
 
 def render_page(paper: Paper, deck: dict[str, Any], *, local_pdf: bool = False) -> str:

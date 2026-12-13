@@ -44,7 +44,7 @@ export function coverFigure(deck) {
   const [cover] = deck.slides;
   if (cover?.type === "cover" && cover.figure) return cover.figure;
   const figure = deck.slides.find((slide) => slide.type === "figure");
-  if (figure) return { ...figure, alt: figure.caption };
+  if (figure) return { ...figure, alt: figure.alt ?? figure.caption };
 }
 
 /** @param {CoverFigure["source"]} source */
@@ -58,7 +58,7 @@ export function coverFigureCredit(source) {
 function renderCoverFigure({ image, aspectRatio, source, alt }) {
   return html`
     <figure class="cover-figure">
-      <div class="cover-well">
+      <div class="cover-well" ${source.type === "illustration" && source.attribution ? "data-original" : ""}>
         <img src="${image}" alt="${alt ?? (source.type === "paper" ? "Figure from the paper" : "Illustration of the paper's method")}"
           width="600" height="${Math.max(1, Math.round(600 / aspectRatio))}">
       </div>

@@ -58,8 +58,17 @@
   object-fit: contain;
 }
 
-.cover-well:has(img:is([src^="/figures/"][src$=".png"], [src^="data:image/png"])) {
-  min-block-size: 50cqw;
+.cover-well[data-original] {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cover-well[data-original] img {
+  position: static;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 85cqw;
 }
 
 .cover-figure figcaption {

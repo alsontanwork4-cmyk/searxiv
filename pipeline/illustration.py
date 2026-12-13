@@ -65,6 +65,6 @@ def illustration(svg: str, alt: str) -> dict[str, object]:
     return {
         "image": "data:image/png;base64," + b64encode(png).decode(),
         "aspectRatio": width / height,
-        "alt": " · ".join([alt, *labels]),
+        "alt": " · ".join(filter(None, [alt, *labels])),
         "source": {"type": "illustration", "attribution": "AI illustration."},
     }

@@ -169,7 +169,11 @@
   border-spacing: 0;
 }
 
-.slide-results-wide {
+.slide-results-wide th {
+  overflow-wrap: normal;
+}
+
+.slide-results-wide td {
   white-space: nowrap;
 }
 
@@ -249,6 +253,10 @@
     padding-inline: calc(var(--space-5) * var(--slide-scale));
   }
 
+  .slide-results-wide :is(th, td) {
+    padding-inline: var(--space-hair);
+  }
+
   .slide-results th:first-child {
     padding-inline: calc(var(--space-xs) * var(--slide-scale));
   }
@@ -256,6 +264,10 @@
 
 .slide-figure {
   margin: calc(var(--space-18) * var(--slide-scale)) 0 0;
+}
+
+.text-slide-body > .slide-figure:first-child {
+  margin: 0;
 }
 
 .slide-figure figure {
