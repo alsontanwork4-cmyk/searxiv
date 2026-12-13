@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { readPublishedPaper } from "./catalogue.js";
-import { coverFigure } from "./cover.js";
+import { slideFigure } from "./cover.js";
 import { carouselAssets, renderDeck } from "./deck.js";
 import { embedFigure } from "./figures.js";
 import { page } from "./reader-shell.js";
@@ -23,9 +23,7 @@ offlineRoutes.get("/offline/decks/:arxivId", async (c) => {
   const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(paper.content));
   for (const slide of deck.slides) await embedFigure(slide, c.env.PREVIEW_IMAGES);
   const origin = new globalThis.URL(c.req.url).origin;
-  const cover = coverFigure(deck);
-  const images = deck.slides.filter((slide) => slide.type === "figure").map((slide) => slide.image);
-  if (cover) images.push(cover.image);
+  const images = deck.slides.flatMap((slide) => slideFigure(slide)?.image ?? []);
   const figures = images.flatMap((image) => {
     const url = globalThis.URL.parse(image, c.req.url);
     return url?.origin === origin && url.pathname.startsWith("/figures/") && !url.search

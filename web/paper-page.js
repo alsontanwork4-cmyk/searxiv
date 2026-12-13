@@ -2,7 +2,7 @@ import { html } from "hono/html";
 import { boardLabel, boardNumber, renderBoardTile } from "./board-tile.js";
 import { renderCardOptions } from "./card-options.js";
 import { paperPath, selectDeck } from "./catalogue.js";
-import { topicPalette } from "./cover.js";
+import { slideFigure, topicPalette } from "./cover.js";
 import { renderDeck } from "./deck.js";
 import { postChrome, postHeader } from "./feed-card.js";
 import { dateLabel, readingTime, readSessionBoards } from "./feed-session.js";
@@ -113,9 +113,9 @@ function paperLinks({ pdf, arxiv, code }, bibtex, inPanel = false) {
   `;
 }
 
-/** @param {Deck} deck @param {CoverSlide | undefined} cover */
-function figureSources(deck, cover) {
-  const figures = [cover?.figure, ...deck.slides.filter((slide) => slide.type === "figure")];
+/** @param {Deck} deck */
+function figureSources(deck) {
+  const figures = deck.slides.map(slideFigure);
   const originals = new Set();
   const illustrations = new Set();
   for (const figure of figures) {
@@ -137,7 +137,7 @@ export function renderPaperDetails(paper, deck, cover, outro, approval) {
   const links = outro?.links ?? {
     pdf: `https://arxiv.org/pdf/${paper.arxivId}`, arxiv: `https://arxiv.org/abs/${paper.arxivId}`,
   };
-  const figures = figureSources(deck, cover);
+  const figures = figureSources(deck);
   return {
     abstract: html`
       <section class="paper-abstract" aria-label="Abstract">

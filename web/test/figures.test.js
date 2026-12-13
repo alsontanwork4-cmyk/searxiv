@@ -76,6 +76,34 @@ test("a stored PNG is private until published and leaves reader access on withdr
       }, (await response.body()).toString("base64"));
       assert.ok(yellow, `${path} includes the uploaded yellow artwork`);
     }
+    // A complete HTML design is rendered to a PNG before ingest, including the closing slide.
+    const visualId = "2612.04601";
+    const art = { image, aspectRatio: 0.8, alt: "Rate chart", transcript: "Observed rate 74%", source: { type: "illustration", fullSlide: true } };
+    const visual = { ...sample, arxivId: visualId, slides: [
+      { ...sample.slides[0], figure: art },
+      { type: "figure", number: 2, figureReference: "Table A", ...art },
+      { ...sample.slides.at(-1), number: 3, figure: art, figureReference: "Discussion", caveat: "Small sample." },
+    ] };
+    const receipt = await fetch(origin + "/api/ingest/decks", {
+      method: "POST", headers: { authorization, "content-type": "application/json" },
+      body: JSON.stringify({ deck: visual, evidence: [], costUsdMicros: 0 }),
+    });
+    assert.equal(receipt.status, 201);
+    await page.goto(`${origin}/review/${visualId}/2?slide=3`);
+    await expect(page.locator(".designed-slide > img")).toHaveCount(3);
+    await expect(page.locator(".designed-slide summary:visible")).toContainText("AI illustration · Discussion");
+    await expect(page.getByRole("link", { name: "Read the PDF" })).toBeVisible();
+    await expect(page.locator("[data-review-edit]")).toHaveCount(0);
+    const visualApi = `${origin}/api/review/decks/${visualId}/2`;
+    assert.equal((await request.post(visualApi + "/approve", { headers: sameOrigin })).status(), 200);
+    const download = await request.get(`${origin}/api/papers/${visualId}/download/3`);
+    assert.equal(download.status(), 200);
+    const portrait = await download.body();
+    assert.equal(portrait.readUInt32BE(16), 1080);
+    assert.equal(portrait.readUInt32BE(20), 1350);
+    const snapshot = await (await fetch(`${origin}/offline/decks/${visualId}`)).text();
+    assert.equal(snapshot.split("data:image/png;base64," + png.toString("base64")).length, 4);
+    assert.equal((await request.post(visualApi + "/unpublish", { headers: sameOrigin, data: { note: "Retire sample." } })).status(), 200);
     assert.equal((await request.post(api + "/unpublish", { headers: sameOrigin, data: { note: "Recheck." } })).status(), 200);
     assert.equal((await fetch(url)).status, 404);
     assert.equal((await request.get(url)).status(), 200);

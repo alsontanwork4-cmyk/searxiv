@@ -87,7 +87,8 @@
         "image": {"$ref": "#/$defs/text"},
         "aspectRatio": {"$ref": "#/$defs/figureAspectRatio"},
         "source": {"$ref": "#/$defs/figureSource"},
-        "alt": {"$ref": "#/$defs/text"}
+        "alt": {"$ref": "#/$defs/text"},
+        "transcript": {"$ref": "#/$defs/text"}
       }
     },
     "contrast": {
@@ -124,6 +125,7 @@
         "heading": {"$ref": "#/$defs/text"},
         "figureReference": {"$ref": "#/$defs/text"},
         "alt": {"$ref": "#/$defs/text"},
+        "transcript": {"$ref": "#/$defs/text"},
         "caption": {"$ref": "#/$defs/text"},
         "image": {"$ref": "#/$defs/text"},
         "aspectRatio": {"$ref": "#/$defs/figureAspectRatio"},
@@ -137,6 +139,7 @@
       "additionalProperties": false,
       "properties": {
         "type": {"enum": ["paper", "illustration"]},
+        "fullSlide": {"const": true},
         "licence": {"$ref": "#/$defs/text"},
         "attribution": {"$ref": "#/$defs/text"}
       },
@@ -259,6 +262,8 @@
       "properties": {
         "type": {},
         "number": {},
+        "figure": {"$ref": "#/$defs/coverFigure"},
+        "figureReference": {"$ref": "#/$defs/text"},
         "caveat": {"$ref": "#/$defs/text"},
         "takeaways": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}},
         "links": {

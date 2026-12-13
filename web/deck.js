@@ -1,6 +1,6 @@
 import { html } from "hono/html";
 import { collectionPickerButton } from "./collection-controls.js";
-import { renderCover, topicPalette } from "./cover.js";
+import { fullSlide, renderCover, topicPalette } from "./cover.js";
 import { flagAssets, renderFlagAction, renderFlagSheet } from "./flags.js";
 import { readerSheet, sheetIcon, sheetRow } from "./reader-sheets.js";
 import { saveControl } from "./reading-list.js";
@@ -42,7 +42,7 @@ export const carouselAssets = html`
  * @typedef {{type: "steps", number: number, heading: string, steps: {title: string, body: string}[]}} StepsSlide
  * @typedef {{type: "limitations", number: number, heading: string,
  * caveats: {title: string, detail: string}[], bestUsedWhen?: string}} LimitationsSlide
- * @typedef {{type: "outro", number: number, takeaways: string[], caveat?: string, bibtex: string,
+ * @typedef {{type: "outro", number: number, figure?: import("./cover.js").CoverFigure, figureReference?: string, takeaways: string[], caveat?: string, bibtex: string,
  * links: {pdf: string, arxiv: string, code?: string, project?: string, model?: string}}} OutroSlide
  * @typedef {import("./rich-slides.js").EquationSlide} EquationSlide
  * @typedef {import("./rich-slides.js").ResultsTableSlide} ResultsTableSlide
@@ -140,6 +140,13 @@ function renderOutro(slide, shareId) {
       ${slide.takeaways.map((takeaway) => html`<li class="text-slide-copy"><span>${takeaway}</span></li>`)}
     </ul>
     ${slide.caveat ? html`<p class="text-slide-copy">${slide.caveat}</p>` : ""}
+    ${outroActions(slide, shareId)}
+  `;
+}
+
+/** @param {OutroSlide} slide @param {string} shareId */
+function outroActions(slide, shareId) {
+  return html`
     <div class="outro-end" data-bibtex-citation>
       ${renderPaperLinks(slide.links, html`
         <li><button type="button" hidden>${sheetIcon("quote")}Copy BibTeX</button></li>
@@ -240,6 +247,23 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       ${post || previewFooter ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
       ${slides.map((slide, index) => {
+        const artwork = fullSlide(slide);
+        if (artwork) {
+          const reference = slide.type === "cover" ? slide.kicker : "figureReference" in slide ? slide.figureReference : "";
+          return html`
+            <div data-slide class="designed-slide" tabindex="0" role="group" aria-roledescription="slide"
+              aria-label="${index + 1} of ${total}" ${index + 1 === current ? "" : "hidden"}>
+              <img src="${artwork.image}" alt="${artwork.alt}" width="1080" height="1350" loading="${index + 1 === current ? "eager" : "lazy"}">
+              ${slide.type === "cover" ? html`<h2>${paperHref ? html`<a href="${paperHref}">${slide.originalTitle}</a>` : slide.originalTitle}</h2>` : ""}
+              <details>
+                <summary>AI illustration · ${reference} · Read text</summary>
+                ${slide.type === "cover" ? html`<p>${slide.authors} · ${slide.date}</p>` : ""}
+                <p>${artwork.transcript}</p>
+              </details>
+              ${slide.type === "outro" ? outroActions(slide, shareId) : ""}
+            </div>
+          `;
+        }
         const name = framedSlideNames.get(slide.type);
         const classes = slide.type === "cover" ? "framed-slide cover-slide" : name ? "framed-slide" : "";
         let content = slide.type === "cover" ? renderCover(slide, paper, deck, paperHref) : renderSlide(slide, shareId);

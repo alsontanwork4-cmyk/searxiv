@@ -9,9 +9,9 @@ import { sheetIcon } from "./reader-sheets.js";
  * @typedef {{type: "results_table", number: number, heading: string, footnote: string, rowLabel?: string, display?: "bars" | "table",
  * columns: {label: string, direction: "up" | "down" | "neutral"}[],
  * rows: {method: string, values: DisplayValue[], proposed: boolean, delta?: DisplayValue}[]}} ResultsTableSlide
- * @typedef {{type: "paper", licence: string, attribution: string} | {type: "illustration", attribution?: string}} FigureSource
+ * @typedef {{type: "paper", licence: string, attribution: string} | {type: "illustration", attribution?: string, fullSlide?: boolean}} FigureSource
  * @typedef {{type: "figure", number: number, heading?: string, figureReference: string, image: string,
- * caption?: string, alt?: string, aspectRatio: number, source: FigureSource}} FigureSlide
+ * caption?: string, alt?: string, transcript?: string, aspectRatio: number, source: FigureSource}} FigureSlide
  */
 
 /** @param {string} latex @param {boolean} [displayMode] */

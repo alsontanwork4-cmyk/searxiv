@@ -8,6 +8,7 @@ export function slideLines(slide) {
         slide.headline, slide.kicker,
         slide.heroStat && `${slide.heroStat.value} ${slide.heroStat.label}`,
         slide.originalTitle, slide.authors, slide.date, slide.affiliation, slide.venue,
+        slide.figure?.transcript,
       ];
     case "contrast":
       return [
@@ -18,6 +19,7 @@ export function slideLines(slide) {
       const { source } = slide;
       return [
         slide.heading ?? slide.figureReference, [slide.heading && slide.figureReference, slide.caption ?? slide.alt].filter(Boolean).join(": "),
+        slide.transcript,
         source.type === "paper"
           ? `From the paper (${source.licence}): ${source.attribution}`
           : "Illustration, not from the paper",
@@ -55,7 +57,7 @@ export function slideLines(slide) {
     case "outro":
       return [
         "Takeaways", ...slide.takeaways.map((takeaway) => `- ${takeaway}`),
-        ...(slide.caveat ? [slide.caveat] : []), "", "Sources", ...Object.values(slide.links), "", "BibTeX", slide.bibtex,
+        ...(slide.caveat ? [slide.caveat] : []), slide.figureReference, "", "Sources", ...Object.values(slide.links), "", "BibTeX", slide.bibtex,
       ];
     default:
       return ["Slide unavailable"];

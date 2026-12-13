@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import { sha256 } from "hono/utils/crypto";
+import { fullSlide } from "./cover.js";
 import { checkDeck } from "./deck_contract.js";
 import { recordDeckAction } from "./review-actions.js";
 
@@ -58,6 +59,7 @@ export async function editSlide(db, key, number, reviewerId, input) {
   const deck = /** @type {import("./deck.js").Deck} */ (JSON.parse(row.content));
   const slide = deck.slides[number - 1];
   if (!slide) return { status: /** @type {const} */ (404), error: "Slide not found." };
+  if (fullSlide(slide)) return { status: /** @type {const} */ (422), error: "Send the deck back to revise rendered artwork." };
   const changed = { status: /** @type {const} */ (409), error: "The deck changed. Reopen the slide before editing." };
   if (row.state !== "in_review" || (input.revision !== undefined && input.revision !== await textRevision(deck))) {
     return changed;
@@ -87,6 +89,9 @@ export async function editSlide(db, key, number, reviewerId, input) {
  * @param {Record<string, unknown>} [values]
  */
 export async function slideEditor(deck, number, url, feedback = {}, values = {}) {
+  if (fullSlide(deck.slides[number - 1])) {
+    return html`<p><a href="${url}">Send the deck back</a> with a note to revise the artwork.</p>`;
+  }
   const fields = slideTextFields(deck.slides[number - 1]);
   const revision = await textRevision(deck);
   return html`

@@ -34,7 +34,7 @@ export function topicPalette(topic) {
   return topicPalettes.get(topic?.toLowerCase() ?? "") ?? "graphite";
 }
 
-/** @typedef {{image: string, aspectRatio: number, source: import("./rich-slides.js").FigureSource, alt?: string}} CoverFigure */
+/** @typedef {{image: string, aspectRatio: number, source: import("./rich-slides.js").FigureSource, alt?: string, transcript?: string}} CoverFigure */
 /**
  * The figure is required at ingest. Legacy stored decks can have only a figure slide.
  * @param {Pick<import("./deck.js").Deck, "slides">} deck
@@ -45,6 +45,18 @@ export function coverFigure(deck) {
   if (cover?.type === "cover" && cover.figure) return cover.figure;
   const figure = deck.slides.find((slide) => slide.type === "figure");
   if (figure) return { ...figure, alt: figure.alt ?? figure.caption };
+}
+
+/** @param {import("./deck.js").Slide} slide */
+export function slideFigure(slide) {
+  if (slide.type === "figure") return slide;
+  if (slide.type === "cover" || slide.type === "outro") return slide.figure;
+}
+
+/** @param {import("./deck.js").Slide} slide */
+export function fullSlide(slide) {
+  const figure = slideFigure(slide);
+  if (figure?.source.type === "illustration" && figure.source.fullSlide) return figure;
 }
 
 /** @param {CoverFigure["source"]} source */

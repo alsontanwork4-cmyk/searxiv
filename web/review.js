@@ -4,6 +4,7 @@ import { html } from "hono/html";
 import { renderBoardTile } from "./board-tile.js";
 import { commentModerationRoutes } from "./comment-moderation.js";
 import { carouselAssets, renderDeck } from "./deck.js";
+import { fullSlide } from "./cover.js";
 import { slideLines } from "./deck-text.js";
 import { markFlagsReviewed, readDeckFlags, renderReviewFlags } from "./flags.js";
 import { privateNavigation, privateScreenAssets } from "./private-screens.js";
@@ -431,7 +432,7 @@ reviewRoutes.get(`/review${detailRoute}`, async (c) => {
                 `)}
               </nav>
               <div class="review-preview-tools">
-                ${detail.state === "in_review" ? html`<a class="private-button"
+                ${detail.state === "in_review" && !fullSlide(deck.slides[currentSlide - 1]) ? html`<a class="private-button"
                   href="${url}/slides/${currentSlide}/edit" data-review-edit>Edit this slide's text</a>` : ""}
                 ${navigation}
                 ${counter}

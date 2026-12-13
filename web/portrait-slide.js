@@ -1,4 +1,4 @@
-import { coverFigure, coverFigureCredit } from "./cover.js";
+import { coverFigure, coverFigureCredit, fullSlide } from "./cover.js";
 import { slideLines } from "./deck-text.js";
 import { directions, legendColour, resultBars } from "./rich-slides.js";
 import { imageFigure, portraitSize, textBox } from "./slide-image.js";
@@ -106,6 +106,16 @@ async function slideBody(deck, slide, assets, pageUrl) {
  */
 export async function portraitSlide(deck, slide, arxivId, assets, requestUrl) {
   const [cover] = deck.slides;
+  const art = fullSlide(slide);
+  if (art && cover.type === "cover") {
+    const image = await imageFigure(art, assets, requestUrl, portraitSize.width, portraitSize.height);
+    if (!image) throw new Error("Slide image unavailable.");
+    return textBox([
+      image,
+      textBox(cover.originalTitle, { fontSize: 27, margin: "4px 28px" }),
+      textBox(`AI illustration · arXiv ${arxivId} · searxiv`, { fontSize: 24, margin: "4px 28px 18px" }),
+    ], { display: "flex", flexDirection: "column", backgroundColor: "#fff", color: "#14161a" });
+  }
   const title = slide.type === "cover" ? slide.originalTitle : slideLines(slide)[0];
   const pageUrl = new globalThis.URL(`/p/${encodeURIComponent(arxivId)}/${slide.number}`, requestUrl);
   return textBox([

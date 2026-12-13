@@ -49,6 +49,13 @@ def _results(slide: dict[str, Any], heading_id: str) -> str:
 
 def _slide(slide: dict[str, Any]) -> str:
     heading_id = f"slide-{slide['number']}"
+    figure = slide if slide["type"] == "figure" else slide.get("figure")
+    if figure and figure["source"].get("fullSlide"):
+        reference = escape(slide.get("figureReference", ""))
+        return (
+            f'<section id="{heading_id}"><figure><img src="{escape(figure["image"])}" '
+            f'alt="{escape(figure["alt"])}"><figcaption>AI illustration · {reference}</figcaption></figure></section>'
+        )
     if slide["type"] == "outro":
         takeaways = "".join(f"<li>{escape(item)}</li>" for item in slide["takeaways"])
         return (

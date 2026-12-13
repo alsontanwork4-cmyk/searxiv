@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
 import { sha256 } from "hono/utils/crypto";
-import { coverFigureCredit } from "./cover.js";
+import { coverFigureCredit, slideFigure } from "./cover.js";
 import { slideLines } from "./deck-text.js";
 import { embedFigure } from "./figures.js";
 import { portraitSlide } from "./portrait-slide.js";
@@ -61,7 +61,7 @@ export async function previewMetadata(pageUrl, paper, slide) {
 /** @param {Slide} slide @param {Assets} assets @param {string} requestUrl */
 async function renderPreview(slide, assets, requestUrl) {
   const [title, ...details] = slideLines(slide);
-  const artwork = slide.type === "cover" ? slide.figure : slide.type === "figure" ? slide : undefined;
+  const artwork = slideFigure(slide);
   const figure = artwork && await imageFigure(artwork, assets, requestUrl, 900, 230);
   return textBox([
     textBox("searxiv", { fontSize: 26, color: "#525252" }),
@@ -168,8 +168,8 @@ export class PreviewRenderer {
       }
       await stored?.body.cancel();
 
-      await embedFigure(slide, this.env.PREVIEW_IMAGES);
       const portrait = format === "slide-images";
+      await embedFigure(slide, this.env.PREVIEW_IMAGES);
       const layout = portrait
         ? await portraitSlide(current.deck, slide, arxivId, this.env.ASSETS, request.url)
         : await renderPreview(slide, this.env.ASSETS, request.url);

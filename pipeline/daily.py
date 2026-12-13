@@ -99,6 +99,7 @@ def run(
     run_id = f"{prefix}:{uuid4()}"
     outcome: RunOutcome = "succeeded"
     submitted = 0
+    design_notes: list[str] = []
     settings = None
     price = None
     reserve = limit = None
@@ -174,7 +175,11 @@ def run(
                 step = "writing the deck"
                 try:
                     result = write_deck(
-                        paper, settings, transport=ai_transport, reviewer_note=pick.note
+                        paper,
+                        settings,
+                        transport=ai_transport,
+                        reviewer_note=pick.note,
+                        earlier_designs=tuple(design_notes),
                     )
                 except DeckWritingError as error:
                     result = error
@@ -200,8 +205,8 @@ def run(
                     raise result
                 step = "storing original illustrations"
                 for slide in result.deck["slides"]:
-                    if slide["type"] in ("cover", "figure"):
-                        figure = slide["figure"] if slide["type"] == "cover" else slide
+                    figure = slide if slide["type"] == "figure" else slide.get("figure")
+                    if figure:
                         png = b64decode(figure["image"].split(",", 1)[1], validate=True)
                         figure["image"] = client.store_figure(png)
                 step = "checking evidence and submitting for review"
@@ -218,6 +223,8 @@ def run(
                         "licence": licence,
                     },
                 )
+                if result.design_note:
+                    design_notes.append(result.design_note)
                 submitted += 1
                 if reserve is not None and cost > reserve:
                     outcome = "stopped"

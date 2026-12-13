@@ -73,6 +73,7 @@ jobs:
           version: "0.12.5"
           python-version: "3.13"
       - run: uv sync --locked --no-dev
+      - run: test -x /usr/bin/google-chrome || .venv/bin/python -m playwright install --with-deps --only-shell chromium
       - name: Submit private drafts and report the outcome
         env:
           SEARXIV_URL: ${{ vars.SEARXIV_URL }}

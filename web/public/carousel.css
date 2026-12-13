@@ -152,3 +152,41 @@
     border-radius: 0;
   }
 }
+
+[data-slide].designed-slide {
+  padding: 0;
+  aspect-ratio: auto;
+  font: var(--weight-regular) var(--size-meta) / var(--leading-meta) var(--font-body);
+}
+
+.designed-slide > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+[data-slide].designed-slide h2 {
+  margin: var(--space-sm) var(--space-md) 0;
+  font-size: var(--size-body);
+}
+
+.designed-slide .outro-end pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.designed-slide details,
+.designed-slide .outro-end {
+  padding: var(--space-sm) var(--space-md);
+}
+
+.designed-slide summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.designed-slide details p {
+  white-space: pre-line;
+  font-size: var(--size-body);
+  line-height: 1.45;
+}

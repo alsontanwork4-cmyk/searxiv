@@ -7,6 +7,7 @@ setup:
 	uv sync --locked
 	npm ci --cache .npm-cache --no-audit --no-fund
 	./node_modules/.bin/playwright install --only-shell chromium
+	$(UV_RUN) python -m playwright install --only-shell chromium
 
 lint:
 	$(UV_RUN) ruff check contract pipeline

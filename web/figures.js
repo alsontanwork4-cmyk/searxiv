@@ -1,4 +1,5 @@
 import { sha256 } from "hono/utils/crypto";
+import { slideFigure } from "./cover.js";
 import { findAccount } from "./account.js";
 import { isReviewer } from "./review.js";
 
@@ -77,7 +78,7 @@ export async function serveFigure(c) {
   const published = await c.env.DB.prepare(`
     SELECT 1 FROM published_decks WHERE instr(content, ?1) AND (
       json_extract(content, '$.slides[0].figure.image') = ?1 OR EXISTS (
-        SELECT 1 FROM json_each(content, '$.slides') s WHERE json_extract(s.value, '$.image') = ?1
+        SELECT 1 FROM json_each(content, '$.slides') s WHERE json_extract(s.value, '$.image') = ?1 OR json_extract(s.value, '$.figure.image') = ?1
       )
     ) LIMIT 1
   `).bind(image).first();
@@ -90,7 +91,7 @@ export async function serveFigure(c) {
 /** Inline only on a fresh copy of a published slide for preview, download or offline use.
  * @param {import("./deck.js").Slide} slide @param {R2Bucket} bucket */
 export async function embedFigure(slide, bucket) {
-  const figure = slide.type === "cover" ? slide.figure : slide.type === "figure" ? slide : undefined;
+  const figure = slideFigure(slide);
   if (!figure || !storedPath.test(figure.image)) return;
   const object = await bucket.get(figure.image);
   if (!object) throw new Error("Stored figure is missing.");
