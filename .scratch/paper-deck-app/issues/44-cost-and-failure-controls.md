@@ -8,8 +8,12 @@
 
 **Spec reference:** 94, 95, 96 (user story numbers unless stated)
 
-- [ ] Cost is recorded per deck and shown with daily and monthly totals
-- [ ] A spending limit stops the run when reached; decks already finished are still submitted and the stop is reported
+- [x] Cost is recorded per deck and shown with daily and monthly totals
+- [x] A spending limit stops the run when reached; decks already finished are still submitted and the stop is reported
 - [ ] When a run fails, the owner is notified by a channel they choose when this ticket starts
-- [ ] A day with no successful run is visible to the owner
-- [ ] A test replays a recorded arXiv listing or paper and recorded AI responses, needs no network, and passes
+- [x] A day with no successful run is visible to the owner
+- [x] A test replays a recorded arXiv listing or paper and recorded AI responses, needs no network, and passes
+
+## Release update, 13 December 2026
+
+The owner chose GitHub Actions failure notifications. The job exits with a failure on a stop or error. Delivery to the owner has not been verified.

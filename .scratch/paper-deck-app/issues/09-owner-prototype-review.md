@@ -11,11 +11,11 @@
 - [ ] Ten decks are checked against their papers and every error found is recorded
 - [ ] The time taken per deck is recorded
 - [ ] The AI cost per deck is recorded
-- [ ] Decision: whether reviewing ten decks every weekday is realistic, and the daily number if not
+- [x] Decision: whether reviewing ten decks every weekday is realistic, and the daily number if not
 - [ ] Decision: which source figures come from
-- [ ] Decision: where the pipeline runs
+- [x] Decision: where the pipeline runs
 - [ ] Decision: whether the selection scoring is accepted or what should change
-- [ ] The spec's open items are updated with the results
+- [x] The spec's open items are updated with the results
 
 ## Owner review materials
 
@@ -48,5 +48,8 @@ framing errors and 19 wording issues. One minor error, on the TraceWitness limit
 may be serious. All 50 number-check flags were false alarms. The arXiv pages of the five
 papers whose figures are reused showed CC BY 4.0 on that date.
 
-No criterion above is ticked. This was an AI's check, a person's review time is unmeasured,
-and the four decisions belong to the owner.
+These checks were performed by AI. Human review time is unmeasured.
+
+## Release update, 13 December 2026
+
+The owner chose GitHub Actions and ten picks per weekday. The [review summary](../../../docs/prototype-review.md) records both AI passes. Human review time, priced model cost and final scoring and source choices remain open.

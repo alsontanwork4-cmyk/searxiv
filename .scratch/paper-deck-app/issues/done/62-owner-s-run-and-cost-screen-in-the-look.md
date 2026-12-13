@@ -4,14 +4,14 @@
 
 **Blocked by:** 44 (Cost and failure controls); 61 (Later screens in the look)
 
-**Status:** ready-for-agent
+**Status:** complete
 
 **Parent:** 13 (Visual identity)
 
 **Design reference:** `DESIGN.md` and `docs/design-reference/` (added by issue 49). **Spec reference:** decision 9
 
-- [ ] The owner's run and cost screen matches the `Pipeline` reference drawing
-- [ ] Works in the dark theme
-- [ ] Colours, type sizes and spacing come from the shared tokens; no new one-off values
-- [ ] Screenshots at 390×844 and 1440×900, in light and dark, are checked against the matching reference screens before merge
-- [ ] Tests drive the running app from outside (HTTP requests, and a real browser where a screen is involved) and pass
+- [x] The owner's run and cost screen matches the `Pipeline` reference drawing
+- [x] Works in the dark theme
+- [x] Colours, type sizes and spacing come from the shared tokens; no new one-off values
+- [x] Screenshots at 390×844 and 1440×900, in light and dark, are checked against the matching reference screens before merge
+- [x] Tests drive the running app from outside (HTTP requests, and a real browser where a screen is involved) and pass

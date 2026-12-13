@@ -1738,3 +1738,19 @@ when it is available through the Worker assets binding.
 - `make lint`, `make typecheck` and `make test` passed. The full suite ran
   47 Python tests and 289 Node tests. Issue 61 remains in `done/`.
   The orchestrator stages and commits the merge.
+
+## 13, 42–47 and 62, pipeline release on 13 December 2026
+
+- Pushed 38cdb2e and deployed the Worker with migrations 0042, 0043 and
+  0045. Verified the public feed, missing page, Terms, owner login and
+  owner pages, anonymous denials, authenticated selection limit of ten
+  and private regeneration feed. All 47 Python and 297 Node tests passed,
+  as did lint, type checks, actionlint and the deployment smoke test.
+- GitHub Actions run 49076650808 passed the recorded replay. Its live
+  job was skipped. The pipeline environment permits main only. Paid
+  generation stays disabled pending a hosted provider, budget, reviewer
+  access and the unresolved review decisions. Verify failure notification
+  delivery on the owner's account before closing issue 44.
+- See docs/prototype-review.md and docs/reuse-review.md. The scheduled
+  writer creates original PNG cover diagrams and keeps drafts private.
+  Reuse of paper artwork has not been approved.
