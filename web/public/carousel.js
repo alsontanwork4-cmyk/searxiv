@@ -4,45 +4,54 @@ import { observeOfflineDecks } from "./offline.js";
 import { trackReading } from "./reading-progress.js";
 import { initializeSaves } from "./saves.js";
 import { initializeShare } from "./share.js";
+import { enableSlideMotion, loadNearbyImages } from "./slide-motion.js";
 
-/** @param {Element | null} target */
-function canScrollSideways(target) {
-  const region = target?.closest("[data-slide-scroll]");
-  return region && region.scrollWidth > region.clientWidth;
-}
+const nearbyDecks = new globalThis.IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    nearbyDecks.unobserve(target);
+    target.dispatchEvent(new globalThis.CustomEvent("deck-nearby"));
+  }
+}, { rootMargin: "600px 0px" });
 
 /** @param {Element} deck */
 function initializeDeck(deck) {
   const slides = /** @type {NodeListOf<HTMLDivElement>} */ (deck.querySelectorAll("[data-slide]"));
-  const controls = deck.querySelector("[data-slide-controls]");
-  const previous = deck.querySelector("[data-previous-slide]");
-  const next = deck.querySelector("[data-next-slide]");
+  const stage = /** @type {HTMLElement | null} */ (deck.querySelector("[data-deck-stage]"));
+  const controls = deck.querySelectorAll("[data-slide-controls]");
+  const previous = deck.querySelectorAll("[data-previous-slide]");
+  const next = deck.querySelectorAll("[data-next-slide]");
+  const segments = deck.querySelectorAll("[data-deck-segments] > span");
   const progress = deck.querySelector("progress");
   const counter = deck.querySelector("[data-slide-counter]");
   const compactCounter = counter?.querySelector("[data-counter-display]");
   const slideAnnouncement = counter?.querySelector("[data-counter-announcement]") ?? counter;
   const flowLink = /** @type {HTMLAnchorElement | null} */ (deck.querySelector("a[data-open-flow]"));
-  if (!controls || !previous || !next || !progress || !slideAnnouncement) return;
+  if (!stage || !controls.length || !progress || !slideAnnouncement) return;
 
   /** @type {((slide: number) => void) | undefined} */
   let recordSlide;
   let position = progress.value - 1;
+  const motion = enableSlideMotion(stage, slides, { position: () => position, turn: (offset, drag) => move(offset, { drag }) });
 
-  /** @param {number} offset */
-  const move = (offset) => {
+  /** @param {number} offset @param {{ travel?: boolean, drag?: { offset: number, speed: number } }} [options] */
+  function move(offset, { travel = true, drag } = {}) {
+    const origin = position;
     const destination = position + offset;
     if (destination === position || !slides[destination]) return;
 
-    const moveFocus = slides[position].contains(document.activeElement);
-    slides[position].hidden = true;
-    slides[position].classList.remove("slide-entering");
+    motion.finish();
+    const heightBefore = slides[origin].offsetHeight;
+    const moveFocus = slides[origin].contains(document.activeElement);
+    slides[origin].hidden = true;
+    slides[origin].style.translate = "";
     position = destination;
     slides[position].hidden = false;
-    slides[position].classList.add("slide-entering");
-    previous.setAttribute("aria-disabled", String(position === 0));
-    next.setAttribute("aria-disabled", String(position === slides.length - 1));
-    progress.value = position + 1;
-    slideAnnouncement.textContent = `Slide ${position + 1} of ${slides.length}`;
+    for (const button of previous) button.setAttribute("aria-disabled", String(position === 0));
+    for (const button of next) button.setAttribute("aria-disabled", String(position === slides.length - 1));
+    segments.forEach((segment, index) => segment.classList.toggle("slide-segment-read", index <= position));
+    /** @type {HTMLProgressElement} */ (progress).value = position + 1;
+    /** @type {Element} */ (slideAnnouncement).textContent = `Slide ${position + 1} of ${slides.length}`;
     if (compactCounter) compactCounter.textContent = `${position + 1}/${slides.length}`;
     if (flowLink) {
       const url = new globalThis.URL(flowLink.href);
@@ -50,41 +59,26 @@ function initializeDeck(deck) {
       flowLink.href = url.href;
     }
     if (moveFocus) slides[position].focus({ preventScroll: true });
+    if (travel) {
+      motion.travel(origin, position, heightBefore, drag);
+      loadNearbyImages(slides, position);
+    }
     recordSlide?.(position + 1);
-  };
+  }
 
   // The offline copy starts on the cover and serves every slide link for this paper.
   const paper = deck.getAttribute("data-paper");
   const path = globalThis.location.pathname;
   if (paper) {
-    if (path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value);
+    if (path.startsWith(`${paper}/`)) move(Number(path.slice(paper.length + 1)) - progress.value, { travel: false });
     recordSlide = trackReading(deck, slides, position);
     initializeShare(deck, progress);
   }
-  previous.addEventListener("click", () => move(-1));
-  next.addEventListener("click", () => move(1));
-
-  for (const slide of slides) {
-    /** @type {{id: number, x: number, y: number} | undefined} */
-    let swipeStart;
-    slide.addEventListener("pointerdown", (event) => {
-      const target = /** @type {Element | null} */ (event.target);
-      if (!event.isPrimary || event.pointerType === "mouse" || target?.closest("dialog[open]")) return;
-      if (canScrollSideways(target)) return;
-      swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    });
-    slide.addEventListener("pointercancel", (event) => {
-      if (event.pointerId === swipeStart?.id) swipeStart = undefined;
-    });
-    slide.addEventListener("pointerup", (event) => {
-      if (event.pointerId !== swipeStart?.id) return;
-      const dx = event.clientX - swipeStart.x;
-      const dy = event.clientY - swipeStart.y;
-      swipeStart = undefined;
-      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
-    });
-  }
-  controls.removeAttribute("hidden");
+  for (const button of previous) button.addEventListener("click", () => move(-1));
+  for (const button of next) button.addEventListener("click", () => move(1));
+  deck.addEventListener("deck-nearby", () => loadNearbyImages(slides, position), { once: true });
+  nearbyDecks.observe(deck);
+  for (const control of controls) control.removeAttribute("hidden");
 }
 
 /** @param {Element} citation */

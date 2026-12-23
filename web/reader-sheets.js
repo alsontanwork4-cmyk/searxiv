@@ -8,6 +8,8 @@ export const sheetAssets = html`
 const shapes = {
   add: html`<path d="M12 4v16M4 12h16"/>`,
   account: html`<circle cx="12" cy="8.4" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>`,
+  previous: html`<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>`,
+  next: html`<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>`,
   close: html`<path d="m6 6 12 12M18 6 6 18"/>`,
   zoom: html`<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4m-9.5-12v5m-2.5-2.5h5"/>`,
   more: html`<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>`,

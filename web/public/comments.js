@@ -84,7 +84,7 @@ if (section instanceof globalThis.HTMLDialogElement && thread && title && trigge
       const count = thread.querySelector("[data-comment-count]")?.getAttribute("data-comment-count");
       if (count != null) {
         title.textContent = `Comments (${count})`;
-        if (summary) summary.textContent = `View all ${count} ${count === "1" ? "comment" : "comments"}`;
+        if (summary) summary.textContent = count === "0" ? "Add a comment" : `View all ${count} ${count === "1" ? "comment" : "comments"}`;
       }
     }
     setPending(false);

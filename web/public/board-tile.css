@@ -71,6 +71,7 @@
   padding: calc(var(--tile-size) * 0.14);
   border-radius: calc(var(--tile-size) * 0.09);
   background: var(--board-field);
+  box-shadow: inset 0 0 0 1px var(--board-edge);
   color: var(--board-on);
   font: var(--weight-medium) max(var(--size-small), calc(var(--tile-size) * 0.32)) / 1 var(--font-mono);
 }

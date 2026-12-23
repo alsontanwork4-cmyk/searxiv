@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
+import { shortAuthors } from "./post-text.js";
 import { boardNumber, renderBoardTile } from "./board-tile.js";
 import { paperPath } from "./catalogue.js";
 import { collectionPickerButton } from "./collection-controls.js";
@@ -140,7 +141,7 @@ flowRoutes.get("/flow", async (c) => {
         ` : ""}
         <div class="flow-byline">
           <strong>${cover?.affiliation || "arXiv"}</strong>
-          ${paper ? html`<p>${cover?.authors ? `${cover.authors} in ${topic}` : topic}</p>` : ""}
+          ${paper ? html`<p>${cover?.authors ? `${shortAuthors(cover.authors)} in ${topic}` : topic}</p>` : ""}
         </div>
         <button class="flow-button" type="button" data-flow-music aria-label="Play ambient music"
           title="Play ambient music" disabled>
@@ -167,6 +168,7 @@ flowRoutes.get("/flow", async (c) => {
     ${carouselAssets}
     <link rel="stylesheet" href="/board-tile.css">
     <link rel="stylesheet" href="/flow.css">
+    <script src="/flow-direction.js"></script>
     <script type="module" src="/flow.js"></script>
     <script type="module" src="/flow-music.js"></script>
   ` });

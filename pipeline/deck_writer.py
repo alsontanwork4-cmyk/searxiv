@@ -97,7 +97,7 @@ def _bibtex(paper: Paper) -> str:
     )
 
 
-def _complete_deck(paper: Paper, draft: dict[str, Any]) -> None:
+def complete_deck(paper: Paper, draft: dict[str, Any]) -> None:
     draft.update(schemaVersion=1, arxivId=paper.arxiv_id, paperVersion=paper.version)
     designed = "css" in draft
     if designed:
@@ -210,7 +210,7 @@ def write_deck(
     try:
         deck = _read_draft(reply)
         note = deck.pop("designNote", "")
-        _complete_deck(paper, deck)
+        complete_deck(paper, deck)
     except (ValueError, KeyError, TypeError, OverflowError) as error:
         raise DeckWritingError(
             "Invalid original artwork.", input_tokens, output_tokens

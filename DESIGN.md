@@ -335,7 +335,7 @@ A deck opens the way the paper itself opens: its real title, one figure, and the
 
 Colour has three jobs and no others. Yellow says where the reader is. Solid ink says what to do next. Topic colour belongs to the paper: its board number, the one highlighted part of its figure, table or equation, and a small square beside its topic name. Slides carry no colour fields, no decorative art and no giant numbers, because those sell the summary over the paper.
 
-Flow is the single exception to the grey app: a dark stage that holds the same white sheet. Motion is not designed yet. Nothing in this document specifies a transition, an easing or a swipe animation, and none should be inferred from it. The one standing constraint is that slide changes and any future animation respect the reduced-motion preference.
+Flow is the single exception to the grey app: a dark stage that holds the same white sheet. Motion is specified in the Motion section below: it follows the reader's hand, never decorates, and gives way to the reduced-motion preference.
 
 **Key Characteristics:**
 - Plain white sheets with 4 px corners and a hairline outline, on a grey ground.
@@ -735,6 +735,19 @@ When building, follow the rule, not the drift:
 - Remaining progress segments are ink at 20% on every slide.
 - In the dark theme a slide takes the dark panel everywhere, Flow included. Flow's stage is the dark ground in both themes.
 
+## Motion
+
+Movement answers the reader's hand and shows where something came from. Nothing moves on its own.
+
+- **One curve, two lengths.** `--ease-settle` is `cubic-bezier(0.22, 0.8, 0.24, 1)`. `--motion-quick` (160 ms) is for colour, press and page changes. `--motion-settle` (280 ms) is for sheets and papers.
+- **Slides.** A slide stays under the finger from the sixth pixel, with its neighbour attached. Letting go after 30% of the width, or with a flick faster than 0.35 px per ms, turns the slide; anything less returns it. The settle takes 180 to 320 ms depending on the speed of the hand. The first and last slides resist at a quarter of the pull. Neighbouring images load before they are needed.
+- **Four ways to turn a slide:** touch, arrow keys, the arrows beside the slide (under it on a phone), and a mouse drag on a picture or a sideways trackpad flick. One flick turns one slide.
+- **Flow.** The paper lifts with the finger. The next paper enters from below and the previous one from above, while the controls stay still.
+- **Sheets.** They rise from the bottom edge on a phone and settle 12 px upward on a desktop.
+- **Like.** The heart swells once when a paper becomes liked. A double tap also shows it on the slide.
+- **Pages.** The rail and the tab bar stay in place while the page cross-fades.
+- **Reduced motion.** Every change is immediate. Dragging still follows the finger, because the reader is the one moving it.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -756,6 +769,6 @@ When building, follow the rule, not the drift:
 - **Don't** add gradients, glows or shadows to slides, cards, tiles or buttons. Only an overlay sheet and a toast cast a shadow.
 - **Don't** use a full pill shape for a button, chip or tag.
 - **Don't** place a label or category line above a slide heading.
-- **Don't** invent motion. Transitions, easings and swipe behaviour are not designed yet; add none until they are, and respect the reduced-motion preference when they are.
+- **Don't** add motion that no one caused. Use the movements in the Motion section, and turn them off under the reduced-motion preference.
 - **Don't** treat the quieter board tile as decided, in either direction.
 - **Don't** set slide text under 12 px on a phone, or figure lettering under 12 px.

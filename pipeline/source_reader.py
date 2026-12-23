@@ -1,6 +1,7 @@
 """Read arXiv metadata and extract text from the corresponding PDF version."""
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
@@ -11,6 +12,66 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 from pipeline.arxiv import ArxivClient
+
+# arXiv's bulk metadata keeps the TeX that authors typed. Its pages show the characters.
+_ACCENTS = {
+    "'": "\u0301",
+    "`": "\u0300",
+    '"': "\u0308",
+    "^": "\u0302",
+    "~": "\u0303",
+    "=": "\u0304",
+    ".": "\u0307",
+    "c": "\u0327",
+    "v": "\u030c",
+    "u": "\u0306",
+    "H": "\u030b",
+    "k": "\u0328",
+    "r": "\u030a",
+}
+_LETTERS = {
+    "deg": "°",
+    "ss": "ß",
+    "ae": "æ",
+    "AE": "Æ",
+    "oe": "œ",
+    "OE": "Œ",
+    "aa": "å",
+    "AA": "Å",
+    "o": "ø",
+    "O": "Ø",
+    "l": "ł",
+    "L": "Ł",
+    "i": "ı",
+    "%": "%",
+    "&": "&",
+    "_": "_",
+    "#": "#",
+}
+_ACCENT = re.compile(
+    r"""\{?\\(?:(?P<mark>['`"^~=.])\s*|(?P<name>[cvuHkr])(?=[\s{]))\s*\{?\\?(?P<letter>[A-Za-z])\}?\}?"""
+)
+_LETTER = re.compile(
+    r"\{?\\(?P<name>deg|ss|ae|AE|oe|OE|aa|AA|[oOlLi](?![A-Za-z]))(?:\{\}|\}|\s(?=\S))?|\\(?P<sign>[%&_#])"
+)
+
+
+def plain_name(tex: str) -> str:
+    """Show TeX accents in a title or a name as characters. Leave $math$ alone."""
+
+    def accent(match: re.Match[str]) -> str:
+        mark = _ACCENTS[match["mark"] or match["name"]]
+        return unicodedata.normalize("NFC", match["letter"] + mark)
+
+    parts = re.split(r"(\$[^$]*\$)", tex)
+    parts[::2] = [
+        _LETTER.sub(
+            lambda m: _LETTERS[m["name"] or m["sign"]], _ACCENT.sub(accent, part)
+        )
+        for part in parts[::2]
+    ]
+    return "".join(parts)
+
 
 _API = "https://export.arxiv.org/api/query"
 _ID = re.compile(
@@ -93,7 +154,8 @@ def extract_pdf_text(pdf: bytes) -> str:
         raise ValueError("Could not read the arXiv PDF.") from None
     if not text.strip():
         raise ValueError("The arXiv PDF has no extractable text.")
-    return text
+    # Some fonts map glyphs to unpaired surrogates, which cannot be sent or saved.
+    return text.encode("utf-8", "replace").decode()
 
 
 def read_paper(

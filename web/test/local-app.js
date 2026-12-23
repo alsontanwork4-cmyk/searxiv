@@ -131,7 +131,8 @@ export async function withBrowserPage(read, options) {
   const args = process.platform === "darwin" ? ["--single-process", "--in-process-gpu"] : [];
   const browser = await chromium.launch({ args, timeout: testTimeout });
   try {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    // Most tests read settled screens. motion.test.js asks for movement and covers it.
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options });
     context.setDefaultTimeout(testTimeout);
     const page = await context.newPage();
     await read(page);

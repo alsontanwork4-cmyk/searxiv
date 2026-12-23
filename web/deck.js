@@ -1,4 +1,5 @@
 import { html } from "hono/html";
+import { shortAuthors } from "./post-text.js";
 import { collectionPickerButton } from "./collection-controls.js";
 import { fullSlide, renderCover, topicPalette } from "./cover.js";
 import { flagAssets, renderFlagAction, renderFlagSheet } from "./flags.js";
@@ -185,12 +186,11 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
   const current = Number.isSafeInteger(initialSlide) && initialSlide >= 1 && initialSlide <= total ? initialSlide : 1;
   const flowLink = html`${flowHref ? html`<a data-open-flow href="${flowHref}">Open in Flow</a>` : ""}`;
   const arxivLink = html`<a href="https://arxiv.org/abs/${paper.arxivId}">arXiv:${paper.arxivId}</a>`;
-  const navigation = html`
-    <div data-slide-controls hidden>
-      <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">←</button>
-      <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">→</button>
-    </div>
+  const arrows = html`
+    <button type="button" data-previous-slide aria-label="Previous slide" aria-disabled="${String(current === 1)}">${sheetIcon("previous")}</button>
+    <button type="button" data-next-slide aria-label="Next slide" aria-disabled="${String(current === total)}">${sheetIcon("next")}</button>
   `;
+  const navigation = html`<div data-slide-controls hidden>${arrows}</div>`;
   const counter = html`<p data-slide-counter aria-live="polite" aria-atomic="true">${post ? html`
     <span data-counter-announcement>Slide ${current} of ${total}</span>
     <span data-counter-display aria-hidden="true">${current}/${total}</span>
@@ -246,6 +246,13 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
       ${post?.header ?? ""}
       <progress aria-label="Deck progress" value="${current}" max="${total}"></progress>
       ${post || previewFooter ? "" : html`${navigation}${counter}${flowHref ? html`<p>${flowLink}</p>` : ""}`}
+      <div class="deck-frame">
+      <div class="deck-stage" data-deck-stage>
+      ${slides.some(fullSlide) ? html`
+        <div class="slide-segments deck-segments" data-deck-segments aria-hidden="true">
+          ${slides.map((_, index) => html`<span class="${index < current ? "slide-segment-read" : ""}"></span>`)}
+        </div>
+      ` : ""}
       ${slides.map((slide, index) => {
         const artwork = fullSlide(slide);
         if (artwork) {
@@ -254,10 +261,9 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
             <div data-slide class="designed-slide" tabindex="0" role="group" aria-roledescription="slide"
               aria-label="${index + 1} of ${total}" ${index + 1 === current ? "" : "hidden"}>
               <img src="${artwork.image}" alt="${artwork.alt}" width="1080" height="1350" loading="${index + 1 === current ? "eager" : "lazy"}">
-              ${slide.type === "cover" ? html`<h2>${paperHref ? html`<a href="${paperHref}">${slide.originalTitle}</a>` : slide.originalTitle}</h2>` : ""}
               <details>
-                <summary>AI illustration · ${reference} · Read text</summary>
-                ${slide.type === "cover" ? html`<p>${slide.authors} · ${slide.date}</p>` : ""}
+                <summary><span>AI illustration · ${reference}</span> <span class="artwork-toggle">Read text</span></summary>
+                ${slide.type === "cover" ? html`<p>${shortAuthors(slide.authors)} · ${slide.date}</p>` : ""}
                 <p>${artwork.transcript}</p>
               </details>
               ${slide.type === "outro" ? outroActions(slide, shareId) : ""}
@@ -277,6 +283,9 @@ export function renderDeck(paper, deck, { paperHref, initialSlide = 1, flowHref,
             ${index + 1 === current ? "" : "hidden"}>${content}</div>
         `;
       })}
+      </div>
+      ${post ? html`<div class="deck-arrows" data-slide-controls hidden>${arrows}</div>` : ""}
+      </div>
       ${previewFooter?.({ navigation, counter }) ?? ""}
       ${preview ? "" : html`${post ? post.footer({ navigation, counter, like, likeCount, share, save }) : html`${like}${share}<p>${arxivLink}</p>`}
       ${renderFlagSheet(paper.arxivId)}

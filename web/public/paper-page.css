@@ -67,6 +67,15 @@
   font-size: var(--size-small);
 }
 
+.paper-authors summary {
+  display: inline-grid;
+  align-items: center;
+  min-block-size: var(--touch);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
 .paper-session-date {
   margin: 0;
   color: var(--muted);
@@ -279,10 +288,13 @@
     margin-inline: calc(-1 * var(--phone-gutter));
   }
 
-  .paper-page [data-slide] {
+  .paper-page .deck-frame {
     --slide-width: min(var(--reading-width), calc(100% + 2 * var(--phone-gutter)));
     inline-size: var(--slide-width);
     margin-inline: calc((100% - var(--slide-width)) / 2);
+  }
+
+  .paper-page :is(.deck-stage, [data-slide]) {
     border-radius: 0;
   }
 

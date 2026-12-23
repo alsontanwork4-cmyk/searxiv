@@ -54,7 +54,7 @@ test("a stored PNG is private until published and leaves reader access on withdr
     assert.equal((await request.post(api + "/approve", { headers: sameOrigin })).status(), 200);
     const published = await fetch(url);
     assert.equal(published.status, 200);
-    assert.equal(published.headers.get("cache-control"), "private, no-store");
+    assert.equal(published.headers.get("cache-control"), "private, max-age=3600, immutable");
     assert.deepEqual(new Uint8Array(await published.arrayBuffer()), new Uint8Array(png));
 
     const offline = await fetch(`${origin}/offline/decks/${arxivId}`);

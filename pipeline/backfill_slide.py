@@ -2,43 +2,48 @@
 
 import gzip
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
 from pipeline.deck_writer import AISettings, write_deck
-from pipeline.source_reader import Paper, extract_pdf_text
-from pipeline.verifier import check_numbers
+from pipeline.source_reader import Paper, extract_pdf_text, plain_name
+from pipeline.verifier import NumberEvidence, check_numbers
 
 
-def generate(row: dict[str, Any], pdf: bytes, destination: Path) -> None:
-    settings = AISettings.from_environment()
-    paper = Paper(
+def paper_from_row(row: dict[str, Any], source: bytes | str) -> Paper:
+    return Paper(
         row["id"],
         row["version"],
-        row["title"],
-        tuple(json.loads(row["authors"])),
+        plain_name(row["title"]),
+        tuple(plain_name(name) for name in json.loads(row["authors"])),
         row["published"],
         row["abstract"],
-        extract_pdf_text(pdf),
+        extract_pdf_text(source) if isinstance(source, bytes) else source,
         row["categories"].split()[0],
     )
-    result = write_deck(
-        paper,
-        settings,
-        reviewer_note=(
-            "I find light colors easier to read. I want the visuals to help me see "
-            "how the ideas connect even before I read the explanation."
-        ),
-    )
+
+
+def save_draft(
+    row: dict[str, Any],
+    deck: dict[str, Any],
+    evidence: Sequence[NumberEvidence],
+    destination: Path,
+    *,
+    model: str,
+    effort: str | None,
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
+) -> None:
     draft = {
-        "deck": result.deck,
-        "evidence": check_numbers(result.deck, paper.text),
+        "deck": deck,
+        "evidence": evidence,
         "licence": row["licence"],
-        "model": settings.model,
-        "effort": settings.reasoning_effort,
-        "inputTokens": result.input_tokens,
-        "outputTokens": result.output_tokens,
+        "model": model,
+        "effort": effort,
+        "inputTokens": input_tokens,
+        "outputTokens": output_tokens,
     }
     destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with NamedTemporaryFile(dir=destination.parent, delete=False) as tmp:
@@ -54,3 +59,26 @@ def generate(row: dict[str, Any], pdf: bytes, destination: Path) -> None:
             path.replace(destination)
         finally:
             path.unlink(missing_ok=True)
+
+
+def generate(row: dict[str, Any], pdf: bytes, destination: Path) -> None:
+    settings = AISettings.from_environment()
+    paper = paper_from_row(row, pdf)
+    result = write_deck(
+        paper,
+        settings,
+        reviewer_note=(
+            "I find light colors easier to read. I want the visuals to help me see "
+            "how the ideas connect even before I read the explanation."
+        ),
+    )
+    save_draft(
+        row,
+        result.deck,
+        check_numbers(result.deck, paper.text),
+        destination,
+        model=settings.model,
+        effort=settings.reasoning_effort,
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+    )

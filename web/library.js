@@ -172,7 +172,7 @@ libraryRoutes.get("/library", async (c) => {
             leading: html`<span class="sheet-row-icon">${sheetIcon(icon)}</span>`,
           })}</li>`)}
       </ul>
-    ` : html`<p>${empty}</p>`;
+    ` : html`<div class="library-empty"><p>${empty}</p><a class="button-primary" href="/explore">Find papers in Explore</a></div>`;
   } else {
     results = await collectionLibrary(c);
     if (!results) return c.notFound();

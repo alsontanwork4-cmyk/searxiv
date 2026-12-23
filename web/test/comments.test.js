@@ -15,7 +15,7 @@ test("a Feed card links to the published paper's comments", async () => {
 
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl);
-    await page.getByRole("link", { name: "View all 0 comments", exact: true }).click();
+    await page.getByRole("link", { name: "Add a comment", exact: true }).click();
     await expect(page).toHaveURL(`${baseUrl}${paper}#comments`);
     const discussion = page.getByRole("region", { name: "Comments", exact: true });
     await expect(discussion.getByRole("heading", { name: "Comments", exact: true })).toBeVisible();

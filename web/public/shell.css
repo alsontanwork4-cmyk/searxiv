@@ -219,6 +219,7 @@
   --board-list-size: 40px;
   --board-ratio: 4 / 5;
   --board-ring-alpha: 28%;
+  --board-edge: light-dark(transparent, rgb(255 255 255 / 22%));
   --switch-width: 46px;
   --switch-height: 28px;
   --switch-knob: 22px;
@@ -332,6 +333,10 @@
   --flow-header-height: 58px;
   --flow-reading-width: 488px;
   --flow-board-size: 32px;
+
+  --motion-quick: 160ms;
+  --motion-settle: 280ms;
+  --ease-settle: cubic-bezier(0.22, 0.8, 0.24, 1);
 
   color-scheme: light dark;
   background: var(--ground);
@@ -462,6 +467,46 @@ body {
   cursor: pointer;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: var(--motion-quick);
+  }
+
+  .reader-chrome,
+  .primary-nav a,
+  .nav-icon,
+  .shell-action,
+  .sheet-row,
+  .feed-icon-button,
+  .sheet-icon-button {
+    transition: background-color var(--motion-quick) var(--ease-settle);
+  }
+
+  :where(button):active:not([aria-disabled="true"], :disabled) > svg {
+    scale: 0.88;
+  }
+
+  :where(button) > svg {
+    transition: scale var(--motion-quick) var(--ease-settle);
+  }
+}
+
+@media (hover: hover) {
+  .primary-nav a:not([aria-current="page"]):hover,
+  .shell-action:hover,
+  .sheet-row:hover {
+    background: var(--fill);
+  }
+
+  .sheet-row:hover .sheet-row-icon {
+    background: transparent;
+  }
+}
+
 :where(button:disabled) {
   opacity: 0.4;
   cursor: default;
@@ -576,6 +621,9 @@ body > aside {
 }
 
 .reader-chrome {
+  view-transition-name: reader-chrome;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   block-size: var(--top-bar-height);

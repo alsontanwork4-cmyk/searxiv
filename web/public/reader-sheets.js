@@ -13,6 +13,38 @@ document.addEventListener("click", (event) => {
   }
 });
 
+/** On a phone the sheet hangs from its handle: pull it down to put it away. */
+document.addEventListener("pointerdown", (event) => {
+  const target = event.target instanceof globalThis.Element ? event.target : null;
+  const sheet = target?.closest("dialog.reader-sheet[open]");
+  if (!(sheet instanceof globalThis.HTMLDialogElement) || !event.isPrimary || event.pointerType === "mouse") return;
+  if (target !== sheet && (!target?.closest(".sheet-head") || target.closest("button, a"))) return;
+  if (globalThis.matchMedia("(min-width: 820px)").matches) return;
+  // A tap on the backdrop also targets the dialog, but lands outside its box.
+  if (event.clientY < sheet.getBoundingClientRect().top) return;
+
+  const start = event.clientY;
+  let pulled = 0;
+  sheet.setPointerCapture(event.pointerId);
+  const move = (/** @type {PointerEvent} */ { clientY }) => {
+    pulled = Math.max(0, clientY - start);
+    sheet.style.transition = "none";
+    sheet.style.translate = `0 ${pulled}px`;
+  };
+  const drop = (/** @type {PointerEvent} */ { type, clientY }) => {
+    if (type === "pointerup") pulled = clientY - start;
+    sheet.removeEventListener("pointermove", move);
+    sheet.removeEventListener("pointerup", drop);
+    sheet.removeEventListener("pointercancel", drop);
+    sheet.style.transition = "";
+    sheet.style.translate = "";
+    if (type === "pointerup" && pulled > 90) sheet.close();
+  };
+  sheet.addEventListener("pointermove", move);
+  sheet.addEventListener("pointerup", drop);
+  sheet.addEventListener("pointercancel", drop);
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.key !== "Tab") return;
   const sheet = document.activeElement?.closest(".reader-sheet:modal");
