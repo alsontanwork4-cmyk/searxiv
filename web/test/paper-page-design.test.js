@@ -180,7 +180,7 @@ test("opening a paper from the Feed keeps the post actions around a full-width p
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(comments).toBeFocused();
-    await paper.getByRole("button", { name: "View all 0 comments" }).click();
+    await paper.getByRole("button", { name: "Add a comment" }).click();
     await expect(sheet).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
@@ -196,7 +196,7 @@ test("opening a paper from the Feed keeps the post actions around a full-width p
 test("the paper's comments control shows the current count after posting", async () => {
   await withBrowserPage(async (page) => {
     await page.goto(baseUrl + paperPath);
-    await page.getByRole("button", { name: "View all 0 comments" }).click();
+    await page.getByRole("button", { name: "Add a comment" }).click();
     const comments = page.getByRole("dialog", { name: /^Comments/ });
     await expect(comments).toBeVisible();
     await comments.getByRole("textbox", { name: "Comment", exact: true }).fill("The cache example makes the result clear.");

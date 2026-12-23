@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
+import { commentsLabel } from "./post-text.js";
 import { commentReportRoutes, reportCommentButton, reportCommentSheet } from "./comment-reports.js";
 import { protectGuestWrite } from "./protection.js";
 import { readerSheet, sheetIcon } from "./reader-sheets.js";
@@ -290,7 +291,7 @@ export function renderComments(discussion, arxivId, displayName) {
   return html`
     <div id="comments">
       <button type="button" data-comment-summary data-show-sheet="comments-sheet" aria-haspopup="dialog">
-        View all ${count} ${count === 1 ? "comment" : "comments"}
+        ${commentsLabel(count)}
       </button>
       ${readerSheet("comments-sheet", `Comments (${count})`, html`
         <div data-comment-thread>${list}</div>

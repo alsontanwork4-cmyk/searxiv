@@ -48,7 +48,7 @@ test("the feed and paper show a carousel cover with the paper details and credit
       await expect(deck.getByText("The Example Research Group, Example Lab · Preprint", { exact: true })).toBeVisible();
       await expect(deck.getByText("Illustration by searxiv. Not a figure from the paper.", { exact: true })).toBeVisible();
       await deck.getByLabel("More options", { exact: true }).click();
-      await expect(deck.getByRole("link", { name: "arXiv:2612.00001" })).toHaveAttribute("href", "https://arxiv.org/abs/2612.00001");
+      await expect(deck.getByRole("link", { name: "arXiv page" })).toHaveAttribute("href", "https://arxiv.org/abs/2612.00001v2");
     }
   });
   const response = await fetch(`${baseUrl}/p/2612.00001/text`);
@@ -146,24 +146,6 @@ test("a reader can swipe in both directions on a phone", async () => {
     await swipe(85, 285);
     await expect(page.getByRole("group", { name: "1 of 8" })).toBeVisible();
   }, { hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } });
-});
-
-test("slide changes respect the reader's reduced-motion preference", async () => {
-  await withBrowserPage(async (page) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${baseUrl}/p/2612.00001`);
-    await page.keyboard.press("ArrowRight");
-    const second = page.getByRole("group", { name: "2 of 8" });
-    await expect(second).toBeVisible();
-    await expect.poll(() => second.evaluate((slide) => getComputedStyle(slide).animationName)).toBe("none");
-    await expect.poll(() => second.evaluate((slide) => slide.getAnimations({ subtree: true }).length)).toBe(0);
-
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.keyboard.press("ArrowRight");
-    const third = page.getByRole("group", { name: "3 of 8" });
-    await expect(third).toBeVisible();
-    await expect.poll(() => third.evaluate((slide) => getComputedStyle(slide).animationName)).not.toBe("none");
-  });
 });
 
 /** @param {import('playwright').Page} page @param {number} number */

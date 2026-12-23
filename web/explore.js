@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { html, raw } from "hono/html";
 import deckSchema from "../contract/deck.schema.json" with { type: "json" };
 import { paperPath } from "./catalogue.js";
-import { coverFigure, coverFigureCredit, thumbnailSource, topicPalette } from "./cover.js";
+import { coverFigure, coverFigureCredit, fullSlide, thumbnailSource, topicPalette } from "./cover.js";
 import { dailySession, mostSavedThisWeek, readSessionBoards, weeklySavedRail } from "./feed-session.js";
 import { page, searchIcon, shellIcon } from "./reader-shell.js";
 
@@ -64,6 +64,17 @@ function renderCoverTile({ arxivId, cover, legacyFigure }) {
   const slide = /** @type {CoverSlide} */ (JSON.parse(cover));
   const figure = coverFigure({ slides: legacyFigure ? [slide, JSON.parse(legacyFigure)] : [slide] });
   const headingId = `cover-${arxivId}`;
+  const artwork = fullSlide(slide);
+  if (artwork) {
+    return html`
+      <li>
+        <a class="explore-cover explore-artwork" href="${paperPath(arxivId)}" aria-labelledby="${headingId}">
+          <img src="${thumbnailSource(artwork.image)}" loading="lazy" width="1080" height="1350" alt="">
+          <h2 id="${headingId}">${coverPreview(slide.originalTitle, 220)}</h2>
+        </a>
+      </li>
+    `;
+  }
   return html`
     <li>
       <a class="explore-cover" href="${paperPath(arxivId)}" aria-labelledby="${headingId}">

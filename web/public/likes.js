@@ -62,6 +62,32 @@ function listenForDoubleTap(deck, toggle) {
   });
 }
 
+/** @param {Element} element @param {Keyframe[]} keyframes @param {number} duration */
+function play(element, keyframes, duration) {
+  if (globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  return element.animate(keyframes, { duration, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" });
+}
+
+/** @param {Element} button */
+function celebrate(button) {
+  const heart = button.querySelector("svg");
+  if (heart) play(heart, [{ scale: 0.7 }, { scale: 1.25, offset: 0.45 }, { scale: 1 }], 320);
+}
+
+/** Show the like where the reader tapped, not only on the button below. @param {Element} deck */
+function burst(deck) {
+  const stage = deck.querySelector("[data-deck-stage]");
+  const heart = deck.querySelector("[data-paper-likes] button svg")?.cloneNode(true);
+  if (!stage || !(heart instanceof globalThis.SVGElement)) return;
+  heart.classList.add("like-burst");
+  const animation = play(stage.appendChild(heart), [
+    { scale: 0.4, opacity: 0 }, { scale: 1.1, opacity: 1, offset: 0.3 },
+    { scale: 1, opacity: 1, offset: 0.65 }, { scale: 1, opacity: 0 },
+  ], 700);
+  if (animation) animation.addEventListener("finish", () => heart.remove());
+  else heart.remove();
+}
+
 /** @param {Element} controls @param {LikeState} initialState */
 function enableLikes(controls, initialState) {
   const deck = /** @type {HTMLElement | null} */ (controls.closest("[data-carousel]"));
@@ -116,12 +142,18 @@ function enableLikes(controls, initialState) {
     }
   };
 
-  button.addEventListener("click", () => { void toggleLike(); });
+  button.addEventListener("click", () => {
+    if (!state.liked && !pending) celebrate(button);
+    void toggleLike();
+  });
 
   render(state);
   feedback.textContent = "";
   button.disabled = false;
-  listenForDoubleTap(deck, () => button.click());
+  listenForDoubleTap(deck, () => {
+    if (!state.liked && !pending) burst(deck);
+    button.click();
+  });
 }
 
 /** @param {ParentNode} root */

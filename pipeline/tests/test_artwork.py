@@ -7,7 +7,7 @@ from typing import Any, cast
 import httpx
 from PIL import Image
 
-from pipeline.deck_writer import AISettings, _complete_deck, write_deck
+from pipeline.deck_writer import AISettings, complete_deck, write_deck
 from pipeline.illustration import illustration
 from pipeline.source_reader import Paper
 from pipeline.verifier import check_numbers
@@ -44,7 +44,7 @@ class ArtworkTest(unittest.TestCase):
         paper = Paper(
             "2612.12345", 1, "Test", ("Author",), "2026-12-01", "Abstract", "74%"
         )
-        _complete_deck(paper, deck)
+        complete_deck(paper, deck)
         cover, figure, _ = cast(list[dict[str, Any]], deck["slides"])
         self.assertEqual(figure["alt"], "Observed rate. · 74%")
         self.assertEqual(figure["aspectRatio"], 1)

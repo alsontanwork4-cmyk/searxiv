@@ -193,6 +193,45 @@ body > main:has(> .explore-search) {
   -webkit-line-clamp: 4;
 }
 
+/* A cover drawn as a whole slide already has its own headline, so it fills the tile. */
+.explore-cover.explore-artwork {
+  aspect-ratio: auto;
+  block-size: 100%;
+}
+
+/* Older covers share a row with taller artwork tiles. */
+.explore-grid:has(.explore-artwork) .explore-cover:not(.explore-artwork) {
+  aspect-ratio: auto;
+  block-size: 100%;
+}
+
+.explore-artwork img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-block-end: var(--hairline);
+}
+
+.explore-artwork h2 {
+  -webkit-line-clamp: 3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .explore-cover {
+    transition: scale var(--motion-quick) var(--ease-settle), box-shadow var(--motion-quick) var(--ease-settle);
+  }
+
+  .explore-cover:active {
+    scale: 0.98;
+  }
+}
+
+@media (hover: hover) {
+  .explore-cover:hover {
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+}
+
 .explore-thumbnail {
   position: relative;
   flex: 1;

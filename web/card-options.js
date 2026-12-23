@@ -25,10 +25,9 @@ export function renderCardOptions(paper, outro, actions, { paperHref, flowHref }
     ` : ""}
     ${paperHref ? html`<a class="sheet-row" href="${paperHref}">${sheetRow("pdf", "Open paper")}</a>` : ""}
     ${flowHref ? html`<a class="sheet-row" data-open-flow href="${flowHref}">${sheetRow("link", "Open in Flow")}</a>` : ""}
-    ${outro?.type === "outro" ? html`
-      <a class="sheet-row" href="${outro.links.arxiv}">${sheetRow("link", "arXiv page")}</a>
-    ` : ""}
-    <a class="sheet-row" href="https://arxiv.org/abs/${paper.arxivId}">${sheetRow("link", `arXiv:${paper.arxivId}`)}</a>
+    ${outro?.type === "outro"
+      ? html`<a class="sheet-row" href="${outro.links.arxiv}">${sheetRow("link", "arXiv page")}</a>`
+      : html`<a class="sheet-row" href="https://arxiv.org/abs/${paper.arxivId}">${sheetRow("link", `arXiv:${paper.arxivId}`)}</a>`}
     <hr class="sheet-rule">
     ${collectionPickerButton(true)}
   `;

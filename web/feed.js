@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cache } from "hono/cache";
 import { html, raw } from "hono/html";
 import { selectDeck } from "./catalogue.js";
+import { topicPalette } from "./cover.js";
 import { carouselAssets } from "./deck.js";
 import { renderCard } from "./feed-card.js";
 import { renderFeedFilter, renderFilterButton, windowOptions } from "./feed-filters.js";
@@ -421,15 +422,15 @@ function topicControls(choices, selection) {
   return html`
     <section aria-labelledby="manage-topics">
       <h2 id="manage-topics" tabindex="-1">Manage topics</h2>
-      <ul>
+      <ul class="topic-choices" role="list">
         ${choices.map(({ topic, state }) => {
           const follow = state === "followed" ? "Unfollow" : "Follow";
           const mute = state === "muted" ? "Unmute" : "Mute";
           return html`
             <li>
-              <form method="post" action="/feed/topics?${feedQuery(selection)}">
+              <form method="post" action="/feed/topics?${feedQuery(selection)}" data-topic-state="${state ?? ""}">
                 <input type="hidden" name="topic" value="${topic}">
-                <span>${topic}</span>
+                <span><span class="cover-topic-square" data-palette="${topicPalette(topic)}" aria-hidden="true"></span>${topic}</span>
                 <button name="state" value="${state === "followed" ? "clear" : "followed"}"
                   aria-label="${follow} ${topic}">${follow}</button>
                 <button name="state" value="${state === "muted" ? "clear" : "muted"}"

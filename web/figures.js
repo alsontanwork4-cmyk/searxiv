@@ -85,6 +85,8 @@ export async function serveFigure(c) {
   if (!published && !await isReviewer(c.env, (await findAccount(c))?.id)) return c.notFound();
   const object = await c.env.PREVIEW_IMAGES.get(image);
   if (!object) return c.notFound();
+  // The address is a hash of the bytes. An hour keeps swiping instant and still honours a withdrawal the same day.
+  if (published) c.header("Cache-Control", "private, max-age=3600, immutable");
   return c.body(await object.arrayBuffer(), 200, { "Content-Type": "image/png" });
 }
 

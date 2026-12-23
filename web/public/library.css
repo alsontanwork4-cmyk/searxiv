@@ -199,3 +199,20 @@ body:has(> main > .library) {
   block-size: var(--space-18);
   color: var(--muted);
 }
+
+.library-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  padding-block: var(--space-40);
+  color: var(--muted);
+  text-align: center;
+}
+
+.library-empty .button-primary {
+  justify-content: center;
+  padding-inline: var(--button-padding);
+  border-radius: var(--radius-control);
+  font: var(--weight-semibold) var(--size-control) / var(--leading-control) var(--font-body);
+  text-decoration: none;
+}

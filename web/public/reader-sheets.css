@@ -1,6 +1,9 @@
 .reader-sheet[open] {
-  --focus-outline: 2px solid var(--ink);
   display: flex;
+}
+
+.reader-sheet {
+  --focus-outline: 2px solid var(--ink);
   flex-direction: column;
   inset: auto 0 0;
   inline-size: 100%;
@@ -27,6 +30,7 @@
 }
 
 .sheet-head {
+  touch-action: none;
   display: flex;
   flex: none;
   align-items: flex-start;
@@ -131,7 +135,7 @@
 }
 
 @media (min-width: 820px) {
-  .reader-sheet[open] {
+  .reader-sheet {
     inset: 0;
     inline-size: var(--sheet-width);
     max-block-size: var(--sheet-height-desktop);
@@ -141,5 +145,50 @@
 
   .reader-sheet::before {
     display: none;
+  }
+}
+
+/* The sheet rises from the edge it belongs to on a phone, and settles in place on a desktop. */
+@media (prefers-reduced-motion: no-preference) {
+  .reader-sheet,
+  .reader-sheet::backdrop {
+    transition: translate var(--motion-settle) var(--ease-settle), opacity var(--motion-quick) ease-out,
+      display var(--motion-quick) allow-discrete, overlay var(--motion-quick) allow-discrete;
+  }
+
+  .reader-sheet::backdrop {
+    opacity: 0;
+  }
+
+  .reader-sheet:not([open]) {
+    translate: 0 40%;
+    opacity: 0;
+  }
+
+  .reader-sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .reader-sheet[open] {
+      translate: 0 100%;
+    }
+
+    .reader-sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 820px) {
+    .reader-sheet:not([open]) {
+      translate: 0 var(--space-sm);
+    }
+
+    @starting-style {
+      .reader-sheet[open] {
+        translate: 0 var(--space-md);
+        opacity: 0;
+      }
+    }
   }
 }

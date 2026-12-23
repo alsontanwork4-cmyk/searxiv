@@ -19,6 +19,15 @@ export default defineConfig([
     language: "css/css",
     plugins: { css },
     extends: ["css/recommended"],
+    rules: {
+      // Motion only adds to a change that already works. Browsers without these switch at once.
+      "css/use-baseline": ["error", {
+        allowAtRules: ["view-transition", "starting-style"],
+        allowProperties: ["view-transition-name", "user-select"],
+        allowSelectors: ["view-transition-group", "view-transition-image-pair", "view-transition-old",
+          "view-transition-new", "active-view-transition-type"],
+      }],
+    },
   },
   {
     files: ["web/public/**/*.css"],

@@ -16,6 +16,21 @@ function swipedUp(start, end, distance) {
 function enableSwipes(stage, next) {
   /** @type {{ start: Touch, claimed: boolean } | undefined} */
   let swipe;
+  const deck = stage.querySelector("[data-carousel]");
+  const still = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /** The paper lifts with the finger, then leaves or drops back. @param {number} lift */
+  function liftTo(lift) {
+    if (!(deck instanceof globalThis.HTMLElement) || still.matches) return;
+    deck.style.translate = lift ? `0 ${-lift}px` : "";
+  }
+
+  function dropBack() {
+    if (!(deck instanceof globalThis.HTMLElement) || !deck.style.translate) return;
+    const { translate } = deck.style;
+    deck.style.translate = "";
+    deck.animate([{ translate }, { translate: "0 0" }], { duration: 240, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" });
+  }
 
   stage.addEventListener("touchstart", (event) => {
     swipe = undefined;
@@ -33,14 +48,21 @@ function enableSwipes(stage, next) {
 
     event.preventDefault();
     swipe.claimed = true;
+    liftTo(Math.max(0, swipe.start.clientY - event.touches[0].clientY));
   }, { passive: false });
 
   stage.addEventListener("touchend", (event) => {
     if (swipe?.claimed && swipedUp(swipe.start, event.changedTouches[0], 40)) next.click();
+    else dropBack();
     swipe = undefined;
   });
 
-  stage.addEventListener("touchcancel", () => { swipe = undefined; });
+  stage.addEventListener("touchcancel", () => {
+    dropBack();
+    swipe = undefined;
+  });
+  // The browser may restore this page with the paper still lifted.
+  globalThis.addEventListener("pageshow", () => liftTo(0));
 }
 
 if (main && nextPaper) enableSwipes(main, nextPaper);

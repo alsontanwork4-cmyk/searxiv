@@ -38,18 +38,106 @@
   font: inherit;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .slide-entering {
-    animation: slide-enter 180ms ease-out;
+.deck-frame,
+.deck-stage {
+  position: relative;
+}
+
+/* Clip only while slides move, so focus outlines stay whole at rest. */
+.deck-stage[data-moving] {
+  overflow: clip;
+  border-radius: var(--radius-slide);
+}
+
+.deck-stage[data-moving] > [data-slide] {
+  -webkit-user-select: none;
+  user-select: none;
+  will-change: translate;
+}
+
+.deck-stage > .slide-beside[hidden] {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.deck-stage > .framed-slide.slide-beside[hidden] {
+  display: flex;
+}
+
+[data-slide-controls] button {
+  display: inline-grid;
+  place-items: center;
+}
+
+[data-slide-controls] svg {
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+}
+
+.deck-arrows {
+  display: none;
+}
+
+@media (hover: hover) {
+  .deck-stage img {
+    cursor: grab;
+  }
+
+  .deck-stage[data-moving] {
+    cursor: grabbing;
+  }
+
+  .deck-stage[data-moving] * {
+    cursor: inherit;
   }
 }
 
-@keyframes slide-enter {
-  from { opacity: 0.6; }
-  to { opacity: 1; }
+@media (min-width: 900px) {
+  /* The arrows sit beside the middle of a 4:5 slide and stay put when a slide is taller. */
+  .deck-arrows:not([hidden]) {
+    display: contents;
+  }
+
+  .deck-arrows button {
+    position: absolute;
+    inset-block-start: calc(62.5cqw - var(--touch) / 2);
+    inline-size: var(--touch);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fill);
+    transition: background-color var(--motion-quick) var(--ease-settle), scale var(--motion-quick) var(--ease-settle),
+      opacity var(--motion-quick) var(--ease-settle);
+  }
+
+  .deck-arrows [data-previous-slide] {
+    inset-inline-end: calc(100% + var(--space-md));
+  }
+
+  .deck-arrows [data-next-slide] {
+    inset-inline-start: calc(100% + var(--space-md));
+  }
+
+  .deck-arrows button:hover {
+    background: color-mix(in srgb, var(--ink) 16%, var(--ground));
+  }
+
+  .deck-arrows button:active {
+    scale: 0.92;
+  }
+
+  .deck-arrows button[aria-disabled="true"] {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  [data-carousel]:has(.deck-arrows) [data-slide-controls]:not(.deck-arrows) {
+    display: none;
+  }
 }
 
-[data-carousel]:has(> .framed-slide:not([hidden])) > progress {
+[data-carousel]:has(:is(.framed-slide, .designed-slide):not([hidden])) > progress {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -145,10 +233,13 @@
 }
 
 @media (width < 820px) {
-  [data-feed-cards] [data-slide].framed-slide {
+  [data-feed-cards] .deck-frame {
     --slide-width: min(var(--reading-width), calc(100% + 2 * var(--phone-gutter)));
     inline-size: var(--slide-width);
     margin-inline: calc((100% - var(--slide-width)) / 2);
+  }
+
+  [data-feed-cards] :is(.deck-stage, [data-slide]) {
     border-radius: 0;
   }
 }
@@ -165,28 +256,83 @@
   block-size: auto;
 }
 
-[data-slide].designed-slide h2 {
-  margin: var(--space-sm) var(--space-md) 0;
-  font-size: var(--size-body);
+/* Every full-image slide in a deck shares one progress bar. Framed slides draw their own. */
+.deck-segments {
+  z-index: 1;
+  display: none;
+  inset: var(--space-sm) var(--space-md) auto;
+  gap: var(--space-xs);
+  pointer-events: none;
+}
+
+.deck-stage:has(> .designed-slide:not([hidden])) > .deck-segments {
+  display: flex;
+}
+
+.deck-segments span {
+  background: rgb(20 22 26 / 18%);
+  transition: background-color var(--motion-quick) var(--ease-settle);
+}
+
+.deck-segments .slide-segment-read {
+  background: var(--ink-light);
 }
 
 .designed-slide .outro-end pre {
+  max-block-size: 7.5em;
+  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.designed-slide details,
 .designed-slide .outro-end {
   padding: var(--space-sm) var(--space-md);
 }
 
+.designed-slide details {
+  padding-inline: var(--space-md);
+}
+
 .designed-slide summary {
-  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  block-size: var(--touch);
   color: var(--muted);
+  list-style: none;
+}
+
+.designed-slide summary::-webkit-details-marker {
+  display: none;
+}
+
+.designed-slide summary > :first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.artwork-toggle {
+  flex: none;
+  color: var(--ink);
+  font-weight: var(--weight-medium);
 }
 
 .designed-slide details p {
   white-space: pre-line;
   font-size: var(--size-body);
   line-height: 1.45;
+}
+
+.like-burst {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(62.5cqw - 48px);
+  inset-inline-start: calc(50% - 48px);
+  inline-size: 96px;
+  block-size: 96px;
+  color: var(--like);
+  fill: currentColor;
+  pointer-events: none;
 }

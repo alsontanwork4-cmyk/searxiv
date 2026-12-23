@@ -1,7 +1,9 @@
 import { html } from "hono/html";
+import { commentsLabel, shortAuthors } from "./post-text.js";
 import { boardNumber, renderBoardTile } from "./board-tile.js";
 import { renderCardOptions } from "./card-options.js";
 import { paperPath } from "./catalogue.js";
+import { fullSlide } from "./cover.js";
 import { renderDeck } from "./deck.js";
 import { boardAnchor, dateLabel, readingTime } from "./feed-session.js";
 import { shellIcon } from "./reader-shell.js";
@@ -28,7 +30,7 @@ export function postHeader(primaryTopic, cover, code, options, board) {
           <strong>${cover?.affiliation || "arXiv"}</strong>
           ${code ? html`<a class="feed-code" href="${code}"><span>Code</span></a>` : ""}
         </div>
-        <p>${cover?.authors ? `${cover.authors} in ${topic}` : topic}</p>
+        <p>${cover?.authors ? `${shortAuthors(cover.authors)} in ${topic}` : topic}</p>
       </div>
       ${options}
     </header>
@@ -71,16 +73,17 @@ export function renderCard(paper, flowHref, actions) {
   const header = postHeader(paper.primaryTopic, cover, outro?.type === "outro" ? outro.links.code : undefined, options, paper);
   const post = postChrome(header, commentsHref, (likeCount) => html`
     <div class="feed-caption">
+      ${fullSlide(first) ? html`<h2 class="feed-title"><a href="${href}">${paper.title}</a></h2>` : ""}
       <p class="feed-caption-meta">
         ${likeCount} · <span>${readingTime(deck.slides.length, deck.readTimeSeconds)}</span>
       </p>
-      <p class="feed-summary">${cover?.authors ? html`<strong>${cover.authors}</strong> ` : ""}${deck.summary}</p>
+      <p class="feed-summary">${cover?.authors ? html`<strong>${shortAuthors(cover.authors)}</strong> ` : ""}${deck.summary}</p>
       <details class="feed-caption-details">
         <summary><span>more</span><span>less</span></summary>
         <h3>Abstract</h3>
         <p>${paper.abstract ?? "Abstract unavailable."}</p>
       </details>
-      <a href="${commentsHref}">View all ${paper.commentCount} ${paper.commentCount === 1 ? "comment" : "comments"}</a>
+      <a href="${commentsHref}">${commentsLabel(paper.commentCount)}</a>
       <p class="feed-board-date">${day}, board ${boardNumber(paper.boardNumber)} of ${paper.boardTotal}</p>
     </div>
   `);

@@ -24,7 +24,7 @@
   flex-direction: column;
 }
 
-.flow-screen [data-slide] {
+.flow-screen .deck-frame {
   flex: none;
 }
 
@@ -297,7 +297,9 @@
   }
 
   .flow-screen {
-    --flow-width: min(var(--flow-reading-width), calc(100% - 2 * (var(--touch) + var(--space-lg))));
+    /* On a short window the whole slide, its caption and its arrows still fit without scrolling. */
+    --flow-width: min(var(--flow-reading-width), calc(100% - 2 * (var(--touch) + var(--space-lg))),
+      max(320px, calc((100dvh - var(--flow-header-height) - 190px) * 0.8)));
   }
 
   .flow-controls {
@@ -369,4 +371,47 @@
     font: var(--weight-regular) var(--size-mono) / var(--leading-mono) var(--font-mono);
     text-align: end;
   }
+}
+
+/* Changing paper keeps the controls still and moves the deck the way the reader pushed it. */
+@media (prefers-reduced-motion: no-preference) {
+  .flow-screen > [data-carousel] {
+    view-transition-name: flow-deck;
+  }
+
+  .flow-screen > .flow-controls {
+    view-transition-name: flow-controls;
+  }
+
+  ::view-transition-group(flow-deck) {
+    animation-duration: var(--motion-settle);
+  }
+
+  ::view-transition-image-pair(flow-deck) {
+    isolation: auto;
+  }
+
+  :root:active-view-transition-type(flow-next)::view-transition-old(flow-deck) {
+    animation: flow-leave-up var(--motion-settle) var(--ease-settle) both;
+  }
+
+  :root:active-view-transition-type(flow-next)::view-transition-new(flow-deck) {
+    animation: flow-enter-up var(--motion-settle) var(--ease-settle) both;
+  }
+
+  :root:active-view-transition-type(flow-previous)::view-transition-old(flow-deck) {
+    animation: flow-enter-up var(--motion-settle) var(--ease-settle) reverse both;
+  }
+
+  :root:active-view-transition-type(flow-previous)::view-transition-new(flow-deck) {
+    animation: flow-leave-up var(--motion-settle) var(--ease-settle) reverse both;
+  }
+}
+
+@keyframes flow-leave-up {
+  to { translate: 0 -60vh; opacity: 0; }
+}
+
+@keyframes flow-enter-up {
+  from { translate: 0 60vh; opacity: 0; }
 }

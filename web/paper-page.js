@@ -1,4 +1,5 @@
 import { html } from "hono/html";
+import { authorNames, shortAuthors } from "./post-text.js";
 import { boardLabel, boardNumber, renderBoardTile } from "./board-tile.js";
 import { renderCardOptions } from "./card-options.js";
 import { paperPath, selectDeck } from "./catalogue.js";
@@ -113,6 +114,14 @@ function paperLinks({ pdf, arxiv, code }, bibtex, inPanel = false) {
   `;
 }
 
+/** @param {string} authors */
+function authorList(authors) {
+  const names = authorNames(authors);
+  if (names.length <= 12) return authors;
+  return html`${names.slice(0, 6).join(", ")}
+    <details class="paper-authors"><summary>and ${names.length - 6} more</summary>${names.slice(6).join(", ")}</details>`;
+}
+
 /** @param {Deck} deck */
 function figureSources(deck) {
   const figures = deck.slides.map(slideFigure);
@@ -153,7 +162,7 @@ export function renderPaperDetails(paper, deck, cover, outro, approval) {
       <section class="paper-about">
         <h2>About this paper</h2>
         <dl>
-          ${cover?.authors ? html`<div><dt>Authors</dt><dd>${cover.authors}</dd></div>` : ""}
+          ${cover?.authors ? html`<div><dt>Authors</dt><dd>${authorList(cover.authors)}</dd></div>` : ""}
           ${cover?.affiliation ? html`<div><dt>From</dt><dd>${cover.affiliation}</dd></div>` : ""}
           ${cover?.venue ? html`<div><dt>Venue</dt><dd>${cover.venue}</dd></div>` : ""}
           ${date ? html`<div><dt>On arXiv</dt><dd>${date}</dd></div>` : ""}
@@ -184,7 +193,7 @@ export function renderPaperArticle(paper, deck, cover, outro, { initialSlide, bo
   const post = postChrome(header, undefined, (likeCount) => html`
     <div class="feed-caption">
       <p class="feed-caption-meta">${likeCount} · <span>${readingTime(deck.slides.length, deck.readTimeSeconds)}</span></p>
-      <p class="feed-summary">${cover?.authors ? html`<strong>${cover.authors}</strong> ` : ""}<span>${deck.summary}</span></p>
+      <p class="feed-summary">${cover?.authors ? html`<strong>${shortAuthors(cover.authors)}</strong> ` : ""}<span>${deck.summary}</span></p>
     </div>
   `);
   return html`

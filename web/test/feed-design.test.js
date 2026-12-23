@@ -129,7 +129,7 @@ test("the caption clamps the summary, expands to the abstract and reflects a dou
     const card = page.getByRole("article", { name: "Selective Caching for Repeated Requests" });
     const summary = card.getByText(/^The Example Research Group A selective cache reduces repeated work/);
     const abstract = card.getByText("We compare selective retention with a cache that retains every result.");
-    const comments = card.getByRole("link", { name: "View all 0 comments" });
+    const comments = card.getByRole("link", { name: "Add a comment" });
     const like = card.getByRole("button", { name: "Like", exact: true });
     const count = card.getByText("0 likes", { exact: true });
     const expand = card.locator("summary").filter({ hasText: "more" });
